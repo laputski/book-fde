@@ -92,10 +92,18 @@ jobs:
             git push
           fi
 
-  deploy:
+  check:
     needs: refresh
     if: needs.refresh.outputs.changed == 'yes'
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: main
+
+  deploy:
+    needs: check
     uses: ./.github/workflows/deploy.yml
+    with:
+      ref: main
     permissions:
       contents: read
       pages: write

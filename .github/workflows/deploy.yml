@@ -1,13 +1,18 @@
 # Deploy the book to GitHub Pages (fde.ragworld.org).
 # The custom domain is a repository setting (Settings → Pages → Custom domain):
 # the workflow token is not allowed to change Pages settings.
-# Runs on pushes to main and when called from other workflows (the weekly sync).
+# Runs after ci succeeds on a push to main and when called from the weekly sync.
 name: deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
     branches: [main]
   workflow_call:
+    inputs:
+      ref:
+        type: string
   workflow_dispatch:
 
 permissions:
@@ -15,18 +20,24 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
   deploy:
+    # The branch filter also matches a pull request from the main branch of a fork, hence the check of the event.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    # On the job, so that a skipped run does not cancel a deployment in progress.
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.event.workflow_run.head_sha }}
 
       - name: Build the site
         run: |

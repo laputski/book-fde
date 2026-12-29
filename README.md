@@ -14,7 +14,7 @@ customers into product features.**
 [![deploy](https://github.com/laputski/book-fde/actions/workflows/deploy.yml/badge.svg)](https://github.com/laputski/book-fde/actions/workflows/deploy.yml)
 [![weekly](https://github.com/laputski/book-fde/actions/workflows/weekly.yml/badge.svg)](https://github.com/laputski/book-fde/actions/workflows/weekly.yml)
 [![site](https://img.shields.io/badge/read-fde.ragworld.org-0072B2)](https://fde.ragworld.org)
-[![python](https://img.shields.io/badge/python-3.13%20%7C%203.14-3776AB?logo=python&logoColor=white)](https://fde.ragworld.org)
+[![python](https://img.shields.io/badge/python-3.13%20%7C%203.14%20%7C%203.15-3776AB?logo=python&logoColor=white)](https://fde.ragworld.org)
 [![languages](https://img.shields.io/badge/languages-EN%20%7C%20RU-555)](https://fde.ragworld.org)
 [![text](https://img.shields.io/badge/text%20%26%20diagrams-CC%20BY%204.0-97CA00)](LICENSE-CONTENT)
 [![code](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
@@ -90,8 +90,8 @@ seven layer variables; annotations under a listing refer to lines through
 
 ## Deployment
 
-The book is published on GitHub Pages: `.github/workflows/deploy.yml` runs on
-every push to `main`. The site is at
+The book is published on GitHub Pages: `.github/workflows/deploy.yml` runs
+after every check has passed on a push to `main`. The site is at
 [fde.ragworld.org](https://fde.ragworld.org). The domain relies on a CNAME
 record `fde → laputski.github.io` in DNS and on the same name in Settings →
 Pages → Custom domain, where HTTPS is also enforced.
@@ -102,8 +102,8 @@ The rule: **data updates automatically, prose changes only through review.**
 
 - `ci.yml` checks on every push that the build is reproducible, both locales are
   isomorphic, the diagrams obey the rules, and the listings of both
-  locales pass parsing, ruff, mypy and execution on Python 3.13, 3.14, and
-  the 3.15 prerelease.
+  locales pass parsing, ruff, mypy and execution on Python 3.13, 3.14 and
+  3.15.
 - `weekly.yml` runs on Mondays or on demand. It verifies that every source in
   `data/anchors.json` still answers and stamps the check date into Appendix E
   with an automatic commit. It then runs the staleness detector, which opens
