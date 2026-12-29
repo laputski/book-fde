@@ -11,13 +11,13 @@ NOTE = """
 
 + 412 операторов работают в трёх сменах
 ! оператор тратит до 4 минут на сбор истории из трёх систем
-? среднее время обработки равно 6 минутам 40 секундам @ выгрузка AHT за квартал | Сив Берг
-? половина обращений закрывается без core banking @ разметка 200 обращений | Сив Берг
+? среднее время обработки (AHT) равно 6 минутам 40 секундам @ выгрузка AHT за квартал | Сив Берг
+? половина обращений закрывается без входа в core banking @ разметка 200 обращений | Сив Берг
 """
 
 
 class RequirementCandidate(BaseModel):
-    """Кандидат в требование: утверждение с источником и следующим шагом."""
+    """Кандидат в требование: утверждение с источником и уровнем уверенности."""
 
     text: str = Field(min_length=8)
     source: str = Field(min_length=3)         # кто сказал и когда
@@ -43,7 +43,7 @@ def read_note(note: str) -> list[RequirementCandidate]:
             continue
         marker, _, rest = line.partition(" ")
         if marker not in CONFIDENCE:
-            continue                          # проза заметки в артефакт не попадает
+            continue                          # свободный текст пропускается
         claim, _, tail = rest.partition("@")
         follow_up, _, owner = tail.partition("|")
         rows.append(RequirementCandidate(
@@ -58,14 +58,14 @@ def read_note(note: str) -> list[RequirementCandidate]:
 
 if __name__ == "__main__":
     rows = read_note(NOTE)
-    assert len(rows) == 4                     # четыре утверждения, проза пропущена
+    assert len(rows) == 4                     # четыре утверждения, остальной текст пропущен
     assert all(r.source.startswith("Пер Ульсен") for r in rows)
     assert [r.confidence for r in rows] == [0.9, 0.5, 0.2, 0.2]
     assert all(r.follow_up_owner == "Сив Берг" for r in rows if r.confidence < 0.5)
     try:
         RequirementCandidate(text="операторы недовольны инструментами",
                              source="разговор в коридоре, неделя 1", confidence=0.2)
-        raise AssertionError("слабое утверждение обязано получить владельца проверки")
+        raise AssertionError("у слабого утверждения должен быть владелец проверки")
     except ValueError:
         pass
-    print(len(rows), "кандидата в требования: у каждого источник и следующий шаг")
+    print(len(rows), "кандидата в требования: у каждого источник и уровень уверенности")

@@ -11,13 +11,13 @@ A conversation about why an operator keeps three windows open at once.
 
 + 412 operators work across three shifts
 ! an operator spends up to 4 minutes collecting history from three systems
-? average handling time equals 6 minutes 40 seconds @ AHT export for a quarter | Siv Berg
-? half of the cases close without core banking @ labelling of 200 cases | Siv Berg
+? average handling time (AHT) is 6 minutes 40 seconds @ quarterly AHT export | Siv Berg
+? half of the cases are closed without opening core banking @ labelling of 200 cases | Siv Berg
 """
 
 
 class RequirementCandidate(BaseModel):
-    """A requirement candidate: a claim with a source and a next step."""
+    """A requirement candidate: a claim with a source and a confidence level."""
 
     text: str = Field(min_length=8)
     source: str = Field(min_length=3)         # who said it and when
@@ -43,7 +43,7 @@ def read_note(note: str) -> list[RequirementCandidate]:
             continue
         marker, _, rest = line.partition(" ")
         if marker not in CONFIDENCE:
-            continue                          # the prose of the note yields no artifact
+            continue                          # free text is skipped
         claim, _, tail = rest.partition("@")
         follow_up, _, owner = tail.partition("|")
         rows.append(RequirementCandidate(
@@ -58,14 +58,14 @@ def read_note(note: str) -> list[RequirementCandidate]:
 
 if __name__ == "__main__":
     rows = read_note(NOTE)
-    assert len(rows) == 4                     # four claims, the prose skipped
+    assert len(rows) == 4                     # four claims, the rest of the text is skipped
     assert all(r.source.startswith("Per Ulsen") for r in rows)
     assert [r.confidence for r in rows] == [0.9, 0.5, 0.2, 0.2]
     assert all(r.follow_up_owner == "Siv Berg" for r in rows if r.confidence < 0.5)
     try:
         RequirementCandidate(text="the operators dislike their tools",
                              source="a corridor conversation, week 1", confidence=0.2)
-        raise AssertionError("a weak claim must be given a verification owner")
+        raise AssertionError("a weak claim must have a verification owner")
     except ValueError:
         pass
-    print(len(rows), "requirement candidates: each with a source and a next step")
+    print(len(rows), "requirement candidates: each with a source and a confidence level")

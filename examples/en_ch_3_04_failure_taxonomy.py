@@ -4,11 +4,11 @@ from dataclasses import dataclass
 
 
 class ModelCallError(Exception):
-    """A model-call failure, distinguished by the way it is recovered from."""
+    """A model-call failure; the subclasses differ in how they are recovered from."""
 
 
 class Transient(ModelCallError):
-    """429 and 5xx: the call did not happen and no state changed."""
+    """429 and 5xx: no answer was produced and no state changed."""
 
     def __init__(self, message: str, retry_after_s: float = 1.0) -> None:
         super().__init__(message)
@@ -16,7 +16,7 @@ class Transient(ModelCallError):
 
 
 class Truncated(ModelCallError):
-    """The model hit the ceiling of output tokens: the answer is cut off."""
+    """The answer is cut off: the model reached the output-token ceiling."""
 
 
 class SchemaViolation(ModelCallError):
@@ -24,7 +24,7 @@ class SchemaViolation(ModelCallError):
 
 
 class Refusal(ModelCallError):
-    """The model refused to answer: the same prompt will give the same result."""
+    """The model refused to answer: repeating the prompt usually repeats the refusal."""
 
 
 @dataclass(frozen=True)
@@ -52,17 +52,17 @@ class RawResponse:
 
 
 def classify(resp: RawResponse, validates: bool) -> ModelCallError | None:
-    """The order of the checks matters: truncation is recognised before parsing."""
+    """The order of the checks matters: truncation is recognised before a schema violation."""
     if resp.status == 429:
         return Transient("the tokens-per-minute quota is exhausted", resp.retry_after_s)
     if resp.status >= 500:
-        return Transient(f"the model side answered {resp.status}")
+        return Transient(f"the model provider returned {resp.status}")
     if resp.finish_reason == "length":
         return Truncated("the answer was cut off at the output-token ceiling")
     if resp.finish_reason == "refusal":
-        return Refusal("the model refused to answer for this document")
+        return Refusal("the model refused to answer about this document")
     if not validates:
-        return SchemaViolation("the answer is complete but off schema")
+        return SchemaViolation("the answer is complete but violates the schema")
     return None
 
 

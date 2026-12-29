@@ -5,8 +5,8 @@ from enum import StrEnum
 from fractions import Fraction
 from itertools import combinations
 
-MAX_UTIL = Fraction("0.8")               # the rest: patterns and modules
-TEAM = 2                                 # two per customer: the second removes key-person risk
+MAX_UTIL = Fraction("0.8")               # the remaining time: patterns and modules
+TEAM = 2                                 # two engineers per customer: one can leave
 
 
 class Phase(StrEnum):
@@ -35,7 +35,7 @@ class Customer:
 
 
 class Infeasible(Exception):
-    """The plan is impossible; the message names the reason."""
+    """No assignment is possible; the message names the reason."""
 
 
 def covered(team: tuple[Engineer, ...], customer: Customer) -> bool:
@@ -112,10 +112,10 @@ if __name__ == "__main__":
                  Customer("P2", Phase.PRESALES, skills("evals"))]
     try:
         plan(squad, customers)
-        raise AssertionError("a plan with a single holder of edge was accepted")
+        raise AssertionError("accepted a plan in which one engineer holds the edge skill")
     except Infeasible as err:
         assert str(err) == "CF6: edge held by 1 of the 2 needed"
-    squad[5] = replace(squad[5], skills=squad[5].skills | {"edge"})   # learning plan: pair with Gleb
+    squad[5] = replace(squad[5], skills=squad[5].skills | {"edge"})   # learning by pairing with Gleb
     assignment = plan(squad, customers)
     util = utilisation(squad, customers, assignment)
     assert max(util.values()) <= MAX_UTIL and sum(util.values()) == Fraction("4.4")

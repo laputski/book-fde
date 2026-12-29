@@ -4,7 +4,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class BudgetExceeded(Exception):
@@ -44,11 +44,11 @@ class Observation:
 
 
 class Finding(BaseModel):
-    """The structured result of an investigation: cause, action, evidence."""
+    """The structured result of an investigation: cause, action and evidence."""
 
     cause: str
     action: str
-    evidence: list[str] = Field(default_factory=list)
+    evidence: list[str]
 
 
 @dataclass
@@ -102,7 +102,7 @@ def run(model: Model, registry: Registry, state: AgentState) -> Finding:
 
 
 class ScriptedModel:
-    """A model stub: reads the observations and emits the next step of the scenario."""
+    """A model stub: reads the observations and returns the next step of the scenario."""
 
     def decide(self, state: AgentState) -> ToolCall | Finding:
         seen = state.evidence()
@@ -141,4 +141,5 @@ if __name__ == "__main__":
     tight = AgentState(task="the same exception", budget=Budget(max_steps=2))
     stopped = run(ScriptedModel(), Registry(list(registry.tools.values())), tight)
     assert stopped.action == "escalate_to_human" and tight.budget.steps == 3
-    print("the loop ended with a structured answer and stopped on the budget")
+    assert Finding.model_fields["evidence"].is_required()   # a finding without evidence is rejected
+    print("the loop returned a structured answer once and stopped on its budget once")

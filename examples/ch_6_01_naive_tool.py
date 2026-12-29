@@ -1,6 +1,6 @@
 import json
 
-ACCOUNTS = [{"id": str(i), "name": f"client {i}", "iban": f"NB00{i:04d}", "balance": str(i * 10)}
+ACCOUNTS = [{"id": str(i), "name": f"customer {i}", "iban": f"NB00{i:04d}", "balance": str(i * 10)}
             for i in range(2000)]
 
 
@@ -11,5 +11,5 @@ def tool(query: str) -> str:
 
 
 if __name__ == "__main__":
-    out = tool("client")
-    print(len(out), "символов ответа на один вопрос")   # ~150 000
+    out = tool("customer")
+    print(len(out), "символов ответа на один вопрос")   # около 159 000

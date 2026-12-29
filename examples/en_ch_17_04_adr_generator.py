@@ -32,7 +32,7 @@ class Decision(BaseModel):
     def is_a_choice(self) -> Self:
         problems: list[str] = []
         if not self.alternatives:
-            problems.append("no alternatives: the options of the choice are unknown")
+            problems.append("no alternatives: nobody knows what the choice was made from")
         if not self.drivers:
             problems.append("no drivers: nobody knows when the decision expires")
         if not self.consequences:
@@ -62,20 +62,20 @@ def due(decisions: list[Decision], today: date) -> list[int]:
 
 if __name__ == "__main__":
     adr = Decision(
-        number=7, title="Model endpoint for resident cases", status="accepted",
+        number=7, title="Model endpoint for residents' cases", status="accepted",
         decided_on=date(2026, 9, 14), point=2,
-        context="Volume grows by 12% a month; the city's operations team is 1.5 FTE.",
+        context="Volume grows by 12% a month; the city has 1.5 FTE for operations.",
         drivers=("volume stability", "residency", "operations"),
         decision="A regional pay-per-token endpoint inside the service perimeter.",
-        alternatives=(Alternative(name="provisioned", rejected_because="there is no stable volume base yet, "
+        alternatives=(Alternative(name="provisioned", rejected_because="volume is not stable yet, "
                                   "the crossover is expected in month ten"),
-                      Alternative(name="open_weights", rejected_because="it needs 1.5 FTE of on-call "
-                                  "that the city does not have")),
+                      Alternative(name="open_weights", rejected_because="with the MCP servers it needs 2.0 FTE, "
+                                  "and the city has 1.5")),
         consequences=("the bill grows with volume until the review", "prompts are tuned to one model"),
         reversal_weeks=6, reversal_usd=60_000, review_on=date(2027, 5, 14))
     text = render(adr)
     assert text.startswith("# ADR-007:") and "variation point 2" in text
-    assert text.count("rejected because") == 2
+    assert text.count("rejected because") == 2 and "2.0 FTE" in text
     assert due([adr], date(2027, 5, 1)) == [] and due([adr], date(2027, 5, 14)) == [7]
     try:
         Decision.model_validate(adr.model_dump() | {"alternatives": (), "review_on": date(2026, 9, 1)})

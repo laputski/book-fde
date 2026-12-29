@@ -6,15 +6,15 @@ from dataclasses import dataclass, replace
 @dataclass(frozen=True)
 class Baseline:
     """Measured before the pilot: every number has a named source."""
-    agents: int = 400
-    calls_per_agent_day: int = 38
+    operators: int = 400
+    calls_per_operator_day: int = 38
     aht_s: float = 372.0                 # average handling time
-    loaded_cost_per_hour: float = 31.0   # fully loaded cost of an agent hour
+    loaded_cost_per_hour: float = 31.0   # fully loaded cost of an operator hour
     working_days: int = 21
 
     @property
     def calls_per_month(self) -> int:
-        return self.agents * self.calls_per_agent_day * self.working_days
+        return self.operators * self.calls_per_operator_day * self.working_days
 
     @property
     def cost_per_call(self) -> float:
@@ -23,12 +23,12 @@ class Baseline:
 
 @dataclass(frozen=True)
 class Hypothesis:
-    aht_reduction: float = 0.12          # share by which handling time falls
-    deflection: float = 0.05             # share of repeat contacts avoided
+    aht_reduction: float = 0.12          # fraction by which handling time falls
+    deflection: float = 0.05             # avoided repeat contacts as a share of all covered ones
     cost_per_request: float = 0.014      # model, retrieval, infrastructure
     build_cost: float = 240_000.0
     run_cost_month: float = 11_000.0
-    ramp: tuple[float, ...] = (0.15, 0.40, 0.70, 1.0)   # coverage by month
+    ramp: tuple[float, ...] = (0.15, 0.40, 0.70, 1.0)   # share of calls covered, by month
 
 
 def net_month(base: Baseline, hyp: Hypothesis, month: int) -> float:
@@ -51,7 +51,7 @@ def break_even(base: Baseline, hyp: Hypothesis, horizon: int = 24) -> int | None
 
 
 def sensitivity(base: Baseline, hyp: Hypothesis, factor: float) -> dict[str, int | None]:
-    """What happens to break-even if each assumption turns out weaker by factor."""
+    """Break-even with one assumption weakened: shares are multiplied by factor, costs divided by it."""
     return {
         "aht_reduction": break_even(base, replace(hyp, aht_reduction=hyp.aht_reduction * factor)),
         "deflection": break_even(base, replace(hyp, deflection=hyp.deflection * factor)),
@@ -67,4 +67,4 @@ if __name__ == "__main__":
     weak = sensitivity(base, hyp, factor=0.5)
     assert weak["aht_reduction"] == 5 and weak["deflection"] == 4
     assert break_even(base, replace(hyp, aht_reduction=0.0, deflection=0.0)) is None
-    print("break-even in month", break_even(base, hyp), "· with halved assumptions", weak)
+    print("break-even in month", break_even(base, hyp), "· with one assumption weakened by half:", weak)

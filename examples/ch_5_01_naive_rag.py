@@ -10,7 +10,7 @@ GUIDELINES = {
 
 
 def fixed_chunks(text: str, size: int = 60) -> list[str]:
-    """Нарезка по числу символов: границы фраз и таблиц не учитываются."""
+    """Разбиение по числу символов: границы фраз и таблиц не учитываются."""
     return [text[i:i + size] for i in range(0, len(text), size)]
 
 
@@ -29,7 +29,7 @@ if __name__ == "__main__":
     assert len(parts) > len(GUIDELINES)                  # документ разрезан вслепую
     cut = [i for i in range(len(parts) - 1)
            if parts[i][-1].isalnum() and parts[i + 1][0].isalnum()]
-    assert cut                                           # граница чанка прошла внутри слова
+    assert cut                                           # граница фрагмента прошла внутри слова
     assert any("психиатр" in part for part in parts)     # закрытый документ в общем индексе
     hits = search("порог лактата при сепсисе")
     assert len(hits) == 3 and all(isinstance(h, str) for h in hits)

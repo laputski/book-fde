@@ -6,7 +6,7 @@ MAX_WEEKS = 16
 
 
 class Gate(BaseModel):
-    """A gate: a checkable condition for crossing, with a week and an owner."""
+    """A gate: a checkable condition for moving to the next phase, with a week and an owner."""
 
     name: str
     week: int = Field(ge=1, le=MAX_WEEKS)
@@ -18,7 +18,7 @@ class Gate(BaseModel):
     def measurable(cls, criteria: list[str]) -> list[str]:
         for line in criteria:
             if not any(ch.isdigit() for ch in line):
-                raise ValueError(f"a criterion without a number is uncheckable: {line}")
+                raise ValueError(f"a criterion without a number cannot be checked: {line}")
         return criteria
 
 
@@ -61,7 +61,7 @@ class Engagement(BaseModel):
         week = 1
         for phase in self.phases:
             if phase.first_week != week:
-                raise ValueError(f"a gap in the calendar before phase {phase.name}")
+                raise ValueError(f"a gap or an overlap before phase {phase.name}")
             week = phase.last_week + 1
         if week != self.weeks + 1:
             raise ValueError("the phases do not cover the term of the engagement")
@@ -91,29 +91,29 @@ def nordbank() -> Engagement:
             Phase(name="access and discovery", first_week=2, last_week=3, gate=Gate(
                 name="access granted", week=3, owner="Eva Lann",
                 exit_criteria=["2 accounts in the test environment",
-                               "an export of 30 days of transcripts"])),
+                               "an export of transcripts for 30 days"])),
             Phase(name="integration", first_week=4, last_week=5, gate=Gate(
                 name="pilot", week=5, owner="Per Ulsen",
                 exit_criteria=["20 operators working in the pilot",
                                "p95 answer latency under 4 seconds"])),
             Phase(name="evaluation", first_week=6, last_week=7, gate=Gate(
                 name="evaluation gate", week=7, owner="Siv Berg",
-                exit_criteria=["a set of 200 labelled cases",
-                               "share of correct source citations at least 0.9"])),
+                exit_criteria=["an evaluation set of 200 labelled cases",
+                               "share of answers with a correct source citation at least 0.9"])),
             Phase(name="production", first_week=8, last_week=9, gate=Gate(
                 name="production", week=8, owner="Martin Hagen",
                 exit_criteria=["1 queue served in production",
-                               "on-call accepted by 2 of the bank's engineers"])),
+                               "2 of the bank's engineers have taken over on-call"])),
             Phase(name="handover", first_week=10, last_week=12, gate=Gate(
                 name="handover", week=12, owner="Per Ulsen",
-                exit_criteria=["2 of the bank's engineers release on their own",
-                               "0 open items in the decision log"])),
+                exit_criteria=["2 of the bank's engineers deploy on their own",
+                               "0 open risks in the register"])),
         ],
         risks=[
             RiskEntry(risk="the DLP review drags on", probability=0.5, delay_weeks=3,
-                      owner="Eva Lann", mitigation="file on day 1, work on synthetic data"),
+                      owner="Eva Lann", mitigation="request on day 1, synthetic data"),
             RiskEntry(risk="the mainframe night window blocks the export", probability=0.3,
-                      delay_weeks=1, owner="Siv Berg", mitigation="a 30-day mirror"),
+                      delay_weeks=1, owner="Siv Berg", mitigation="a 30-day data mirror"),
             RiskEntry(risk="the sponsor changes the pilot queue", probability=0.2, delay_weeks=2,
                       owner="Martin Hagen", mitigation="decision log, review in week 2"),
         ],
@@ -122,7 +122,7 @@ def nordbank() -> Engagement:
 
 if __name__ == "__main__":
     plan = nordbank()
-    assert plan.gate("production").week == 8          # production arrives before the end
+    assert plan.gate("production").week == 8          # production comes before the end of the term
     assert [p.gate.week for p in plan.phases if p.gate is not None] == [1, 3, 5, 7, 8, 12]
     assert round(plan.expected_delay(), 2) == 2.2     # expected delay in weeks
     try:
@@ -134,6 +134,6 @@ if __name__ == "__main__":
         Gate(name="success", week=5, owner="Per Ulsen", exit_criteria=["the agent works well"])
         raise AssertionError("a criterion without a number must be rejected")
     except ValidationError as err:
-        assert "uncheckable" in str(err)
+        assert "cannot be checked" in str(err)
     print(len(plan.phases), "phases, each with its own gate; expected delay",
           round(plan.expected_delay(), 1), "weeks")

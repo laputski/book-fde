@@ -1,7 +1,7 @@
 import hashlib
 
 CONFIG: dict[str, object] = {
-    "model": "model-pro",                          # alias: веса за ним меняет поставщик
+    "model": "model-pro",                          # псевдоним: веса за ним меняет поставщик
     "prompt": "Отвечай по руководствам и называй редакцию источника.",
     "index": "guidelines-live",                    # имя живого индекса, а не снимок
     "temperature": 0.2,

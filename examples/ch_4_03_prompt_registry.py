@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 REQUIRED_SECTIONS = ("РОЛЬ", "ГРАНИЦЫ", "ФОРМАТ ОТВЕТА", "ЭСКАЛАЦИЯ")
 PLACEHOLDER = re.compile(r"\{\{[^}]+\}\}")
-MAX_PREFIX_TOKENS = 4_000
+MAX_INSTRUCTION_TOKENS = 1_500
 
 
 class PromptInvalid(Exception):
@@ -14,7 +14,7 @@ class PromptInvalid(Exception):
 @dataclass(frozen=True)
 class Prompt:
     name: str
-    version: str                  # выпуск, а не «последняя»
+    version: str                  # конкретный выпуск, а не «последняя»
     body: str
 
     @property
@@ -32,9 +32,9 @@ def check(prompt: Prompt) -> list[str]:
     if missing:
         problems.append(f"нет обязательных разделов: {missing}")
     if PLACEHOLDER.search(prompt.body):
-        problems.append("остались неподставленные скобки шаблона")
-    if len(prompt.body) // 2 > MAX_PREFIX_TOKENS:
-        problems.append("инструкция длиннее бюджета префикса")
+        problems.append("остались незаполненные поля шаблона")
+    if len(prompt.body) // 2 > MAX_INSTRUCTION_TOKENS:
+        problems.append("инструкция длиннее отведённого ей бюджета")
     return problems
 
 
@@ -91,4 +91,5 @@ if __name__ == "__main__":
     v2 = registry.release(Prompt("agent_assist", "2026-03-11", BODY_V1 + "## ЯЗЫК\nОтвечать на языке клиента.\n"))
     assert v2.digest != v1.digest                     # другой префикс, другой кэш
     assert check(Prompt("agent_assist", "x", BODY_V1 + "{{tenant}}")) != []
-    print(f"выпущено {len(registry.released)} версий, текущая {v2.version} · {v2.digest}")
+    assert check(Prompt("agent_assist", "x", BODY_V1 + "а" * 3_200)) != []   # длиннее своего бюджета
+    print(f"выпущено версий: {len(registry.released)}, текущая {v2.version} · {v2.digest}")

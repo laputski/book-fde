@@ -4,7 +4,7 @@ TPM_QUOTA = 100_000                   # project quota: tokens per minute per mod
 
 
 class QuotaExceeded(Exception):
-    """A 429 answer: the tokens-per-minute quota is exhausted."""
+    """A 429 response: the tokens-per-minute quota is exhausted."""
 
 
 @dataclass
@@ -31,12 +31,12 @@ def process_backlog(docs: list[int], model: FakeModel) -> tuple[int, int]:
             model.generate(tokens, max_output=100)
             done += 1
         except QuotaExceeded:
-            failed += 1                        # the document is lost, the next goes at once
+            failed += 1                        # the document is lost, the next is sent at once
     return done, failed
 
 
 if __name__ == "__main__":
     backlog = [1_100] * 1_000                  # one plant's morning export of work orders
     done, failed = process_backlog(backlog, FakeModel())
-    assert (done, failed) == (249, 751)         # three quarters of the export are lost
+    assert (done, failed) == (249, 751)         # three quarters of the export is lost
     print(f"processed {done}, lost to the quota {failed}")

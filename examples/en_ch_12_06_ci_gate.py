@@ -59,7 +59,7 @@ def gate(decisions: Sequence[Decision]) -> tuple[bool, list[str]]:
 
 if __name__ == "__main__":
     ids = [f"e{i:04d}" for i in range(1200)]
-    base = {i: 1.0 if k < 1080 else 0.0 for k, i in enumerate(ids)}    # 90 % grounded
+    base = {i: 1.0 if k < 1080 else 0.0 for k, i in enumerate(ids)}    # 90% grounded
     cand = dict(base)
     for i in ids[:48]:
         cand[i] = 0.0                       # 48 answers got worse

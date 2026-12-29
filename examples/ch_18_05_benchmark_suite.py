@@ -4,8 +4,8 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-MAX_QUALITY_DROP = 0.02                  # абсолютная доля задач
-MAX_GROWTH = 0.10                        # относительный рост p95 и стоимости
+MAX_QUALITY_DROP = 0.02                  # допустимое снижение доли верных ответов
+MAX_GROWTH = 0.10                        # допустимый относительный рост p95 и стоимости
 
 
 @dataclass(frozen=True)
@@ -19,7 +19,7 @@ class Task:
 class Config:
     engagement: str
     model: str
-    reach: int                           # до какого числа шагов модель справляется
+    reach: int                           # наибольшее число шагов, с которым модель справляется
     top_k: int
     eur_per_1k_tokens: float
 
@@ -41,7 +41,7 @@ class Row:
 
 
 def fake_system(cfg: Config, task: Task) -> Run:
-    """Детерминированная замена системы engagement: механизм вместо случайности."""
+    """Детерминированная замена системы заказчика: результат зависит только от конфигурации."""
     grounded = cfg.top_k >= 3 or not task.needs_citation
     tokens = 500 + 300 * cfg.top_k + 150 * task.steps
     latency = 200 + 60 * cfg.top_k + (350 if cfg.model == "model-pro" else 120) * task.steps
@@ -82,7 +82,7 @@ if __name__ == "__main__":
     baseline = {row.engagement: row for row in benchmark(tasks, v24, fake_system)}
     assert baseline["CF1"].quality == 1.0 and baseline["CF4"].quality == 0.75
 
-    # модуль v2.5 снижает top_k по умолчанию до 2; CF1 закрепил своё значение
+    # модуль v2.5 снижает top_k по умолчанию до 2; у CF1 значение задано явно
     v25 = [c if c.engagement == "CF1" else replace(c, top_k=2) for c in v24]
     report = {row.engagement: row for row in benchmark(tasks, v25, fake_system, baseline)}
     assert report["CF1"].regressions == ()

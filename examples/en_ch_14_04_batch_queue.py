@@ -8,7 +8,7 @@ ONLINE, BATCH = 0, 1                       # the smaller number is popped first
 
 @dataclass
 class TokenBucket:
-    """A token limiter: a refill rate and a capacity for bursts."""
+    """A limiter on tokens: a refill rate and a capacity for bursts."""
     rate: float                            # tokens per second: the per-minute quota / 60
     burst: float                           # how much can be spent at once
     level: float = 0.0
@@ -34,14 +34,17 @@ class Job:
 @dataclass
 class Scheduler:
     bucket: TokenBucket
-    batch_limit: int                       # batch queue length beyond which submissions are refused
-    online_reserve: float                  # bucket tokens the batch may not take
+    batch_limit: int                       # document queue limit, beyond it submissions are refused
+    online_reserve: float                  # bucket tokens that documents may not take
     heap: list[Job] = field(default_factory=list)
     seq: int = 0
     batch_waiting: int = 0
 
+    def reserve_for(self, priority: int) -> float:
+        return 0.0 if priority == ONLINE else self.online_reserve
+
     def submit(self, name: str, tokens: int, priority: int) -> bool:
-        if tokens > self.bucket.burst:
+        if tokens > self.bucket.burst - self.reserve_for(priority):
             raise ValueError(f"{name}: {tokens} tokens will never pass the limiter")
         if priority == BATCH and self.batch_waiting >= self.batch_limit:
             return False                   # backpressure: the producer waits
@@ -55,8 +58,7 @@ class Scheduler:
         sent: list[str] = []
         while self.heap:
             job = self.heap[0]
-            keep = 0.0 if job.priority == ONLINE else self.online_reserve
-            if not self.bucket.take(job.tokens, now, keep):
+            if not self.bucket.take(job.tokens, now, self.reserve_for(job.priority)):
                 break                      # the head of the queue waits for a refill
             heapq.heappop(self.heap)
             if job.priority == BATCH:
@@ -74,7 +76,7 @@ if __name__ == "__main__":
     assert bucket.level >= 5_000                        # the online reserve is untouched
 
     sched.submit("inspect-17", 3_500, ONLINE)           # an engineer's request at the line
-    assert sched.dispatch(now=0.5)[0] == "inspect-17"   # ahead of fifteen batch documents
+    assert sched.dispatch(now=0.5)[0] == "inspect-17"   # ahead of fifteen queued documents
 
     sent, t = 5, 0.5
     while sched.heap:
@@ -82,4 +84,9 @@ if __name__ == "__main__":
         sent += len(sched.dispatch(now=t))
     assert (sent, t) == (20, 20.5)
     assert sched.submit("b30", 1_200, BATCH)            # the queue has room again
-    print(f"a batch of 20 documents took {t:.1f} s, online did not wait")
+    try:
+        sched.submit("b-long", 8_000, BATCH)            # below the bucket, above the bucket less the reserve
+        raise AssertionError("a document that can never pass was accepted")
+    except ValueError:
+        pass
+    print(f"20 documents took {t:.1f} s, the online request did not wait")

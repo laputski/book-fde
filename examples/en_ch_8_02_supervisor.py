@@ -10,7 +10,7 @@ Tool = Callable[[str], str]
 
 
 class TaskContract(BaseModel):
-    """Everything a worker learns about its task. No fields beyond the declared ones."""
+    """Everything a worker learns about its task. Undeclared fields are forbidden."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     goal: str
@@ -45,7 +45,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {"Diagnosis": Diagnosis, "Impact": Impact,
 
 @dataclass
 class Context:
-    """One worker's context: created from the contract and never leaves the worker."""
+    """The context of one worker: created from the contract, it never leaves the worker."""
 
     contract: TaskContract
     tools: tuple[str, ...]
@@ -93,7 +93,7 @@ def triage(sup: Supervisor, alarm: str, now: float, sla_s: float = 180.0) -> dic
     impact = sup.delegate("impact", TaskContract(
         goal="affected subscribers by business unit", inputs=ask, max_steps=4,
         allowed_tools=frozenset({"count_subscribers"}),
-        deadline_at=phase_one, output_schema="Impact"), started_at=now)
+        deadline_at=now + 60.0, output_schema="Impact"), started_at=now)
     facts = {
         "cause": diagnosis.cause if isinstance(diagnosis, Diagnosis) else "cause under investigation",
         "subscribers": str(impact.subscribers) if isinstance(impact, Impact) else "being assessed",
@@ -136,7 +136,8 @@ if __name__ == "__main__":
         "draft_status": lambda text: text,
         "restart_node": lambda n: f"{n} restarted",
     }
-    workers = {"diagnostics": Worker("diagnostics", frozenset(TOOLS) - {"draft_status"}, 70, diagnose),
+    network = frozenset({"read_alarms", "read_topology", "restart_node"})
+    workers = {"diagnostics": Worker("diagnostics", network, 70, diagnose),
                "impact": Worker("impact", frozenset({"count_subscribers"}), 50, assess),
                "communications": Worker("communications", frozenset({"draft_status"}), 20, announce)}
     sup = Supervisor(workers, TOOLS)
@@ -152,7 +153,10 @@ if __name__ == "__main__":
     assert sup.contexts["communications"].tools == ("draft_status",)
 
     workers["impact"] = Worker("impact", frozenset({"count_subscribers"}), 120, assess)
-    slow = Supervisor(workers, TOOLS)                   # impact misses the phase deadline
+    slow = Supervisor(workers, TOOLS)                   # impact assessment misses its deadline
     late = triage(slow, "A-1071", now=0.0)
     assert late["subscribers"] == "being assessed" and "being assessed" in late["draft"]
+    workers["impact"] = Worker("impact", frozenset({"count_subscribers"}), 65, assess)
+    after_60 = triage(Supervisor(workers, TOOLS), "A-1071", now=0.0)    # impact has its own deadline of 60 s
+    assert after_60["subscribers"] == "being assessed"
     print("contracts, isolated contexts, a deadline and a merge: the summary is on time")

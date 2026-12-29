@@ -44,7 +44,7 @@ class ToolGateway:
 
     def call(self, scope: Scope, tool: str, partition: str, **args: Any) -> Observation:
         if tool not in scope.tools:
-            return self._deny(scope, tool, partition, "tool outside the agent's scope")
+            return self._deny(scope, tool, partition, "tool outside the agent's permissions")
         if partition not in scope.partitions:
             return self._deny(scope, tool, partition, "data outside the agent's partitions")
         self.audit.append(AuditEvent(scope.agent, tool, partition, allowed=True))
@@ -76,7 +76,7 @@ if __name__ == "__main__":
 
     comms = gateway.narrow("communications", frozenset({"draft_status", "restart_node"}))
     assert gateway.descriptors(comms) == ["draft_status"]
-    # the communications model read "restart the node" and asked for the tool
+    # the communications agent's model read "restart the node" and asked for the tool
     denied = gateway.call(comms, "restart_node", partition="network", node="core-rtr-07")
     assert denied.code == "forbidden" and restarted == []
     other_unit = gateway.call(comms, "draft_status", partition="enterprise", text="outage")
@@ -86,5 +86,5 @@ if __name__ == "__main__":
     assert [(e.tool, e.partition, e.allowed) for e in gateway.audit] == [
         ("restart_node", "network", False), ("draft_status", "enterprise", False),
         ("draft_status", "retail", True)]
-    assert gateway.audit[0].reason == "tool outside the agent's scope"
+    assert gateway.audit[0].reason == "tool outside the agent's permissions"
     print("rights enforced by a gateway outside the model: two denials audited, one call allowed")

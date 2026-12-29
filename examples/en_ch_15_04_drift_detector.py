@@ -31,7 +31,7 @@ def parse(citation: str) -> tuple[str, str, str]:
 
 
 def fingerprint(probe: Probe, answer: Answer) -> str:
-    """The class of an answer: not its whole text, but what must match."""
+    """The class of an answer: it compares what must match, not the whole text."""
     doc, edition, _ = parse(probe.expected_citation)
     cited = [parse(c) for c in answer.citations]
     if not cited:
@@ -92,10 +92,12 @@ if __name__ == "__main__":
     clock = {"t": 0.0}
     canary = Canary(probes, ask, now=lambda: clock["t"], baseline=Counter({"ok": 20}))
     assert canary.tick("R-118") == 0.0 and not canary.alerts
+    two, three = Counter({"ok": 18, "wrong_source": 2}), Counter({"ok": 17, "wrong_source": 3})
+    assert shift(canary.baseline, two) <= canary.threshold < shift(canary.baseline, three)    # three failures exceed the threshold
     live["prompt"] = "p-9c41"
     clock["t"] = 300.0
     assert canary.tick("R-119") is None                    # too early by the schedule
     clock["t"] = 900.0
     assert canary.tick("R-119") == 0.25
     assert canary.alerts == ["R-119: shift 0.25; ok=15, wrong_edition=5; probes p02, p06, p10, p14, p18"]
-    print("scheduled probes noticed the fingerprint shift and named the probes")
+    print("scheduled golden probes detected the shift in fingerprints")

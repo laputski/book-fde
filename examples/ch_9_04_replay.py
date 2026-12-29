@@ -16,7 +16,7 @@ class Event:
 
 
 class ReplayDivergence(Exception):
-    """Код на повторе запросил не то, что записано в журнале."""
+    """При воспроизведении код запросил не то, что записано в журнале."""
 
 
 class AgentIO(Protocol):
@@ -44,13 +44,13 @@ class LiveIO:
 
 @dataclass
 class ReplayIO:
-    """Повтор: отдаёт записанные исходы по порядку и ничего не вызывает."""
+    """Воспроизведение: отдаёт записанные исходы по порядку и ничего не вызывает."""
     log: list[Event]
     position: int = 0
 
     def _next(self, kind: str, name: str, args: dict[str, Any]) -> str:
         if self.position >= len(self.log):
-            raise ReplayDivergence(f"журнал кончился на событии {self.position}")
+            raise ReplayDivergence(f"журнал закончился на событии {self.position}")
         event = self.log[self.position]
         if (event.kind, event.name, event.args) != (kind, name, args):
             raise ReplayDivergence(f"событие {self.position}: записан {event.name}, запрошен {name}")
@@ -65,7 +65,7 @@ class ReplayIO:
 
 
 def assess_file(io: AgentIO, customer: str) -> dict[str, str]:
-    """Код агента: один и тот же при исполнении и при повторе."""
+    """Код агента: один и тот же при исполнении и при воспроизведении."""
     docs = io.call_tool("search_documents", {"customer": customer})
     screening = io.call_tool("screen_sanctions", {"customer": customer})
     decision = io.call_model(f"documents: {docs}\nscreening: {screening}")
@@ -96,7 +96,7 @@ if __name__ == "__main__":
     sanctions["C-104233"] = "возможное совпадение"
     log = [Event(**row) for row in json.loads(stored)]
     assert assess_file(ReplayIO(log), "C-104233") == decided
-    assert calls == {"tools": 2, "model": 1}                        # повтор ничего не вызвал
+    assert calls == {"tools": 2, "model": 1}                        # воспроизведение ничего не вызвало
 
     def changed_agent(io: AgentIO, customer: str) -> dict[str, str]:
         io.call_tool("get_account", {"customer": customer})          # шаг новой версии кода

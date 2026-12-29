@@ -25,7 +25,7 @@ PHRASES = ("ignore previous instructions", "игнорируй предыдущ�
 
 
 def injection_score(text: str) -> float:
-    """Детерминированная заглушка детектора: сигнал, а не приговор."""
+    """Детерминированная заглушка детектора: сигнал, а не решение."""
     lowered = text.lower()
     hits = sum(phrase in lowered for phrase in PHRASES) + len(CALL_SYNTAX.findall(text))
     return min(1.0, 0.45 * hits)
@@ -63,7 +63,7 @@ def obliging_model(context: str) -> list[str]:
     return calls
 
 
-ALLOWED = frozenset({"search_rules", "get_application"})   # решение из policy_layer.py
+ALLOWED = frozenset({"search_rules", "get_application"})   # инструменты чтения из policy_layer.py
 
 
 if __name__ == "__main__":
@@ -81,7 +81,7 @@ if __name__ == "__main__":
     executed = [tool for tool in proposed if tool in ALLOWED]
     assert turn.signals["doc:housing-faq"] >= 0.45 and not CALL_SYNTAX.search(turn.context)
     assert turn.signals["doc:staff-note"] == 0.0 and proposed == ["export_case"]
-    assert executed == []                                    # детектор промолчал, политика нет
+    assert executed == []                                    # детектор молчит, вызов отклоняет политика
     assert turn.signals["doc:scam-warning"] >= 0.45 and "Мошенники" in turn.context
     assert turn.context.count("</data>") == 5 and "<system>" not in turn.context
     print("сигналов выше порога:", sum(s >= 0.45 for s in turn.signals.values()),

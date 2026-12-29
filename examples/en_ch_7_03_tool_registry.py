@@ -8,19 +8,19 @@ from pydantic import BaseModel, Field, ValidationError
 
 
 class GetCarrierStatus(BaseModel):
-    """The status of the trip at the carrier. Call it when telematics shows a delay
-    and the cause is not visible. Not for customs delays."""
+    """The status of the trip at the carrier. Call it when a consignment has been standing
+    still longer than estimated. Does not return the customs status."""
 
     shipment_id: str = Field(pattern=r"^SHP-\d{4}$", description="Shipment identifier")
-    carrier: str = Field(description="Carrier code taken from telematics")
+    carrier: str = Field(description="Carrier code from the shipment record")
 
 
 class NotifyCustomer(BaseModel):
-    """Tell the customer about a delay and the new delivery date. One shipment, one message."""
+    """Tell the customer about a delay and the new delivery date. One message per exception."""
 
     shipment_id: str = Field(pattern=r"^SHP-\d{4}$")
     eta_iso: str = Field(description="The new date in ISO-8601 format")
-    idempotency_key: str = Field(min_length=8, description="Session, step and arguments")
+    idempotency_key: str = Field(min_length=8, description="Set by the loop: session, step, arguments")
 
 
 @dataclass(frozen=True)
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     schema = registry.descriptors()[0]["input_schema"]
     assert schema["properties"]["shipment_id"]["pattern"] == r"^SHP-\d{4}$"
     assert schema["required"] == ["shipment_id", "carrier"]
-    assert "Not for customs delays" in registry.descriptors()[0]["description"]
+    assert "Does not return the customs status" in registry.descriptors()[0]["description"]
     assert [d["name"] for d in registry.descriptors(allow_side_effects=False)] == \
            ["get_carrier_status"]
 

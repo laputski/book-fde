@@ -7,7 +7,7 @@ DOCS_PER_DAY = 40_000
 
 @dataclass(frozen=True)
 class Price:
-    """A tier's price per million tokens, tied to the date it took effect."""
+    """A tier's price in dollars per million tokens from a given date."""
 
     input_usd: float
     output_usd: float
@@ -53,7 +53,7 @@ def output_tps(call: Call) -> float:
 
 @dataclass
 class Meter:
-    """The counter of one document: every call its processing required."""
+    """The meter for one document: every call its processing required."""
 
     calls: list[Call] = field(default_factory=list)
 

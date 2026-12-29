@@ -16,7 +16,7 @@ def tokens(text: str) -> list[str]:
 
 @dataclass
 class LexicalStore:
-    """BM25 по тем же чанкам: редкие коды и аббревиатуры, которые вектор смазывает."""
+    """BM25 по тем же фрагментам: находит редкие коды, которые эмбеддинг усредняет."""
     chunks: list[Chunk] = field(default_factory=list)
     k1: float = 1.2
     b: float = 0.75
@@ -45,7 +45,7 @@ class LexicalStore:
 
 
 def rrf(rankings: Sequence[Sequence[str]], k: int = RRF_K) -> list[tuple[str, float]]:
-    """Слияние по обратным рангам: складываются места, а не несравнимые оценки."""
+    """Слияние по обратным рангам: складываются 1/(k + место), оценки не используются."""
     scores: dict[str, float] = {}
     for ranking in rankings:
         for place, cid in enumerate(ranking, 1):
@@ -67,7 +67,7 @@ if __name__ == "__main__":
 
     corpus = [
         make("gl-17#1", "icu", "сепсис по коду R65.2 требует измерения лактата"),
-        make("gl-17#2", "icu", "лактат выше двух ммоль на литр повторяют через час"),
+        make("gl-17#2", "icu", "лактат выше двух ммоль на литр измеряют повторно"),
         make("gl-31#1", "cardio", "тропонин при коронарном синдроме измеряют дважды"),
         make("gl-44#1", "psych", "код R65.2 в психиатрической выписке не применяется"),
     ]
@@ -76,10 +76,10 @@ if __name__ == "__main__":
     vectors.upsert(corpus)
     doctor = Principal("u-7", frozenset({"icu", "cardio"}))
 
-    assert lexical.search("R65.2", doctor, 5) == ["gl-17#1"]     # точный код находит только лексика
+    assert lexical.search("R65.2", doctor, 5) == ["gl-17#1"]     # код находит лексическая ветвь
     assert "gl-44#1" not in hybrid("R65.2", doctor, lexical, vectors)
     merged = rrf([["только-лексика", "оба"], ["оба"]])
-    assert merged[0][0] == "оба"     # найденное обоими способами выше найденного одним
+    assert merged[0][0] == "оба"     # найденное обеими ветвями выше найденного одной
     top = hybrid("лактат R65.2", doctor, lexical, vectors)
     assert "gl-17#1" in top and "gl-44#1" not in top
     print("слияние вернуло:", top)

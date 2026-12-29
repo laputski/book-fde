@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-POINTS_PER_CUSTOMER = 30                 # breadth of a problem outweighs one large customer
-EUR_PER_POINT = 10_000                   # revenue at risk: renewals and expansions
-HOURS_PER_POINT = 20                     # workaround from the time log
-TOP = 3                                  # the brief carries the top three
+POINTS_PER_CUSTOMER = 30                 # one customer weighs as much as 300,000 EUR at risk
+EUR_PER_POINT = 10_000                   # revenue at risk: contract renewals and expansions
+HOURS_PER_POINT = 20                     # workaround hours from the time log
+TOP = 3                                  # the brief presents the top three proposals
 
 
 @dataclass(frozen=True)
@@ -37,14 +37,14 @@ def eur(amount: int) -> str:
 def brief(entries: list[Entry], quarter: str) -> str:
     ranked, skipped = rank(entries)
     lines = [f"Roadmap input from the regional squad, {quarter}",
-             f"Decision: take {', '.join(e.id for e in ranked[:TOP])} into the quarter",
+             f"Requested decision: take {', '.join(e.id for e in ranked[:TOP])} into the quarter",
              f"Rule: {POINTS_PER_CUSTOMER} points per customer, 1 per {eur(EUR_PER_POINT)} EUR "
              f"at risk, 1 per {HOURS_PER_POINT} h of workaround; on a tie, more customers first", ""]
     for n, e in enumerate(ranked[:TOP], 1):
         lines += [f"{n}. {e.title} [{e.id}], {e.points()} points",
                   f"   {', '.join(sorted(e.customers))}; {eur(e.revenue_at_risk_eur)} EUR; "
                   f"{e.workaround_hours} h; {', '.join(e.evidence)}"]
-    lines += ["", "Below the line: " + ", ".join(f"{e.id} ({e.points()})" for e in ranked[TOP:]),
+    lines += ["", "Outside the top three: " + ", ".join(f"{e.id} ({e.points()})" for e in ranked[TOP:]),
               "Not ranked: " + ("; ".join(skipped) or "none")]
     return "\n".join(lines)
 
@@ -66,6 +66,6 @@ if __name__ == "__main__":
     assert [e.id for e in ranked[:TOP]] == ["approval", "residency", "offline-eval"]
     assert skipped == ["sap-adapter: no evidence"]
     text = brief(registry, "Q4 2026")
-    assert text.splitlines()[1] == "Decision: take approval, residency, offline-eval into the quarter"
+    assert text.splitlines()[1] == "Requested decision: take approval, residency, offline-eval into the quarter"
     assert len(text.splitlines()) <= 40                                 # one page
     print(text.splitlines()[1], "·", len(text.splitlines()), "lines in the brief")

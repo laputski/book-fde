@@ -14,14 +14,14 @@ FOUND = "found"
 class Question:
     qid: str
     text: str
-    gold: frozenset[str]           # the chunks that must appear in the answer
+    gold: frozenset[str]           # the chunks that must appear in the results
 
 
 @dataclass(frozen=True)
 class Diagnosis:
     qid: str
     rank: int | None
-    stage: str                     # exactly where the right answer was lost
+    stage: str                     # the stage at which the needed chunk was lost
 
 
 @dataclass
@@ -65,19 +65,19 @@ if __name__ == "__main__":
         Question("q4", "when the antibiotic is given", frozenset({"gl-17#4"})),
     ]
     runs: dict[str, list[str]] = {
-        "q1": ["gl-31#1", "gl-17#1", "gl-90#1"],
-        "q2": ["gl-31#1", "gl-90#1"],
+        "q1": ["gl-31#1", "gl-17#1", "gl-61#1"],
+        "q2": ["gl-31#1", "gl-61#1"],
         "q3": ["gl-31#1"],
-        "q4": ["gl-31#1", "gl-90#1", "gl-52#1", "gl-52#2", "gl-44#1", "gl-17#4"],
+        "q4": ["gl-31#1", "gl-61#1", "gl-52#1", "gl-52#2", "gl-17#1", "gl-17#4"],
     }
-    indexed = frozenset({"gl-17#1", "gl-17#4", "gl-31#1", "gl-44#1", "gl-90#1",
+    indexed = frozenset({"gl-17#1", "gl-17#4", "gl-31#1", "gl-44#1", "gl-61#1",
                          "gl-52#1", "gl-52#2"})
-    visible = indexed - {"gl-44#1"}          # psychiatry is closed to this principal
+    visible = indexed - {"gl-44#1"}          # the psychiatry protocol is closed to this user
     report = evaluate(questions, lambda q: runs[q.qid], indexed, visible, k=5)
 
     assert report.recall_at_k == 0.25 and report.mrr == 0.125
-    assert report.failed(HIDDEN) == ["q2"]           # indexed, but not for this reader
-    assert report.failed(NOT_INDEXED) == ["q3"]      # the document never reached the index
+    assert report.failed(HIDDEN) == ["q2"]           # indexed, but the user has no right to it
+    assert report.failed(NOT_INDEXED) == ["q3"]      # the chunk never reached the index
     assert report.failed(RANKING) == ["q4"]          # ranked sixth with k = 5
     print("recall@5:", report.recall_at_k, "· MRR:", report.mrr,
-          "· failures:", len(report.rows) - 1)
+          "· not found:", len(report.rows) - 1)

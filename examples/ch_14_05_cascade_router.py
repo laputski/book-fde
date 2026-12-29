@@ -10,7 +10,7 @@ LABELS = ("scratch", "dent", "crack", "porosity")
 @dataclass(frozen=True)
 class Case:
     case_id: str
-    difficulty: float          # известна фейковым моделям, но не маршрутизатору
+    difficulty: float          # известна моделям-заглушкам, но не каскаду
     truth: str
 
 
@@ -45,10 +45,10 @@ def large(case: Case) -> Answer:
 
 @dataclass(frozen=True)
 class Report:
-    escalation_rate: float     # доля кейсов, дошедших до второй ступени
+    escalation_rate: float     # доля случаев, дошедших до второй ступени
     usd_per_case: float
     accuracy: float
-    accepted_errors: float     # ошибки первой ступени, пропущенные воротами
+    accepted_errors: float     # доля ошибок первой ступени, пропущенных воротами
 
 
 def evaluate(first: Tier, second: Tier, threshold: float, cases: list[Case]) -> Report:
@@ -77,10 +77,10 @@ if __name__ == "__main__":
     at_92 = evaluate(cheap, strong, 0.92, cases)
 
     assert at_80.escalation_rate == 0.25
-    assert math.isclose(at_80.usd_per_case, 0.0004 + 0.25 * 0.0040)   # смешанная цена
+    assert math.isclose(at_80.usd_per_case, 0.0004 + 0.25 * 0.0040)   # средняя стоимость случая
     assert at_80.usd_per_case < 0.4 * only_large.usd_per_case
     assert (at_80.accuracy, at_80.accepted_errors) == (0.90, 0.05)
     assert (at_92.escalation_rate, at_92.accuracy) == (0.76, only_large.accuracy)
     assert at_92.usd_per_case > 2 * at_80.usd_per_case
     print(f"порог 0.80: эскалация {at_80.escalation_rate:.0%}, "
-          f"${at_80.usd_per_case:.4f} за кейс, точность {at_80.accuracy:.0%}")
+          f"${at_80.usd_per_case:.4f} за случай, точность {at_80.accuracy:.0%}")

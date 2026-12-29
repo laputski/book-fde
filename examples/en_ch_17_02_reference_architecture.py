@@ -50,7 +50,7 @@ class Point:
 
 M, T, S = Hosting.MANAGED, Hosting.TENANT, Hosting.ON_SITE
 D = Driver
-FIXED = {Layer.CHANNELS: "one agent API", Layer.TOOLS: "policy outside the model",
+FIXED = {Layer.CHANNELS: "one agent API", Layer.RUNTIME: "loop budgets", Layer.TOOLS: "policy outside the model",
          Layer.DATA: "systems of record", Layer.EVALUATION: "evaluation gate", Layer.GOVERNANCE: "audit log"}
 POINTS = {p.number: p for p in (
     Point(1, "agent loop", Layer.RUNTIME, frozenset({D.OPERATIONS, D.RESIDENCY}),
@@ -81,7 +81,7 @@ class Site:
     name: str
     air_gapped: bool
     residency: bool
-    ops_fte: float               # how much operations the customer can sustain
+    ops_fte: float               # how many FTE the customer can assign to operations
     stable_volume: bool
 
 
@@ -106,9 +106,9 @@ class Blueprint(BaseModel):
             if self.site.residency and not option.residency:
                 out.append(f"{where}: {option.name} does not guarantee residency")
             if option.commitment and not self.site.stable_volume:
-                out.append(f"{where}: a capacity commitment without a stable base")
+                out.append(f"{where}: a capacity commitment without stable volume")
         if ops > self.site.ops_fte:
-            out.append(f"operations of {ops:.1f} FTE against {self.site.ops_fte:.1f} available")
+            out.append(f"operations need {ops:.1f} FTE, {self.site.ops_fte:.1f} available")
         return out
 
     @model_validator(mode="after")
@@ -119,7 +119,7 @@ class Blueprint(BaseModel):
 
 
 def rebind(base: Blueprint, number: int, option: str) -> Blueprint:
-    """model_copy skips validation, so the variant is assembled anew."""
+    """model_copy skips validation, so the binding is built again from scratch."""
     return Blueprint.model_validate({"site": base.site, "choices": base.choices | {number: option}})
 
 
@@ -130,12 +130,12 @@ if __name__ == "__main__":
                                               4: "managed_index", 5: "managed_traces", 6: "customer_keys"})
     plant = Blueprint(site=helix, choices={1: "edge_container", 2: "open_weights_edge", 3: "mcp_on_site",
                                            4: "local_index", 5: "outbox_sync", 6: "site_keys"})
-    assert set(FIXED) | {p.layer for p in POINTS.values()} == set(Layer)   # no layer is forgotten
+    assert set(FIXED) == set(Layer)                           # every layer has a fixed part
     assert driven_by(Driver.RESIDENCY) == [1, 2, 4, 6]        # the question the slide cannot answer
     rejected = [(plant, 1, "managed_runtime", "point 1 (agent loop): managed_runtime requires a cloud"),
                 (city, 2, "paygo_global", "does not guarantee residency"),
-                (city, 2, "provisioned", "without a stable base"),
-                (city, 2, "open_weights", "operations of 2.0 FTE against 1.5 available")]
+                (city, 2, "provisioned", "without stable volume"),
+                (city, 2, "open_weights", "operations need 2.0 FTE, 1.5 available")]
     for base, number, option, reason in rejected:
         try:
             rebind(base, number, option)
@@ -143,4 +143,4 @@ if __name__ == "__main__":
             assert reason in str(err), str(err)
         else:
             raise AssertionError(f"{option} at point {number} must be rejected")
-    print("two bindings accepted, four rejected with the point named")
+    print("two bindings accepted, four rejected with the reason given")

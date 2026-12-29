@@ -12,7 +12,7 @@ MAX_OUTPUT_TOKENS = 900
 
 
 def count_tokens(text: str) -> int:
-    """A stable approximation: four characters per token, Cyrillic twice as dear."""
+    """A rough estimate: four characters per token, two for Cyrillic."""
     cyrillic = sum(1 for ch in text if "Ѐ" <= ch <= "ӿ")
     return max(1, (len(text) - cyrillic) // 4 + cyrillic // 2)
 
@@ -37,7 +37,7 @@ class ModelClient(Protocol):
 
 
 class FakeModel:
-    """Answers from a script: the first answer breaks the schema, the second obeys it."""
+    """Answers from a script: the first answer violates the schema, the second conforms."""
 
     def __init__(self, replies: list[str], cached: int = 0) -> None:
         self.replies = list(replies)
@@ -125,7 +125,7 @@ if __name__ == "__main__":
     done = extract(doc, client)
     assert done.declaration is not None and done.attempts == 2
     assert done.declaration.items[0].hs_code == "8703.23"
-    assert "items.0.hs_code" in client.prompts[1]    # the repair named the broken field
+    assert "items.0.hs_code" in client.prompts[1]    # the repair named the invalid field
     assert done.spent_usd < 0.02
     typical = Usage(input_tokens=3_100, output_tokens=420, cached_tokens=1_800)
     assert round(usd(typical, "flash"), 5) == 0.00051

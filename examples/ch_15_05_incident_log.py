@@ -33,7 +33,7 @@ class Update(BaseModel):
     audience: tuple[str, ...]
     known: str = Field(min_length=10)               # что известно
     doing: str = Field(min_length=10)               # что делается
-    advice: str = Field(min_length=10)              # что делать клиницисту сейчас
+    advice: str = Field(min_length=10)              # что делать врачу сейчас
     next_update_at: datetime | None = None
     final: bool = False
 
@@ -58,7 +58,7 @@ def render(u: Update) -> str:
 
 class Incident(BaseModel):
     id: str
-    comms_lead: str                                 # единственный голос для заказчика
+    comms_lead: str                                 # единственный, кто пишет заказчику
     events: list[Event] = Field(default_factory=list)
     sent: list[Update] = Field(default_factory=list)
 
@@ -107,21 +107,21 @@ if __name__ == "__main__":
     try:
         inc.send(update("09:21", "причина найдена в промпте", "исправляем промпт сейчас",
                         "ждите исправления", nxt="09:30", sender="дежурный инженер"))
-        raise AssertionError("второй голос прошёл")
+        raise AssertionError("сообщение от второго отправителя прошло")
     except PermissionError:
         pass
 
     inc.log(at("09:22"), Kind.MITIGATED, "выключатель: ступень 1", "R-119")
     inc.send(update("09:30", "ответы о дозировании показывают фрагменты действующей редакции",
-                    "сравниваем выпуск R-119 с предыдущим", "режим фрагментов безопасен для обхода",
+                    "сравниваем выпуск R-119 с предыдущим", "на обходе пользуйтесь фрагментами",
                     nxt="10:00"))
     inc.send(update("10:00", "причина в изменении промпта выпуска R-119",
-                    "откатываем выпуск целиком на R-118", "режим фрагментов сохраняется", nxt="10:30"))
+                    "откатываем выпуск целиком на R-118", "продолжайте пользоваться фрагментами", nxt="10:30"))
     inc.log(at("10:05"), Kind.ROLLED_BACK, "R-119 -> R-118", "R-118")
-    inc.log(at("10:20"), Kind.VERIFIED, "пробы 20 из 20, трассы инцидента 23 из 23", "R-118")
+    inc.log(at("10:20"), Kind.VERIFIED, "контрольные запросы 20 из 20, трассы инцидента 23 из 23", "R-118")
     last = inc.send(update("10:30", "ответы о дозировании снова ссылаются на редакцию 8",
                            "полный режим возвращён в 10:25 после проверки",
-                           "разбор инцидента пришлём до пятницы"))
+                           "работайте как обычно; разбор инцидента пришлём до пятницы"))
     inc.log(at("10:30"), Kind.RESOLVED, "отбой", "R-118")
 
     assert last.endswith("Инцидент закрыт.")

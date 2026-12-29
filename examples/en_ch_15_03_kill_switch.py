@@ -4,8 +4,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import IntEnum
 
-PROBES_MIN = 0.95           # share of golden probes with the expected fingerprint
-RECALL_MIN = 0.85           # retrieval recall on the control questions
+PROBES_MIN = 0.95           # share of golden probes that pass
+RECALL_MIN = 0.85           # retrieval recall on labelled questions
 SEARCH_ERRORS_MAX = 0.05    # error rate of the search service
 
 
@@ -61,8 +61,7 @@ class CapabilitySwitch:
 
     def kill(self, to: Rung, actor: str, reason: str) -> None:
         self.forced = to
-        if to > self.rung:
-            self._move(to, actor, reason)
+        self._move(max(to, self.rung), actor, reason)   # audited even if the rung stays the same
 
     def release(self, actor: str) -> None:
         self.audit.append(AuditEvent(self.now(), self.capability, self.rung, self.rung,
@@ -70,7 +69,7 @@ class CapabilitySwitch:
         self.forced = Rung.FULL_AGENT
 
     def evidence(self, s: Signals) -> bool:
-        """Exit evidence: the climb to the full agent also needs clean incident traces."""
+        """Evidence for a climb: the full agent also needs clean incident traces."""
         return s.replay_clean or self.rung > Rung.RETRIEVAL_ONLY
 
     def observe(self, s: Signals) -> Rung:
@@ -93,6 +92,8 @@ if __name__ == "__main__":
     dosing.kill(Rung.RETRIEVAL_ONLY, "on-call engineer", "edition 7 cited instead of 8")
     assert dosing.rung is Rung.RETRIEVAL_ONLY and summaries.rung is Rung.FULL_AGENT
 
+    rungs = [entry_rung(Signals(rate, 0.93, 0.0, True)) for rate in (0.95, 0.90)]     # one and two failures out of twenty
+    assert rungs == [Rung.FULL_AGENT, Rung.RETRIEVAL_ONLY]
     healthy = Signals(probe_pass_rate=1.0, retrieval_recall=0.93, search_error_rate=0.0,
                       replay_clean=True)
     for _ in range(5):
@@ -112,4 +113,6 @@ if __name__ == "__main__":
     assert [e.after for e in dosing.audit] == [Rung.RETRIEVAL_ONLY, Rung.RETRIEVAL_ONLY,
                                                Rung.FULL_AGENT, Rung.STATIC_NOTICE]
     assert dosing.audit[0].at == 9 * 3600 + 22 * 60 and dosing.audit[0].actor == "on-call engineer"
+    dosing.kill(Rung.RETRIEVAL_ONLY, "on-call engineer", "no higher than rung 1 after the search outage")
+    assert [x.after for x in dosing.audit[3:]] == [Rung.STATIC_NOTICE] * 2      # the cap is on record
     print("down at once on a criterion, up one rung at a time and only on evidence")

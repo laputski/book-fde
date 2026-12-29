@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 
 class Facts(BaseModel):
-    """What the workers established: the only source of numbers and times for the draft."""
+    """Facts established by the workers: the only source of numbers and times for the draft."""
 
     subscribers: int
     district: str
@@ -53,7 +53,7 @@ def critique(text: str, facts: Facts, rubric: Sequence[Criterion] = RUBRIC) -> V
 
 @dataclass
 class ScriptedAuthor:
-    """An author stub: the next scripted revision, and a record of the feedback received."""
+    """An author stub: returns scripted revisions and records the feedback it receives."""
 
     drafts: list[str]
     feedback_seen: list[tuple[str, ...]] = field(default_factory=list)
@@ -82,7 +82,7 @@ def reflect(author: ScriptedAuthor, facts: Facts, max_revisions: int = 2) -> Out
         if verdict.passed:
             return Outcome(draft.text, revision, ())
         feedback = tuple(c.hint for c in RUBRIC if c.code in verdict.violations)
-    return Outcome(best, max_revisions, unresolved)     # the best version and its open issues
+    return Outcome(best, max_revisions, unresolved)     # the best version and its open findings
 
 
 if __name__ == "__main__":

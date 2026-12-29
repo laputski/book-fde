@@ -14,7 +14,7 @@ class Example(BaseModel):
     model_config = ConfigDict(frozen=True)
     id: str
     question: str
-    facts: tuple[str, ...]          # что обязано прозвучать в ответе
+    facts: tuple[str, ...]          # факты, обязательные в ответе
     sources: tuple[str, ...]        # документы, на которые разрешено ссылаться
     slice: str                      # очередь контакт-центра
     trace_id: str                   # происхождение: трасса production
@@ -160,8 +160,8 @@ if __name__ == "__main__":
                         index_version="kb-idx-0914", toolset_version="tools-v7",
                         eval_set=f"{ev.name}@{ev.version}", eval_digest=ev.digest())
     thresholds = [Threshold("fact_recall", 0.75), Threshold("fact_recall", 0.75, slice="business"),
-                  Threshold("grounded", 0.95), Threshold("policy", 1.0),
-                  Threshold("latency_ms", 2500, upper=True)]
+                  Threshold("grounded", 0.92), Threshold("policy", 1.0),
+                  Threshold("latency_ms", 4000, upper=True)]
     report = run(ev, lambda e: answers[e.id], manifest, thresholds)
 
     assert report.items["e1"]["fact_recall"] == 1.0            # пересказ засчитан

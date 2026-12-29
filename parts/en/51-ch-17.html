@@ -7,17 +7,17 @@
       <i data-s="A"></i><i data-s="B"></i><i></i><i></i><i></i><i></i><i data-s="G"></i>
     </span>
   </div>
-  <h2 id="s-17"><span class="num">17</span>The Architect Track: Reference Architectures and TCO</h2>
+  <h2 id="s-17"><span class="num">17</span>Reference Architectures and Total Cost of Ownership</h2>
 </div>
 
 <div class="goals">
 <p class="eyebrow">After reading this chapter you will be able to</p>
 <ul>
-<li>record an architecture as a set of decisions with drivers, alternatives and a reversal cost;</li>
-<li>build a reference architecture from neutral layers with explicit variation points and reject incompatible bindings before deployment;</li>
-<li>compute the total cost of ownership over three years as ranges and find the months in which the cheapest option changes;</li>
-<li>choose between building, buying and partnering by criteria and know the cost of leaving a vendor in advance;</li>
-<li>write decisions up as ADRs and run an architecture review as an executable checklist.</li>
+<li>record an architecture as a set of decisions, each with its drivers, alternatives and reversal cost;</li>
+<li>build a reference architecture from neutrally named layers with explicit variation points, and reject incompatible combinations of options before deployment;</li>
+<li>calculate the total cost of ownership over three years as a range, and find the months in which the cheapest option changes;</li>
+<li>choose between building, buying and partnering against explicit criteria, and know in advance what leaving a vendor will cost;</li>
+<li>write decisions up as architecture decision records (ADRs), and run an architecture review as an executable checklist.</li>
 </ul>
 </div>
 
@@ -25,35 +25,35 @@
 
 <div class="rec">
   <span class="name"><a href="#s-g-5" data-secref="G.5">Case file CF5 · City of Northgate</a></span>
-  <span class="tag">3 years</span>
-  <span class="tag">in-region only</span>
-  <span class="tag">procurement</span>
+  <span class="tag">three-year architecture</span>
+  <span class="tag">data stays in region</span>
+  <span class="tag">procurement rules</span>
   <span class="tag">EU AI Act</span>
   <span>a municipality</span>
 </div>
 
-<p>The chief information officer of the City of Northgate requests a three-year target architecture of the city's AI platform. The resident assistant of <a href="#ch-10" data-secref="10">Chapter 10</a> runs in production, and three more agents wait in line: an assistant for benefits caseworkers, the processing of the document archive and answers to suppliers on the procurement portal. The chief information officer asks which platform the city should build so that the fourth agent costs less than the first. The question follows from the procurement rules, under which a tender may be announced only after the options and their cost over the whole contract term have been compared.</p>
+<p>The chief information officer (CIO) of the City of Northgate asks for a three-year target architecture for the city's AI platform. The citizen assistant of <a href="#ch-10" data-secref="10">Chapter 10</a> is already running in production, and three more agents are waiting: an assistant for benefits caseworkers, an agent that processes the document archive, and an agent that answers suppliers on the procurement portal. The CIO wants to know which platform to build so that the fourth agent costs less than the first. The procurement rules demand the same answer: a tender may be announced only after the options and their costs over the whole contract term have been compared.</p>
 
-<p>Helix Manufacturing from <a href="#ch-14" data-secref="14">Chapter 14</a> asks the same question in the same week, and its constraints are the opposite. At Northgate data must stay in the region, the connection to the cloud is always there, volume grows unpredictably, and the AI platform is operated by 1.5 full-time equivalents. At Helix three plants are air-gapped, volume is set by shifts and barely changes, and site engineers work at the plants, but none of them has experience of being on call for a model server. The same answer for both customers would mean that it fits at least one of them badly.</p>
+<p>Helix Manufacturing from <a href="#ch-14" data-secref="14">Chapter 14</a> asks the same question in the same week, but under opposite constraints. Northgate's data must stay in the EU region, its cloud connection is always available, its volume grows unpredictably, and it has 1.5 full-time equivalents (FTE) to operate the AI platform. Helix has three air-gapped plants, its volume is set by shifts and barely changes, and the plants have engineers of their own, none of whom has ever been on call for a model server. If both customers were given the same answer, it would be wrong for at least one of them.</p>
 
-<p>An architect answers such a request with four artefacts: a reference architecture with explicit variation points, a total cost of ownership model over 36 months, a migration plan and a set of ADRs that tie every decision to its grounds. The numbers for Northgate and Helix in this chapter are fictional and computed in the notional price list of the listings; they illustrate the calculation mechanism and are not industry statistics.</p>
+<p>An architect answers such a request with four artefacts: a reference architecture with explicit variation points, a model of the total cost of ownership over 36 months, a migration plan, and a set of architecture decision records (ADRs) that tie every decision to its grounds. All the figures for Northgate and Helix in this chapter are fictional and are calculated from the notional price list used in the listings. They show how the calculation works and are not industry statistics.</p>
 
 <h3 id="s-17-2"><span class="num">17.2</span>Why architecture is a set of decisions</h3>
 
-<p>A slide with the boxes "portal", "agent", "LLM" and "vector DB" answers none of the questions for which the architecture was commissioned. Every box stands for a choice that the slide does not record: where the agent runs, who pays for idle capacity, in whose jurisdiction the index is stored. The choice has grounds, rejected alternatives and a price to pay if the grounds change. The slide contains none of this information and therefore goes stale with the first change of requirements.</p>
+<p>A slide with boxes labelled "portal", "agent", "LLM" and "vector DB" answers none of the questions the architecture was commissioned to answer. Behind every box is a choice that the slide does not record: where the agent runs, who pays for idle capacity, which jurisdiction the index is stored in. Every choice has its grounds, its rejected alternatives and a price to be paid if the grounds change. The slide contains none of this, so it goes out of date as soon as the requirements change.</p>
 
-<p>The ground of a decision is called an architectural driver: a requirement or constraint whose change forces at least one decision to be revisited. A wish becomes a driver when it has an owner at the customer and a testable wording: "resident cases are processed only in the EU" is a driver, "the platform must be reliable" is not. The reversal cost of a decision is measured in weeks of work and money needed to move to the rejected alternative once the driver changes.</p>
+<p>The grounds for a decision are called its architectural drivers. A driver is a requirement or constraint whose change forces at least one decision to be revisited. A wish becomes a driver when it has an owner on the customer's side and a testable wording. "Residents' cases are processed only in the EU" is a driver; "the platform must be reliable" is not. The reversal cost of a decision is measured in the weeks of work and the money needed to move to a rejected alternative once a driver changes.</p>
 
-<p>The thesis of the chapter is as follows. The deliverable of an advisory architect is a decision with its justification: a reference architecture with explicit variation points, the total cost of ownership over the contract horizon, a choice between building, buying and partnering, and vendor lock-in with a cost of leaving known in advance. A diagram serves as a picture of these decisions, which are recorded in other artefacts.</p>
+<p>An advisory architect delivers justified decisions. They include a reference architecture with explicit variation points, the total cost of ownership over the contract horizon, a choice between building, buying and partnering, and a dependence on a vendor whose exit cost is known in advance. A diagram only illustrates these decisions; they are recorded in other artefacts.</p>
 
 <h3 id="s-17-3"><span class="num">17.3</span>Reference architectures</h3>
 
 <dl class="def">
 <dt>Reference architecture</dt>
-<dd>An architecture described for a class of customers: layers with neutral component names, a fixed part that binds everyone, and variation points whose values are chosen by the drivers of a particular customer. The mapping of components to vendor products is kept separately and carries the date it was checked.</dd>
+<dd>An architecture described for a whole class of customers. It consists of layers with neutrally named components, a fixed part that is mandatory for everyone, and variation points whose values are chosen according to a particular customer's drivers. The mapping from components to vendor products is kept separately and carries the date on which it was last checked.</dd>
 </dl>
 
-<p>The agent platform is described by six layers: channels, agent runtime, tools and integration, data and retrieval, evaluation and observability, security and governance. The layers follow the book's coordinate system of <a href="#s-0-3" data-secref="0.3">Section 0.3</a> with one difference: people and product, which are layers there, become consumers of the platform here and enter it through channels. Every layer has a fixed part that no customer gives up and chapters where its mechanisms are taken apart.</p>
+<p>We describe an agent platform in six layers: channels, agent runtime, tools and integration, data and retrieval, evaluation and observability, and security and governance. The layers follow the book's coordinate system from <a href="#s-0-3" data-secref="0.3">Section 0.3</a> with one difference: people and product, which are separate layers there, are consumers of the platform here and reach it through the channels. Every layer has a fixed part that is mandatory for any customer. For each layer, the table also lists the chapters that cover its mechanisms.</p>
 
 <div class="tw"><table>
 <thead><tr><th>Layer</th><th>Fixed part</th><th>Variation point</th><th>Chapters</th></tr></thead>
@@ -66,16 +66,16 @@
 <tr><td>Security and governance</td><td>audit log</td><td>6: keys and perimeter</td><td><a href="#ch-10" data-secref="10">10</a></td></tr>
 </tbody></table></div>
 
-<p>The component names are chosen to be neutral. Cloud vendors rename products within the service life of an architecture, and one and the same agent runtime can carry different names at once in the documentation, in the API reference and in the deployment command. A decision recorded as "model endpoint: regional, pay per token" remains valid after a rename, while a decision recorded by product name has to be rewritten with every documentation update.</p>
+<p>Components are deliberately given neutral names. Cloud vendors rename their products within the service life of an architecture, and the same agent runtime may go by different names in the documentation, the API reference and the deployment command at the same time. A decision recorded as "model endpoint: regional, pay per token" remains valid after a rename. A decision that names the product has to be rewritten every time the name changes.</p>
 
-<h3 id="s-17-4"><span class="num">17.4</span>Variation points</h3>
+<h3 id="s-17-4"><span class="num">17.4</span>Variation points of a reference architecture</h3>
 
 <dl class="def">
 <dt>Variation point</dt>
-<dd>A place in a reference architecture that admits several options with different properties: the hosting model, the amount of operations on the customer's side, a residency guarantee, a payment commitment. The point is bound to the drivers the choice depends on and to rules that forbid incompatible combinations of options and site conditions.</dd>
+<dd>A place in a reference architecture where several options with different properties are allowed: they differ in hosting model, in the share of operations work left to the customer, in the data residency guarantee and in the payment commitment. Each point is linked to the drivers that determine the choice and to the rules that forbid incompatible combinations of options and site conditions.</dd>
 </dl>
 
-<p>A variation point is justified only when its driver differs among the expected customers. Regulation determines where the MCP servers are placed, and residency determines where the endpoint, the index and the keys are placed. Volume stability and latency determine the choice between pay-per-token and provisioned capacity, and operations capacity determines whether the customer can operate components of its own. Everything that does not depend on the drivers is assigned to the fixed part.</p>
+<p>A variation point is justified only if its driver differs between the customers you expect. Regulation determines where the Model Context Protocol (MCP) servers run, and residency determines where the model endpoint, the index and the keys are located. Volume stability and acceptable latency determine the choice between paying per token and subscribing to provisioned throughput. The number of people the customer can assign to operations determines whether it can run components of its own. Everything that does not depend on a driver belongs to the fixed part.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
@@ -192,7 +192,7 @@
   <text x="522" y="263" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="currentColor">traces and evals</text>
   <text x="522" y="279" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">regulation · operations</text>
   <text x="753" y="267" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">managed</text>
-  <text x="830" y="267" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">outbox</text>
+  <text x="830" y="267" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">via outbox</text>
   <line x1="496" y1="288" x2="866" y2="288" stroke="var(--line)" stroke-width="1.3"/>
 
   <circle cx="508" cy="307" r="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
@@ -205,17 +205,17 @@
 
   <rect x="496" y="350" width="24" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
   <circle cx="505" cy="358" r="5" fill="none" stroke="currentColor" stroke-width="1.3"/>
-  <text x="530" y="362" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">numbered: a driver picks the value</text>
+  <text x="530" y="362" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">numbered: the value depends on a driver</text>
   <rect x="496" y="372" width="24" height="16" rx="4" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
   <text x="530" y="384" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">unnumbered: the same for every customer</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> An architecture is recorded as a set of decisions: the fixed part is the same for Northgate and for the air-gapped Helix plant, while each of the six variation points takes different values for them, because the drivers of the two customers are opposite.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> An architecture is recorded as a set of decisions. The fixed part is the same for Northgate and for the air-gapped Helix plant, while each of the six variation points takes a different value for each of them, because the two customers have opposite drivers.</figcaption>
 </figure>
 
-<p>Not one point got the same value for both customers, and every difference is derived from the drivers. The air-gapped Helix plant excludes everything that needs a cloud connection, so the agent loop, the model, the index and the keys sit at the plant, and traces are sent to the centre through an outbox with the receiving-side checks of <a href="#s-14-6" data-secref="14.6">Section 14.6</a>. Northgate, on the contrary, cannot operate components of its own and chooses managed options inside a perimeter with the city's keys, as <a href="#s-10-6" data-secref="10.6">Section 10.6</a> requires.</p>
+<p>No variation point has the same value for both customers, and every difference follows from the drivers. The air-gapped Helix plant rules out anything that needs a cloud connection. The agent loop, the model, the index and the keys are therefore all located at the plant, and traces reach the centre through an outbox, with the receiving-side checks of <a href="#s-14-6" data-secref="14.6">Section 14.6</a>. Northgate has only 1.5 FTE for operations, so the city runs only the MCP servers itself. At every other point it chooses managed options inside a perimeter with the city's own keys, as <a href="#s-10-6" data-secref="10.6">Section 10.6</a> requires for residents' cases.</p>
 
-<p>The reference architecture is recorded as code so that a binding can be checked before the hardware ships. The naive record repeats the slide.</p>
+<p>We record the reference architecture as code so that the compatibility of the options with the customer's conditions can be checked before any hardware ships. We call the set of options chosen for all the variation points a binding. The naive version repeats the slide.</p>
 
 <div class="tabs" data-tabs>
   <div role="tablist" aria-label="Ways to record an architecture">
@@ -247,7 +247,7 @@ if __name__ == "__main__":
     assert len(BOXES) == 6 and len(ARROWS) == 5
     print("six boxes, five arrows, not a single decision")</code></pre>
     </figure>
-    <p>The model contains six names and five arrows. Asked what changes if resident data must not leave the country, it returns an empty set, and asked about replacing the LLM it returns one box without the cost of the replacement. Such a model contains no data for a compatibility check against an air-gapped plant.</p>
+    <p>This record holds six names and five arrows. Asked what changes if residents' data must not leave the country, it returns an empty set; asked about replacing the LLM, it returns one box and no replacement cost. It cannot be used to check compatibility with an air-gapped plant, because it holds none of the data needed for that.</p>
   </div>
 
   <div role="tabpanel" data-title="Considered">
@@ -305,7 +305,7 @@ class Point:
 
 M, T, S = Hosting.MANAGED, Hosting.TENANT, Hosting.ON_SITE
 D = Driver
-FIXED = {Layer.CHANNELS: "one agent API", Layer.TOOLS: "policy outside the model",
+FIXED = {Layer.CHANNELS: "one agent API", Layer.RUNTIME: "loop budgets", Layer.TOOLS: "policy outside the model",
          Layer.DATA: "systems of record", Layer.EVALUATION: "evaluation gate", Layer.GOVERNANCE: "audit log"}
 POINTS = {p.number: p for p in (
     Point(1, "agent loop", Layer.RUNTIME, frozenset({D.OPERATIONS, D.RESIDENCY}),
@@ -336,7 +336,7 @@ class Site:
     name: str
     air_gapped: bool
     residency: bool
-    ops_fte: float               # how much operations the customer can sustain
+    ops_fte: float               # how many FTE the customer can assign to operations
     stable_volume: bool
 
 
@@ -361,9 +361,9 @@ class Blueprint(BaseModel):
             if self.site.residency and not option.residency:
                 out.append(f"{where}: {option.name} does not guarantee residency")
             if option.commitment and not self.site.stable_volume:
-                out.append(f"{where}: a capacity commitment without a stable base")
+                out.append(f"{where}: a capacity commitment without stable volume")
         if ops &gt; self.site.ops_fte:
-            out.append(f"operations of {ops:.1f} FTE against {self.site.ops_fte:.1f} available")
+            out.append(f"operations need {ops:.1f} FTE, {self.site.ops_fte:.1f} available")
         return out
 
     @model_validator(mode="after")
@@ -374,7 +374,7 @@ class Blueprint(BaseModel):
 
 
 def rebind(base: Blueprint, number: int, option: str) -&gt; Blueprint:
-    """model_copy skips validation, so the variant is assembled anew."""
+    """model_copy skips validation, so the binding is built again from scratch."""
     return Blueprint.model_validate({"site": base.site, "choices": base.choices | {number: option}})
 
 
@@ -385,12 +385,12 @@ if __name__ == "__main__":
                                               4: "managed_index", 5: "managed_traces", 6: "customer_keys"})
     plant = Blueprint(site=helix, choices={1: "edge_container", 2: "open_weights_edge", 3: "mcp_on_site",
                                            4: "local_index", 5: "outbox_sync", 6: "site_keys"})
-    assert set(FIXED) | {p.layer for p in POINTS.values()} == set(Layer)   # no layer is forgotten
+    assert set(FIXED) == set(Layer)                           # every layer has a fixed part
     assert driven_by(Driver.RESIDENCY) == [1, 2, 4, 6]        # the question the slide cannot answer
     rejected = [(plant, 1, "managed_runtime", "point 1 (agent loop): managed_runtime requires a cloud"),
                 (city, 2, "paygo_global", "does not guarantee residency"),
-                (city, 2, "provisioned", "without a stable base"),
-                (city, 2, "open_weights", "operations of 2.0 FTE against 1.5 available")]
+                (city, 2, "provisioned", "without stable volume"),
+                (city, 2, "open_weights", "operations need 2.0 FTE, 1.5 available")]
     for base, number, option, reason in rejected:
         try:
             rebind(base, number, option)
@@ -398,32 +398,32 @@ if __name__ == "__main__":
             assert reason in str(err), str(err)
         else:
             raise AssertionError(f"{option} at point {number} must be rejected")
-    print("two bindings accepted, four rejected with the point named")</code></pre>
+    print("two bindings accepted, four rejected with the reason given")</code></pre>
       <div class="gloss" data-level="2">
-        <div><span class="at" data-anchor="drivers: frozenset[Driver]">line 47</span><p>The point stores its drivers, and a call to <code>driven_by</code> answers the question "what changes if…". A change of residency returns points 1, 2, 4 and 6, that is, the decisions that will have to be revisited.</p></div>
-        <div><span class="at" data-anchor="if self.site.air_gapped and option.hosting">line 104</span><p>The air-gapped rule checks the hosting model of an option. A check by product name would have to be extended for every new service, while the check of the hosting model rejects a new managed service for the Helix plant without a change to the rule.</p></div>
-        <div><span class="at" data-anchor="== set(Layer)">line 133</span><p>The assertion checks completeness: every layer has a fixed part or a variation point. A layer missing from both dictionaries would mean a decision that nobody took.</p></div>
+        <div><span class="at" data-anchor="drivers: frozenset[Driver]">line 47</span><p>Each point stores its drivers, so a call to <code>driven_by</code> answers the question "what changes if…". For residency it returns points 1, 2, 4 and 6, the decisions that will have to be revisited.</p></div>
+        <div><span class="at" data-anchor="if self.site.air_gapped and option.hosting">line 104</span><p>The rule for air-gapped sites checks an option's hosting model. A check by product name would have to be extended for every new service. A check by hosting model rejects a new managed service for the Helix plant without any change to the rule.</p></div>
+        <div><span class="at" data-anchor="== set(Layer)">line 133</span><p>The assertion checks completeness: a fixed part is defined for every layer. A layer missing from the dictionary would mean that nobody had made a decision about it.</p></div>
       </div>
     </figure>
   </div>
 
   <div role="tabpanel" data-title="The difference" data-level="2">
-    <p>The first difference is the subject of the record: the slide stores components, the reference architecture stores decisions with drivers, and the consequences of a changed requirement are answered from data.</p>
-    <p>The second difference is the moment an incompatibility surfaces: a managed runtime for an air-gapped plant is rejected when the binding is assembled, not on site after the hardware has shipped.</p>
-    <p>The third difference is the boundary of the architecture: operations and payment commitments are properties of options, and a decision that needs more operations than the customer has available fails the check.</p>
+    <p>The first difference is what is recorded. The slide stores components, while the reference architecture stores decisions with their drivers, so the consequences of a changed requirement can be computed from the data.</p>
+    <p>The second difference is when an incompatibility is found. A managed runtime for an air-gapped plant is rejected when the binding is assembled, before any hardware ships.</p>
+    <p>The third difference is what counts as architecture. Operations work and payment commitments are recorded as properties of the options, so a decision that needs more operations staff than the customer has fails the check.</p>
   </div>
 </div>
 
-<div class="warn"><b>Common mistake</b>Starting a reference architecture by choosing products and fitting drivers to them afterwards. Variation points then appear where products have settings and may not match the differences between customers. Decisions that should have followed from the drivers are fixed without recorded grounds.</div>
+<div class="warn"><b>Common mistake</b>Starting a reference architecture by choosing products and fitting drivers to them afterwards. Variation points then appear wherever the products have settings, which may not match the differences between customers. Decisions that should have followed from the drivers become fixed with no recorded grounds.</div>
 
 <h3 id="s-17-5"><span class="num">17.5</span>Total cost of ownership</h3>
 
 <dl class="def">
 <dt>Total cost of ownership, TCO</dt>
-<dd>The sum of all costs of an architecture option over a chosen horizon: tokens and infrastructure, one-off launch costs, people for operations, evaluation and security reviews, and the exit cost at the end of the horizon. Options with different cost structures are compared by the cumulative sum month by month and by a range across scenarios.</dd>
+<dd>The sum of all the costs of an architecture option over a chosen horizon: tokens and infrastructure, one-off launch costs, people (operations, evaluation, security reviews), and the exit cost at the end of the horizon. Options with different cost structures are compared by their cumulative cost in each month and by their range across scenarios.</dd>
 </dl>
 
-<p>The price per million tokens determines only one component of TCO. A managed API needs almost no people, but its bill grows with volume. Provisioned capacity, a commitment to capacity blocks, fixes the number of blocks and their price a year ahead. Self-hosted serving of an open-weights model costs hundreds of thousands of dollars to launch and 2.5 full-time equivalents for on-call and updates, yet barely depends on the price list. Translating volume into capacity units and nodes is covered in <a href="#s-14-3" data-secref="14.3">Sections 14.3</a> and <a href="#s-14-6" data-secref="14.6">14.6</a>, the actual spend comes from the cost ledger of <a href="#s-13-5" data-secref="13.5">Section 13.5</a>, and the TCO model distributes these costs over the months of the horizon.</p>
+<p>The price per million tokens determines only one component of TCO. A managed API needs almost no people, but its bill grows with volume. A provisioned throughput commitment fixes the number of capacity blocks and their price for a year ahead. Self-hosting an open-weights model costs hundreds of thousands of dollars to launch and takes 2.5 FTE for on-call duty, updates, evaluation and security reviews, but it hardly depends on the vendor's price list. Converting volume into capacity units and nodes is covered in <a href="#s-14-3" data-secref="14.3">Sections 14.3</a> and <a href="#s-14-6" data-secref="14.6">14.6</a>, the actual spend comes from the cost ledger of <a href="#s-13-5" data-secref="13.5">Section 13.5</a>, and the TCO model spreads these costs over the months of the horizon.</p>
 
 <figure class="code" data-fold="26">
 <figcaption><span class="file">tco_model.py</span></figcaption>
@@ -520,7 +520,7 @@ def tco(option: Option, s: Scenario) -&gt; Decimal:
 
 
 def crossover(a: Option, b: Option, s: Scenario) -&gt; int | None:
-    """The first month from which a costs no more than b until the end of the horizon."""
+    """The first month from which option a costs no more than b until the end of the horizon."""
     ca, cb = cumulative(a, s), cumulative(b, s)
     month: int | None = None
     for m in range(HORIZON, 0, -1):
@@ -549,26 +549,28 @@ if __name__ == "__main__":
     ranges = {o.name: (min(tco(o, s) for s in scenarios), max(tco(o, s) for s in scenarios))
               for o in options}
     (p_lo, p_hi), (s_lo, s_hi) = ranges["provisioned"], ranges["self_hosted"]
-    assert p_lo &lt; s_lo &lt; s_hi &lt; p_hi                   # own serving barely depends on volume and price
+    assert p_lo &lt; s_lo &lt; s_hi &lt; p_hi                   # self-hosting barely depends on volume and price
 
     falling = replace(base, cuts=((13, Decimal("0.6")), (25, Decimal("0.6"))))
-    assert crossover(own, prov, falling) is None       # with fast price cuts own serving never pays back
+    assert crossover(own, prov, falling) is None       # with fast price cuts self-hosting never pays back
     sharp = replace(base, cuts=((7, Decimal("0.5")),))
     assert all(prov.monthly(sharp, m) &gt; api.monthly(sharp, m) for m in range(7, 13))
     print("36-month TCO, thousand dollars:",
           {n: f"{lo / 1000:,.0f}–{hi / 1000:,.0f}" for n, (lo, hi) in ranges.items()})</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="start = month - (month - 1) % self.term">line 66</span><p>The commitment fixes the number of blocks and the price at the start of the term. Volume above the paid blocks is billed at the list price, and a price cut within the term does not change the price of the blocks; Section 17.10 shows the cost of this effect.</p></div>
-  <div><span class="at" data-anchor="return cumulative(option, s)[-1] + option.exit_cost">line 90</span><p>The exit cost is part of TCO. Without it self-hosted serving costs 71 thousand dollars less than the commitment over three years; with it, 19 thousand more.</p></div>
-  <div><span class="at" data-anchor="for m in range(HORIZON, 0, -1):">line 97</span><p>The crossover is searched from the end of the horizon: the crossover month is the start of the last stretch on which the option costs no more, and a brief touch of the lines does not count as a crossover.</p></div>
+  <div><span class="at" data-anchor="start = month - (month - 1) % self.term">line 66</span><p>The commitment fixes the number of blocks and the price at the start of the term. Volume above the paid blocks is billed at the list price. If prices fall during the term, the price of the blocks does not change. Section 17.10 calculates what this effect costs.</p></div>
+  <div><span class="at" data-anchor="return cumulative(option, s)[-1] + option.exit_cost">line 90</span><p>The exit cost is part of TCO. Without it, self-hosting costs 71 thousand dollars less than the commitment over three years; with it, 19 thousand more.</p></div>
+  <div><span class="at" data-anchor="for m in range(HORIZON, 0, -1):">line 97</span><p>The search for the crossover month runs back from the end of the horizon. The crossover is the start of the last stretch in which the option costs no more than the other one, so a brief touch of the lines does not count.</p></div>
 </div>
 </figure>
 
-<p>In Northgate's base scenario volume starts at 8 billion tokens a month and grows by 12% a month up to a ceiling of 50 billion, while the price list drops by 15% at the start of the second and third years. By cumulative total the managed API is the cheapest from month one to month nine, provisioned capacity from month ten to month thirty-one, and self-hosted serving from month thirty-two. The exit cost changes the answer once more: over 36 months the commitment costs 2,087 thousand dollars and self-hosted serving 2,106 thousand, because leaving it costs more.</p>
+<p>In Northgate's base scenario, volume starts at 8 billion tokens a month and grows by 12% a month until it reaches 50 billion, while prices fall by 15% at the start of the second and third years. By cumulative cost, the managed API is the cheapest option in months one to nine, the provisioned throughput commitment in months ten to thirty-one, and self-hosting from month thirty-two. The exit cost changes the answer once more: over 36 months the commitment costs 2,087 thousand dollars and self-hosting 2,106 thousand, because self-hosting costs more to leave.</p>
+
+<p>The cumulative totals compare options launched in month one. A crossover month therefore does not tell you when to switch from one option to another. For a switch, TCO is recalculated from its planned date.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
-<svg viewBox="0 0 880 400" role="img" aria-label="The cumulative cost difference of provisioned capacity and self-hosted serving relative to the managed API over 36 months: provisioned capacity becomes cheaper than the API from month ten, self-hosted serving cheaper than the API from month twenty-three and cheaper than provisioned capacity from month thirty-two; the strip at the bottom shows the cheapest option by month, and the panel on the right gives the TCO ranges of the three options across three scenarios with the exit cost" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 400" role="img" aria-label="The cumulative cost difference of provisioned throughput and self-hosting relative to the managed API over 36 months: provisioned throughput becomes cheaper than the API from month ten, self-hosting cheaper than the API from month twenty-three and cheaper than provisioned throughput from month thirty-two; the strip at the bottom shows the cheapest option by month, and the panel on the right gives the TCO ranges of the three options across three scenarios with the exit cost" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar17b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
@@ -608,7 +610,7 @@ if __name__ == "__main__":
   <path d="M70,187.6 H86 V186.9 H102 V186.8 H118 V187.4 H134 V188.7 H150 V190.9 H166 V193.6 H182 V196.3 H198 V198.9 H214 V201.6 H230 V204.3 H246 V207.0 H262 V210.1 H278 V213.3 H294 V216.4 H310 V219.6 H326 V222.7 H342 V225.8 H358 V229.0 H374 V232.1 H390 V235.2 H406 V238.4 H422 V241.5 H438 V244.6 H454 V249.6 H470 V254.6 H486 V259.6 H502 V264.6 H518 V269.6 H534 V274.6 H550 V279.6 H566 V284.6 H582 V289.6 H598 V294.6 H614 V299.6 H630 V304.6 H646" fill="none" stroke="var(--sB)" stroke-width="1.8"/>
   <path d="M70,109.3 H86 V103.1 H102 V97.5 H118 V92.6 H134 V88.5 H150 V85.2 H166 V82.8 H182 V81.5 H198 V81.4 H214 V82.6 H230 V85.3 H246 V89.7 H262 V93.4 H278 V98.8 H294 V106.2 H310 V115.8 H326 V128.0 H342 V140.6 H358 V153.2 H374 V165.8 H390 V178.4 H406 V191.0 H422 V203.6 H438 V216.2 H454 V225.2 H470 V234.2 H486 V243.3 H502 V252.3 H518 V261.3 H534 V270.3 H550 V279.4 H566 V288.4 H582 V297.4 H598 V306.5 H614 V315.5 H630 V324.5 H646" fill="none" stroke="var(--sA)" stroke-width="1.8"/>
   <path d="M92,62 H78 V101" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ar17b)"/>
-  <text x="98" y="66" font-family="Inter,sans-serif" font-size="11" fill="currentColor">launching own serving: 300 thousand</text>
+  <text x="98" y="66" font-family="Inter,sans-serif" font-size="11" fill="currentColor">launching self-hosting: 300 thousand</text>
 
   <line x1="420" y1="58" x2="446" y2="58" stroke="currentColor" stroke-width="1.4"/>
   <line x1="420" y1="76" x2="446" y2="76" stroke="var(--sB)" stroke-width="1.8"/>
@@ -630,7 +632,7 @@ if __name__ == "__main__":
   <rect x="216" y="368" width="342" height="18" rx="4" fill="none" stroke="var(--sB)" stroke-width="1.8"/>
   <rect x="562" y="368" width="88" height="18" rx="4" fill="none" stroke="var(--sA)" stroke-width="1.8"/>
   <text x="141" y="381" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">API cheapest</text>
-  <text x="387" y="381" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">provisioned capacity cheapest</text>
+  <text x="387" y="381" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">provisioned throughput cheapest</text>
   <text x="606" y="381" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">self-hosted</text>
 
   <line x1="664" y1="12" x2="664" y2="392" stroke="var(--line)" stroke-width="1.3"/>
@@ -640,7 +642,7 @@ if __name__ == "__main__":
   <rect x="713.1" y="76" width="141.5" height="8" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
   <circle cx="766.9" cy="80" r="4" fill="currentColor" opacity="0.85"/>
   <text x="690" y="100" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">1,789–3,557 · base 2,461</text>
-  <text x="690" y="120" font-family="Inter,sans-serif" font-size="11" fill="currentColor">provisioned capacity</text>
+  <text x="690" y="120" font-family="Inter,sans-serif" font-size="11" fill="currentColor">provisioned throughput</text>
   <rect x="696.4" y="128" width="110.2" height="8" rx="3" fill="none" stroke="var(--sB)" stroke-width="1.8"/>
   <circle cx="737.0" cy="132" r="4" fill="var(--sB)" opacity="0.85"/>
   <text x="690" y="152" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">1,580–2,958 · base 2,087</text>
@@ -656,22 +658,22 @@ if __name__ == "__main__":
   <line x1="850" y1="222" x2="850" y2="228" stroke="var(--line-strong)" stroke-width="1.3"/>
   <text x="850" y="240" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">3,500</text>
   <text x="680" y="272" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">with the exit cost the</text>
-  <text x="680" y="288" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">commitment beats own</text>
-  <text x="680" y="304" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">serving: 2,087 vs 2,106</text>
+  <text x="680" y="288" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">commitment is cheaper than</text>
+  <text x="680" y="304" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">self-hosting: 2,087 vs 2,106</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> The cheapest option depends on the month for which the cumulative cost is compared: one-off costs lift a line above zero, the monthly difference sets its slope, and the exit cost and the spread of scenarios can change the answer once again.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> Which option is cheapest depends on the number of months over which cumulative cost is compared. One-off costs lift a line above zero, and the difference in monthly costs sets its slope. The exit cost and the spread of scenarios can change the answer once again.</figcaption>
 </figure>
 
-<p>Ranges across scenarios show how strongly the TCO of each option depends on the assumptions. In the listing's three scenarios, which differ in volume growth and price cuts, the TCO of self-hosted serving is in a narrow interval from 2,106 to 2,282 thousand dollars and that of the commitment in a wide one, from 1,580 to 2,958 thousand: self-hosting replaces price uncertainty with fixed costs. With prices falling by 40% a year it does not become cheaper than the commitment before the end of the horizon. The decision is therefore set by the risk the customer is willing to carry; the crossover point in the base scenario does not show that risk.</p>
+<p>The ranges across scenarios show how strongly the TCO of each option depends on the assumptions. The three scenarios in the listing differ in volume growth, volume ceiling and price cuts. The TCO of self-hosting stays in a narrow range, from 2,106 to 2,282 thousand dollars, while that of the commitment varies from 1,580 to 2,958 thousand. Self-hosting replaces price uncertainty with fixed costs, but if prices fall by 40% a year it does not become cheaper than the commitment before the end of the horizon. The decision therefore depends on how much risk the customer is willing to carry, and the crossover point in the base scenario does not show that risk.</p>
 
-<div class="warn"><b>Common mistake</b>Comparing options by the price per million tokens under a single volume estimate. Such a comparison does not account for people, one-off costs or the exit cost, and a single volume estimate does not show that under different volume growth another option becomes the cheapest.</div>
+<div class="warn"><b>Common mistake</b>Comparing options by the price per million tokens under a single volume estimate. Such a comparison leaves out people, one-off costs and the exit cost, and it does not show that a different option becomes the cheapest if volume grows differently.</div>
 
 <h3 id="s-17-6"><span class="num">17.6</span>Build, buy, partner</h3>
 
-<p>For every variation point the customer has three paths: build the component itself, buy a managed service, or partner with a firm that builds the component and operates it under contract. There are five criteria for the choice: whether the component sets the customer apart, how soon it brings value, how much control over data, keys and versions is needed, whether there are people to operate it, and what leaving will cost.</p>
+<p>At every variation point the customer has three paths: build the component itself, buy a managed service, or bring in a partner that builds the component and operates it under contract. The choice rests on five criteria: whether the component sets the customer apart, how soon it brings value, how much control is needed over data, keys and versions, whether there are people to operate it, and what leaving will cost.</p>
 
-<p>Hard constraints apply before scoring. Buying a managed service for the air-gapped Helix plant is already excluded by the binding check of Section 17.4, and an excluded option is not included in the scoring. The customer sets the weights of the criteria, so the total score in the matrix records the reasoning under these weights and can give a different result under other weights.</p>
+<p>Hard constraints apply before scoring. The binding check of Section 17.4 has already ruled out a managed service for the air-gapped Helix plant, so that path receives no scores. The other paths score from zero to three on each criterion: the higher the score, the better the path suits the customer. All criteria have equal weight in the matrix. The customer sets the weights, and different weights may produce a different result.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
@@ -798,42 +800,42 @@ if __name__ == "__main__":
   <text x="805" y="310" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="12" font-weight="600" fill="currentColor">12</text>
 
   <rect x="556" y="86" width="90" height="230" rx="4" fill="none" stroke="var(--muted)" stroke-width="1.3"/>
-  <text x="601" y="196" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">excluded:</text>
-  <text x="601" y="212" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">air gap</text>
+  <text x="601" y="182" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">excluded:</text>
+  <text x="601" y="198" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">air gap</text>
   <rect x="453" y="56" width="92" height="266" rx="8" fill="none" stroke="currentColor" stroke-width="1.6"/>
   <rect x="759" y="56" width="92" height="266" rx="8" fill="none" stroke="currentColor" stroke-width="1.6"/>
   <line x1="499" y1="340" x2="499" y2="326" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar17c)"/>
   <line x1="805" y1="340" x2="805" y2="326" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar17c)"/>
   <text x="499" y="354" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="currentColor">Northgate's decision</text>
   <text x="805" y="354" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="currentColor">Helix's decision</text>
-  <text x="20" y="380" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">both build what sets them apart: benefit-rule tools at Northgate, defect explanation from the MES at Helix</text>
+  <text x="20" y="380" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">both build what sets them apart: benefit-rule tools at Northgate, defect explanation from MES data at Helix</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> A component that does not set the customer apart is bought, a component that does is built, and a partner is brought in when the customer cannot operate the component itself: for the same component Northgate buys a managed service, while Helix, whose air-gapped plant excludes buying, chooses a partner.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> A component that does not set the customer apart is bought, and one that does is built in-house. A partner is brought in when the customer cannot operate the component itself. For the same component, Northgate therefore buys a managed service, while Helix chooses a partner: with no cloud connection, buying is ruled out for an air-gapped plant.</figcaption>
 </figure>
 
-<p>Northgate buys the agent loop and the model endpoint, because these components do not set the city apart from other cities and the city has no people to operate them. Helix brings in a partner that installs and maintains the plant nodes under a contract with the knowledge-transfer and exit terms of <a href="#s-16-7" data-secref="16.7">Section 16.7</a>. Both customers build what sets them apart: the city writes MCP tools for its benefit rules, the plant builds defect explanations from the MES log.</p>
+<p>Northgate buys the agent loop and the model endpoint: these components do not set the city apart from other cities, and the city does not have enough people to operate them itself. Helix brings in a partner that installs and maintains the nodes at the plants under a contract with the knowledge-transfer and exit terms of <a href="#s-16-7" data-secref="16.7">Section 16.7</a>. Both customers build in-house what sets them apart: the city writes MCP tools for its benefit rules, and the manufacturer builds defect explanations from the log of its manufacturing execution system (MES).</p>
 
-<div class="note" data-level="2">In a partnership the responsibility for decisions stays with the customer. The ADRs, the evaluation set and the right to leave stay with the customer, and operations are handed to the partner. A contract that gives the customer no rights to the evaluation set and the configuration makes the partner a new point of lock-in.</div>
+<div class="note" data-level="2">In a partnership, responsibility for decisions stays with the customer. The customer also keeps the ADRs, the evaluation set and the right to leave, while the partner takes over operations. A contract that gives the customer no rights to the evaluation set and the configuration creates a new lock-in, this time to the partner.</div>
 
 <h3 id="s-17-7"><span class="num">17.7</span>Vendor lock-in and exit strategies</h3>
 
-<p>Vendor lock-in means that the cost of moving to another vendor has grown so much that moving has stopped being an economically justified alternative. Lock-in as such is not a mistake: a managed service reduces the need for people because the customer accepts its semantics. The mistake is lock-in at an unknown price, so the architect manages the exit cost.</p>
+<p>Vendor lock-in arises when moving to another vendor costs so much that it is no longer economically justified. Lock-in is not a mistake in itself: a managed service reduces the need for people, and in return the customer accepts its semantics, that is, its rules for sessions, quotas and data. The mistake is to be locked in without knowing the cost of leaving, so the architect manages that cost.</p>
 
-<p>A call to a model API is replaced by an adapter in a day, while four things take the longest to replace. An index stores vectors of one embedding model, and changing the model means re-indexing the corpus. Evaluation sets and judges recorded in one service's format do not carry over, and a prompt tuned to one model gives lower quality on another model, a loss that is detected only on the evaluation set. Finally, the behaviour of sessions, memory, quotas and spill-over is only approximately repeated by another vendor.</p>
+<p>A call to a model API can be replaced with an adapter in a day. Four things take much longer to replace. First, an index stores the vectors of one embedding model, and changing the model means re-indexing the corpus. Second, evaluation sets and model judges defined in one service's format do not transfer to another. Third, a prompt tuned for one model may perform worse on another, and only the evaluation set reveals it. Fourth, another vendor reproduces the behaviour of sessions, memory, quotas and spill-over only approximately.</p>
 
-<p>A portability layer separates the customer's decisions from the vendor's semantics. The OpenTelemetry trace model of <a href="#s-13-3" data-secref="13.3">Section 13.3</a>, tools behind MCP from <a href="#ch-6" data-secref="6">Chapter 6</a>, an evaluation set in the customer's own format from <a href="#s-12-4" data-secref="12.4">Section 12.4</a> and the source document chunks kept next to the vectors reduce an exit to a few weeks of work without a platform rewrite. The adapters cost upkeep every month, even if the exit never happens.</p>
+<p>A portability layer separates the customer's decisions from the vendor's semantics. It consists of the OpenTelemetry trace model of <a href="#s-13-3" data-secref="13.3">Section 13.3</a>, the tools behind MCP from <a href="#ch-6" data-secref="6">Chapter 6</a>, an evaluation set in the customer's own format from <a href="#s-12-4" data-secref="12.4">Section 12.4</a>, and the source document chunks stored next to the vectors. With this layer, an exit takes a few weeks and does not require rewriting the platform. The adapters cost money to maintain every month, even if the exit never happens.</p>
 
-<p>An exit drill measures the exit cost. Once a year the team runs the evaluation set against an alternative model or runtime, measures the quality loss, the weeks needed to adapt prompts and the cost of re-indexing, and writes the result into the reversal cost of the corresponding ADR. The architecture review records a finding for a managed component whose exit has not been rehearsed for more than a year.</p>
+<p>Exit drills measure the exit cost. Once a year the team runs the evaluation set against an alternative model or runtime, measures the loss of quality, the number of weeks needed to adapt the prompts and the cost of re-indexing, and records the result as the reversal cost in the corresponding ADR. If the exit from a managed component has not been rehearsed for more than a year, the architecture review raises a finding.</p>
 
 <h3 id="s-17-8"><span class="num">17.8</span>ADRs and architecture review</h3>
 
 <dl class="def">
 <dt>Architecture decision record, ADR</dt>
-<dd>A short document about one architectural decision. Nygard's original format holds a title, context, decision, status and consequences; this book adds drivers, the alternatives considered with the reasons for rejecting them, reversal cost and review date. An accepted ADR is not edited: a changed decision is written up as a new ADR, and the old one is marked as superseded.<a class="src" href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions" target="_blank" rel="noreferrer">Nygard, Documenting Architecture Decisions, 2011</a></dd>
+<dd>A short document about one architectural decision. Nygard's original format has five parts: title, context, decision, status and consequences.<a class="src" href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions" target="_blank" rel="noreferrer">Nygard, Documenting Architecture Decisions, 2011</a> We add the drivers, the alternatives considered with the reasons for rejecting them, the reversal cost and a review date. The decision in an accepted ADR is not rewritten: a changed decision is recorded in a new ADR, and the old one is marked as superseded. Only the status, the reversal cost and the review date may be updated.</dd>
 </dl>
 
-<p>An ADR is close to the decision log of <a href="#s-1-8" data-secref="1.8">Section 1.8</a>, but it is kept after the engagement ends and stays with the customer. Two parts of an ADR that are usually skipped are mandatory here. Alternatives show the options the choice was made from: without them a decision can be neither checked nor revisited. The review date ties the decision to the TCO model: the ADR on Northgate's model endpoint sets the review one month ahead of the expected crossover with provisioned capacity.</p>
+<p>An ADR is similar to an entry in the decision log of <a href="#s-1-8" data-secref="1.8">Section 1.8</a>, but it is kept after the engagement ends and stays with the customer. We treat two parts of an ADR that are often skipped as mandatory. The list of alternatives shows what the choice was made from: without it, a decision can be neither checked nor revisited. The review date ties the decision to the TCO model: in the ADR on Northgate's model endpoint, the review is set one month before the expected crossover with provisioned throughput.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">adr_generator.py</span></figcaption>
@@ -871,7 +873,7 @@ class Decision(BaseModel):
     def is_a_choice(self) -&gt; Self:
         problems: list[str] = []
         if not self.alternatives:
-            problems.append("no alternatives: the options of the choice are unknown")
+            problems.append("no alternatives: nobody knows what the choice was made from")
         if not self.drivers:
             problems.append("no drivers: nobody knows when the decision expires")
         if not self.consequences:
@@ -901,20 +903,20 @@ def due(decisions: list[Decision], today: date) -&gt; list[int]:
 
 if __name__ == "__main__":
     adr = Decision(
-        number=7, title="Model endpoint for resident cases", status="accepted",
+        number=7, title="Model endpoint for residents' cases", status="accepted",
         decided_on=date(2026, 9, 14), point=2,
-        context="Volume grows by 12% a month; the city's operations team is 1.5 FTE.",
+        context="Volume grows by 12% a month; the city has 1.5 FTE for operations.",
         drivers=("volume stability", "residency", "operations"),
         decision="A regional pay-per-token endpoint inside the service perimeter.",
-        alternatives=(Alternative(name="provisioned", rejected_because="there is no stable volume base yet, "
+        alternatives=(Alternative(name="provisioned", rejected_because="volume is not stable yet, "
                                   "the crossover is expected in month ten"),
-                      Alternative(name="open_weights", rejected_because="it needs 1.5 FTE of on-call "
-                                  "that the city does not have")),
+                      Alternative(name="open_weights", rejected_because="with the MCP servers it needs 2.0 FTE, "
+                                  "and the city has 1.5")),
         consequences=("the bill grows with volume until the review", "prompts are tuned to one model"),
         reversal_weeks=6, reversal_usd=60_000, review_on=date(2027, 5, 14))
     text = render(adr)
     assert text.startswith("# ADR-007:") and "variation point 2" in text
-    assert text.count("rejected because") == 2
+    assert text.count("rejected because") == 2 and "2.0 FTE" in text
     assert due([adr], date(2027, 5, 1)) == [] and due([adr], date(2027, 5, 14)) == [7]
     try:
         Decision.model_validate(adr.model_dump() | {"alternatives": (), "review_on": date(2026, 9, 1)})
@@ -924,22 +926,22 @@ if __name__ == "__main__":
         raise AssertionError("a decision without alternatives must be rejected")
     print(text.splitlines()[0], "· lines in the record:", len(text.splitlines()))</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="reversal_weeks: int = Field(ge=0)">line 27</span><p>The reversal cost is recorded in weeks and money, so it can be compared with TCO. The exit drill of Section 17.7 measures these two quantities and updates these two fields.</p></div>
-  <div><span class="at" data-anchor="review_on=date(2027, 5, 14)">line 75</span><p>The review is set eight months after the decision, one month before the crossover found by <code>tco_model.py</code>, and the <code>due</code> function returns the ADR for review on that day.</p></div>
+  <div><span class="at" data-anchor="reversal_weeks: int = Field(ge=0)">line 27</span><p>The reversal cost is recorded in weeks and in money, so it can be compared with TCO. The exit drills of Section 17.7 measure both quantities, and these two fields are updated from the results.</p></div>
+  <div><span class="at" data-anchor="review_on=date(2027, 5, 14)">line 75</span><p>The review is set eight months after the decision, one month before the crossover found by <code>tco_model.py</code>. On that day the <code>due</code> function returns the number of the ADR that is due for review.</p></div>
 </div>
 </figure>
 
-<p>Northgate's migration plan is assembled from such ADRs. Each phase changes the values of variation points and begins when the transition condition recorded in the ADR of the previous phase holds.</p>
+<p>Northgate's migration plan is made up of such ADRs. Each phase changes the values of variation points. It begins when the transition condition recorded in the previous phase's ADR is met.</p>
 
 <div class="tw"><table>
 <thead><tr><th>Phase</th><th>Months</th><th>Variation points</th><th>Condition for the next phase</th></tr></thead>
 <tbody>
-<tr><td>1. Managed services</td><td>1–9</td><td>1, 2, 4, 5 managed; 6 city-held keys</td><td>volume above the minimum commitment for three months in a row</td></tr>
-<tr><td>2. Provisioned capacity</td><td>10–24</td><td>2 moves to provisioned capacity</td><td>the exit drill for the endpoint passed, ADR-007 revisited</td></tr>
-<tr><td>3. Self-hosting reconsidered</td><td>from 25</td><td>1 and 2 by a fresh TCO calculation</td><td>at least 2.5 full-time equivalents of operations, prices falling slower than 15% a year</td></tr>
+<tr><td>1. Managed services</td><td>1–9</td><td>1, 2, 4 and 5: managed options; 3: MCP servers in the perimeter; 6: city-held keys</td><td>volume above the minimum commitment for three months in a row, ADR-007 reviewed</td></tr>
+<tr><td>2. Provisioned throughput</td><td>10–21</td><td>2: a 12-month commitment</td><td>the exit drill for the commitment passed, its ADR reviewed</td></tr>
+<tr><td>3. Self-hosting assessed</td><td>from 22</td><td>1 and 2: according to a fresh TCO calculation</td><td>for self-hosting: at least 2.5 FTE for operations, prices falling by less than 15% a year</td></tr>
 </tbody></table></div>
 
-<p>An architecture review checks a binding against the reference architecture and agreed practices, and it is built like tests: a list of executable checks, each reporting a finding and the variation point responsible for it. A review held as a meeting covers only what its participants remember, whereas an executable checklist runs on every change of a binding.</p>
+<p>An architecture review checks whether a binding conforms to the reference architecture and to agreed practices. It is built like a test suite: each executable check reports its findings and the variation points they concern. A review held as a meeting covers only what its participants remember, whereas an executable checklist runs on every change to the binding.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">architecture_review.py</span></figcaption>
@@ -956,7 +958,7 @@ class Binding:
     option: str
     hosting: str                    # managed | in_tenancy | on_site
     adr: int | None = None          # the number of the ADR that justifies the choice
-    exit_drill: date | None = None  # the last exit drill
+    exit_drill: date | None = None  # the date of the last exit drill
     portable: bool = False          # data and evals are kept in the customer's own format
 
 
@@ -1036,81 +1038,83 @@ if __name__ == "__main__":
     assert at_five == {"air_gap", "exit_drill", "portability", "eval_owner"}
     print(f"checks: {len(CHECKS)}, findings for Northgate: {len(found)}, after the fix: 0")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="def check(fn: Check) -&gt; Check:">line 37</span><p>The checklist is a registry of functions. A new check is added by a code change and goes through ordinary code review.</p></div>
-  <div><span class="at" data-anchor="(today - b.exit_drill).days &gt; 365">line 56</span><p>The result of an exit drill is considered valid for 365 days. Northgate's endpoint was last rehearsed in June 2025, and by September 2026 the reversal cost in its ADR is no longer confirmed.</p></div>
+  <div><span class="at" data-anchor="def check(fn: Check) -&gt; Check:">line 37</span><p>The checklist is a registry of functions. A new check is added as a code change and goes through ordinary code review.</p></div>
+  <div><span class="at" data-anchor="(today - b.exit_drill).days &gt; 365">line 56</span><p>The result of an exit drill is valid for 365 days. The exit from Northgate's endpoint was last rehearsed in June 2025, so by September 2026 no recent measurement supports the reversal cost in ADR-007.</p></div>
 </div>
 </figure>
 
-<div class="warn"><b>Common mistake</b>Writing ADRs after deployment to document what has been done. The alternatives in such an ADR are picked to fit the decision already taken, the reasons for rejection are made up after the fact, and no review date is set. An ADR is written before the decision, with status proposed, and is accepted together with it.</div>
+<div class="warn"><b>Common mistake</b>Writing ADRs after deployment to document what has already been done. The alternatives in such an ADR are picked to fit the decision already taken, the reasons for rejecting them are invented after the fact, and no review date is set. An ADR is written before the decision, with the status <code>proposed</code>, and is accepted together with the decision.</div>
 
-<h3 id="s-17-9" data-level="2"><span class="num">17.9</span>On Google Cloud: well-architected for agentic systems</h3>
+<h3 id="s-17-9" data-level="2"><span class="num">17.9</span>On Google Cloud: the Well-Architected Framework for agentic systems</h3>
 
 <div class="rec" data-level="2">
   <span class="name"><a href="#s-b-1" data-secref="B.1">Appendix B · the Google Cloud track</a></span>
   <span class="tag">Well-Architected Framework</span>
-  <span class="tag">Agent Platform</span>
-  <span class="tag">Agent Runtime</span>
+  <span class="tag">Gemini platform</span>
+  <span class="tag">Agent runtime</span>
   <span class="tag">Google Distributed Cloud</span>
 </div>
 
-<p data-level="2">The Google Cloud Well-Architected Framework consists of six pillars, from operational excellence to sustainability, and of cross-pillar perspectives, one of which is devoted to AI and machine learning.<a class="src" href="https://docs.cloud.google.com/architecture/framework" target="_blank" rel="noreferrer">cloud.google.com, Well-Architected Framework</a> The AI and ML perspective appeared in October 2024 and received expanded documents for individual pillars in 2025 and 2026.<a class="src" href="https://docs.cloud.google.com/architecture/framework/whats-new" target="_blank" rel="noreferrer">cloud.google.com, what's new in the framework</a> Its cost principles include using managed services and pre-trained models:<a class="src" href="https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml/cost-optimization" target="_blank" rel="noreferrer">cloud.google.com, AI and ML: cost optimization</a> for Northgate the principle agrees with the choice, for the air-gapped Helix plant it contradicts the driver, so it is recorded in an ADR as an argument, and the decision is determined by the customer's drivers.</p>
+<p data-level="2">The Google Cloud Well-Architected Framework consists of six pillars, from operational excellence to sustainability, and of cross-pillar perspectives.<a class="src" href="https://docs.cloud.google.com/architecture/framework" target="_blank" rel="noreferrer">cloud.google.com, Well-Architected Framework</a> The perspective devoted to AI and machine learning appeared in October 2024 and was expanded pillar by pillar in 2025 and 2026. In December 2026 it was joined by a perspective on agentic AI, so far with guides to reliability and cost optimisation.<a class="src" href="https://docs.cloud.google.com/architecture/framework/whats-new" target="_blank" rel="noreferrer">cloud.google.com, what's new in the framework</a> Among its cost optimisation principles, the AI and ML perspective lists the use of managed services and pre-trained models.<a class="src" href="https://docs.cloud.google.com/architecture/framework/perspectives/ai-ml/cost-optimization" target="_blank" rel="noreferrer">cloud.google.com, AI and ML: cost optimization</a> Northgate's choice agrees with this principle, but for the air-gapped Helix plant the principle contradicts a driver. It is therefore recorded in an ADR as an argument, and the customer's drivers determine the decision.</p>
 
-<p data-level="2">The Architecture Center guide to choosing agentic AI architecture components, updated in April 2026, offers Agent Runtime, Cloud Run and GKE for the agent runtime, and Gemini Enterprise Agent Platform (formerly Vertex AI), Cloud Run and GKE for serving the model. It ties the choice between them to operational overhead, statefulness, residency and the shape of traffic.<a class="src" href="https://docs.cloud.google.com/architecture/choose-agentic-ai-architecture-components" target="_blank" rel="noreferrer">cloud.google.com, choosing agentic AI components</a> These options are values of variation points 1 and 2 expressed as products and are chosen by the same drivers.</p>
+<p data-level="2">The Architecture Center guide to choosing the components of an agentic system, in its November 2026 revision, offers Agent runtime, Cloud Run and GKE as the agent runtime, and the Gemini platform (formerly Vertex AI and Gemini Enterprise Agent Platform), Cloud Run and GKE for serving the model. It ties the choice between them to operational overhead, the need to keep state, residency and traffic patterns.<a class="src" href="https://docs.cloud.google.com/architecture/choose-agentic-ai-architecture-components" target="_blank" rel="noreferrer">cloud.google.com, choosing agentic AI components</a> These options are the values of variation points 1 and 2 expressed as products, and they are chosen by the same drivers.</p>
 
-<p data-level="2">Gemini Enterprise Agent Platform was introduced in April 2026 as the evolution of Vertex AI, and Vertex AI services continue within it.<a class="src" href="https://cloud.google.com/blog/products/ai-machine-learning/introducing-gemini-enterprise-agent-platform" target="_blank" rel="noreferrer">cloud.google.com, introducing Agent Platform</a> The documentation calls the managed agent runtime Agent Runtime: it is fully integrated with ADK, accepts containers that honour the runtime contract, works with VPC Service Controls, and its resource in the API reference keeps the former name <code>ReasoningEngine</code>.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime" target="_blank" rel="noreferrer">cloud.google.com, Agent Runtime</a> The ADK deployment command is still called <code>adk deploy agent_engine</code>.<a class="src" href="https://adk.dev/deploy/agent-runtime/deploy/" target="_blank" rel="noreferrer">adk.dev, deploying to Agent Runtime</a> Three names for one component explain why an ADR refers to a variation point and records the product mapping with a date. The platform API <code>aiplatform.googleapis.com</code> is supported by VPC Service Controls with general availability, and together with the keys of <a href="#s-10-9" data-secref="10.9">Section 10.9</a> this provides the value of point 6 for Northgate.<a class="src" href="https://docs.cloud.google.com/vpc-service-controls/docs/supported-products" target="_blank" rel="noreferrer">cloud.google.com, VPC Service Controls supported products</a></p>
+<p data-level="2">In April 2026 Google introduced Gemini Enterprise Agent Platform as the evolution of Vertex AI, and all Vertex AI services are now developed as part of that platform.<a class="src" href="https://cloud.google.com/blog/products/ai-machine-learning/introducing-gemini-enterprise-agent-platform" target="_blank" rel="noreferrer">cloud.google.com, introducing Agent Platform</a> By December 2026 the documentation already calls it the Gemini platform.<a class="src" href="https://docs.cloud.google.com/gemini/platform/name-changes" target="_blank" rel="noreferrer">cloud.google.com, name changes</a> The documentation calls the managed runtime for agents Agent runtime. It is fully integrated with the Agent Development Kit (ADK), accepts containers that conform to the runtime contract and supports VPC Service Controls, while its resource in the API reference keeps the former name <code>ReasoningEngine</code>.<a class="src" href="https://docs.cloud.google.com/gemini/platform/build/runtime" target="_blank" rel="noreferrer">cloud.google.com, Agent runtime</a> The ADK deployment command is still called <code>adk deploy agent_engine</code>.<a class="src" href="https://adk.dev/deploy/agent-runtime/deploy/" target="_blank" rel="noreferrer">adk.dev, deploying to Agent runtime</a></p>
 
-<p data-level="2">For TCO the billing model of the index matters. Vector Search pricing includes the virtual machines that host deployed indexes, that is, a fixed part even without traffic,<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview" target="_blank" rel="noreferrer">cloud.google.com, Vector Search</a> while Agent Retrieval (formerly Vector Search 2.0) offers usage-based billing for smaller workloads and resource-based billing for tuned performance.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview" target="_blank" rel="noreferrer">cloud.google.com, Agent Retrieval</a> In the TCO model these are two different <code>usage</code> methods for point 4: a variable one for Northgate's first months and a fixed one for Helix's stable central fleet.</p>
+<p data-level="2">One component has ended up with three names, so an ADR refers to the variation point, and the product mapping is recorded separately with the date it was checked. The platform API, <code>aiplatform.googleapis.com</code>, is supported by VPC Service Controls at the general availability stage. Together with the keys of <a href="#s-10-9" data-secref="10.9">Section 10.9</a>, this provides the value of point 6 for Northgate.<a class="src" href="https://docs.cloud.google.com/vpc-service-controls/docs/supported-products" target="_blank" rel="noreferrer">cloud.google.com, VPC Service Controls supported products</a></p>
 
-<p data-level="2">The air-gapped variant of Google Distributed Cloud does not require a connection to Google Cloud,<a class="src" href="https://docs.cloud.google.com/distributed-cloud/hosted/docs/latest/gdcag/overview" target="_blank" rel="noreferrer">cloud.google.com, GDC air-gapped</a> and its limits for Helix's shop floors are covered in <a href="#s-14-9" data-secref="14.9">Section 14.9</a>. The list of Vertex AI services on it includes generative AI, text and speech recognition and translation, while Agent Runtime does not appear in the list as of September 2026.<a class="src" href="https://docs.cloud.google.com/distributed-cloud/hosted/docs/latest/gdcag/application/ao-user/vertex-ai-overview" target="_blank" rel="noreferrer">cloud.google.com, Vertex AI on GDC air-gapped</a> Point 1 for the plant therefore takes the value "container on site": the ADK documentation allows running an agent from an image in an environment with no connection to Google Cloud.<a class="src" href="https://adk.dev/deploy/" target="_blank" rel="noreferrer">adk.dev, deployment options</a></p>
+<p data-level="2">The way the index is billed affects TCO. The price of Vector Search includes the virtual machines that host the deployed indexes, so there is a fixed part to pay even without traffic.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search/overview" target="_blank" rel="noreferrer">cloud.google.com, Vector Search</a> Agent retrieval (formerly Vector Search 2.0) offers two billing models: usage-based for smaller workloads and resource-based for tuned performance.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/vector-search-2/overview" target="_blank" rel="noreferrer">cloud.google.com, Agent retrieval</a> In the TCO model they correspond to two different <code>usage</code> methods for point 4: a variable one for Northgate's first months and a fixed one for the stable load of Helix's central fleet of models.</p>
 
-<div class="aside" data-level="2"><b>Comparison with other platforms</b>The pillars of the three large clouds nearly coincide; the sources of the review questions for an agentic system differ. The AWS Agentic AI Lens, published on 10 June 2026, is imported into the AWS Well-Architected Tool as a custom lens and used to review a specific workload.<a class="src" href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentic-ai-lens.html" target="_blank" rel="noreferrer">docs.aws.amazon.com, Agentic AI Lens</a> The Azure Well-Architected guidance for AI workloads discusses the choice between a custom model, a prebuilt model and a service, and usually recommends a prebuilt model or a managed service.<a class="src" href="https://learn.microsoft.com/en-us/azure/well-architected/ai/get-started" target="_blank" rel="noreferrer">learn.microsoft.com, AI workloads on Azure</a> The customer's executable checklist therefore remains the source of truth, and the questions from vendor documents are mapped onto its checks.</div>
+<p data-level="2">The air-gapped variant of Google Distributed Cloud does not require a connection to Google Cloud,<a class="src" href="https://docs.cloud.google.com/distributed-cloud/hosted/docs/latest/gdcag/overview" target="_blank" rel="noreferrer">cloud.google.com, GDC air-gapped</a> and its limits for Helix's shop floors are covered in <a href="#s-14-9" data-secref="14.9">Section 14.9</a>. The list of Vertex AI services available on it includes generative AI, text and speech recognition, and translation, but as of December 2026 Agent runtime is not on that list.<a class="src" href="https://docs.cloud.google.com/distributed-cloud/hosted/docs/latest/gdcag/application/ao-user/vertex-ai-overview" target="_blank" rel="noreferrer">cloud.google.com, Vertex AI on GDC air-gapped</a> Point 1 for the plant therefore takes the value "container on site": the ADK documentation allows an agent to be run from a container image in an environment with no connection to Google Cloud.<a class="src" href="https://adk.dev/deploy/" target="_blank" rel="noreferrer">adk.dev, deployment options</a></p>
 
-<h3 id="s-17-10" data-level="3"><span class="num">17.10</span>In depth: hidden in-tenancy costs, token prices, multi-cloud without a driver</h3>
+<div class="aside" data-level="2"><b>Comparison with other platforms</b>The framework pillars of the three large clouds nearly coincide, but each cloud words its review questions for agentic systems in its own way. The AWS Agentic AI Lens, a set of questions published on 10 June 2026, is imported into the AWS Well-Architected Tool as a custom lens and used to review a specific workload.<a class="src" href="https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentic-ai-lens.html" target="_blank" rel="noreferrer">docs.aws.amazon.com, Agentic AI Lens</a> The Azure Well-Architected guidance for AI workloads compares a custom model, a prebuilt model and a service, and usually recommends a prebuilt model or a managed service.<a class="src" href="https://learn.microsoft.com/en-us/azure/well-architected/ai/get-started" target="_blank" rel="noreferrer">learn.microsoft.com, AI workloads on Azure</a> The customer's executable checklist therefore remains the source of truth, and the questions from vendor documents are mapped onto its checks.</div>
 
-<h4 data-level="3">Hidden costs of in-tenancy and self-hosted serving</h4>
+<h3 id="s-17-10" data-level="3"><span class="num">17.10</span>In depth: hidden in-tenancy costs, token prices, multi-cloud without a justification</h3>
 
-<p data-level="3">In-tenancy hosting, that is, in the customer's cloud project under the customer's operation, and self-hosted serving on site carry costs that the accelerator price does not show. Updating an open-weights model means running the evaluation set, comparing against the active version and, for an air-gapped plant, releasing a signed package, as in <a href="#s-14-10" data-secref="14.10">Section 14.10</a>; every update of drivers and the model server passes the same gate. On-call needs a rotation: with one on-call week a month that is four people, even when incidents are rare. The <code>tco_model.py</code> listing assumes 2.5 full-time equivalents, and whether self-hosting pays off depends on this line more than on the price of a node.</p>
+<h4 data-level="3">Hidden costs of in-tenancy hosting and self-hosting</h4>
 
-<h4 data-level="3">Falling token prices: a commitment above the list price</h4>
+<p data-level="3">In-tenancy hosting, that is, hosting in the customer's own cloud project and under the customer's operation, and hosting a model on the customer's site both carry costs that the price of accelerators does not show. Updating an open-weights model means running the evaluation set, comparing the new version with the active one and, for an air-gapped plant, releasing a signed package, as in <a href="#s-14-10" data-secref="14.10">Section 14.10</a>. Every update of the accelerator drivers and of the model server passes the same evaluation gate. On-call duty needs a rotation: if everyone is on call for one week a month, that takes four people, even when incidents are rare. The <code>tco_model.py</code> listing assumes 2.5 FTE, and whether self-hosting pays off depends more on this line than on the price of a node.</p>
 
-<p data-level="3">In the listing's scenario with the price list halved in month seven, the commitment costs more than pay-per-token in every month from seven to twelve: a block is paid at 60% of the former price, that is 1.20 dollars per million tokens, while the managed API already costs 1.00 dollar. Until the end of the term the commitment is paid at a price above the current list price, and higher utilisation does not remove that difference. Hence two rules: the commitment term is chosen shorter than the expected interval between price cuts, and the ADR review is set to the end of the commitment term, when the terms of the commitment can be changed.</p>
+<h4 data-level="3">Falling token prices: when a commitment costs more than the list price</h4>
 
-<h4 data-level="3">Multi-cloud without a driver</h4>
+<p data-level="3">In one of the listing's scenarios prices are halved in month seven, and the commitment becomes more expensive than paying per token in every month from seven to twelve. A block is paid for at 60% of the former price, that is, 1.20 dollars per million tokens, while the managed API now costs 1.00 dollar. Until the end of the term the commitment costs more than the current list price, and higher utilisation of the blocks does not remove the difference. Two rules follow. The commitment term should be shorter than the expected interval between price cuts. The ADR review should be scheduled before the term ends, in time to change the terms of the commitment before it is renewed.</p>
 
-<p data-level="3">The requirement "the platform runs in two clouds" often appears in tender documents without a driver. Its cost consists of recurring expenses: adapters for two runtimes, two sets of quotas, two evaluation runs for every prompt change, and capabilities limited to those both platforms offer. The exit for which these costs are incurred may not be needed within the contract term. The architect turns the requirement into a driver with an owner and a scenario: which event requires a move, and within what time. For a move within three months a portability layer and a yearly exit drill are enough, and running in two clouds at once is justified only by a requirement of continuity when a vendor fails.</p>
+<h4 data-level="3">A multi-cloud architecture without a justification</h4>
+
+<p data-level="3">The requirement "the platform runs in two clouds" often appears in tender documents without a driver. It brings recurring costs: adapters for two runtimes, two sets of quotas and two evaluation runs for every prompt change, with capabilities limited to those that both platforms offer. Yet the exit for which these costs are incurred may never be needed within the contract term. The architect turns the requirement into a driver with an owner and a scenario that states which event would require a move and how quickly. For a move within three months, a portability layer and yearly exit drills are enough. Running in two clouds at once is justified only if the system must keep working without interruption when a vendor fails.</p>
 
 <h4 data-level="3">When a reference architecture is excessive: a pilot is not a platform</h4>
 
-<p data-level="3">A reference architecture pays off across several agents and customers. A pilot of one agent built on it from the start implements six variation points while using one, and an evaluation gate without an evaluation set. Northgate started the resident assistant without a platform, and that decision matched the drivers: the drivers of the platform appeared when three more agents joined the queue. A variation point that has not received a second value within a year is a premature abstraction of the kind taken apart in <a href="#s-16-9" data-secref="16.9">Section 16.9</a>.</p>
+<p data-level="3">A reference architecture pays off when there are several agents and customers. If a single-agent pilot is built on it from the start, the team has to maintain six variation points although only one of them needs a choice, and an evaluation gate that has no evaluation set yet. Northgate started the citizen assistant without a platform, and that matched the drivers: the drivers for a platform appeared when three more agents joined the queue. If a variation point has not received a second value within a year, it is a premature abstraction of the kind discussed in <a href="#s-16-9" data-secref="16.9">Section 16.9</a>.</p>
 
 <div class="quiz" data-level="2">
 <p class="eyebrow">Self-check questions</p>
 <details>
-<summary>Why can an architecture recorded as a list of boxes and arrows not answer "what changes if data must stay in the country", and how does a reference architecture answer it?</summary>
-<div class="ans"><p>The list of boxes has no drivers, and the link between the requirement and the components is not recorded. A reference architecture stores drivers in its variation points, so the answer is computed: a change of residency touches points 1, 2, 4 and 6.</p></div>
+<summary>Why can an architecture recorded as a list of boxes and arrows not answer the question "what changes if data must stay in the country", and how does a reference architecture answer it?</summary>
+<div class="ans"><p>The list of boxes has no drivers, so it does not record how the requirement relates to the components. A reference architecture stores the drivers in its variation points, and the answer is computed: a change in the residency requirement affects points 1, 2, 4 and 6.</p></div>
 </details>
 <details>
-<summary>Self-hosted serving is cheaper than the commitment by cumulative total from month thirty-two. Why does the listing still find the commitment cheaper over 36 months?</summary>
-<div class="ans"><p>TCO includes the exit cost: leaving self-hosted serving costs 150 thousand dollars against 60 thousand for the commitment, and with it the commitment is cheaper by 19 thousand. The ranges show that the TCO of the commitment depends strongly on volume and price, so the decision is determined by the risk acceptable to the customer.</p></div>
+<summary>By cumulative cost, self-hosting is cheaper than the commitment from month thirty-two. Why does the listing still find the commitment cheaper over 36 months?</summary>
+<div class="ans"><p>TCO includes the exit cost: leaving self-hosting costs 150 thousand dollars, and leaving the commitment 60 thousand. With that cost included, the commitment is cheaper by 19 thousand. The ranges show that the TCO of the commitment depends strongly on volume and prices, so the decision depends on how much risk is acceptable to the customer.</p></div>
 </details>
 <details>
-<summary>What determines the lock-in of Northgate's model endpoint, and what does an exit drill measure?</summary>
-<div class="ans"><p>The lock-in is determined by prompts tuned to one model, evaluation sets and judges, the index vectors and the semantics of managed services; the API call is replaced by an adapter in a day. The drill runs the evaluation set against an alternative and measures the quality loss, the weeks of adaptation and the cost of re-indexing, and the result updates the reversal cost in the ADR.</p></div>
+<summary>What makes up Northgate's lock-in to the vendor of its model endpoint, and what do exit drills measure?</summary>
+<div class="ans"><p>The lock-in comes from prompts tuned for one model, evaluation sets and model judges, the vectors in the index and the semantics of managed services, whereas the API call can be replaced with an adapter in a day. An exit drill runs the evaluation set against an alternative model or runtime, measures the loss of quality, the number of weeks needed to adapt the prompts and the cost of re-indexing, and updates the reversal cost in the ADR with the result.</p></div>
 </details>
 </div>
 
 <div class="recap">
 <p class="eyebrow">Chapter takeaways</p>
 <ul>
-<li>An architecture is a set of decisions with drivers, alternatives and a reversal cost; a diagram serves as a picture of these decisions.</li>
-<li>A reference architecture consists of neutral layers, a fixed part and variation points whose bindings are checked by code before deployment.</li>
-<li>TCO is computed month by month with people, one-off costs and the exit cost, as ranges across scenarios, and the cheapest option depends on the month.</li>
-<li>What does not set the customer apart is bought, what does is built, and a partner is brought in where the customer cannot operate the component itself; the exit cost is tested by drills and recorded in ADRs.</li>
+<li>An architecture is a set of decisions with drivers, alternatives and a reversal cost. A diagram only illustrates these decisions.</li>
+<li>A reference architecture consists of neutrally named layers, a fixed part and variation points. The options chosen for those points are checked by code before deployment.</li>
+<li>TCO is calculated month by month, including people, one-off costs and the exit cost, and is presented as ranges across scenarios. Which option is cheapest depends on the month of the comparison.</li>
+<li>What does not set the customer apart is bought, and what does is built in-house. A partner is brought in where the customer cannot operate the component itself. The exit cost is tested in drills and recorded in ADRs.</li>
 </ul>
 <p class="seealso"><b>See also</b>
 <a href="#ch-10" data-secref="10">Chapter 10: data sovereignty and the perimeter</a>
-<a href="#ch-14" data-secref="14">Chapter 14: the capacity model and hardware</a>
-<a href="#ch-16" data-secref="16">Chapter 16: the business case, SOW and exit</a>
+<a href="#ch-14" data-secref="14">Chapter 14: calculating capacity and choosing hardware</a>
+<a href="#ch-16" data-secref="16">Chapter 16: the business case, SOW and the end of the engagement</a>
 </p>
 </div>
 </section>

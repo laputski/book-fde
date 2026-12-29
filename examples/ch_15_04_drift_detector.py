@@ -31,7 +31,7 @@ def parse(citation: str) -> tuple[str, str, str]:
 
 
 def fingerprint(probe: Probe, answer: Answer) -> str:
-    """Класс ответа: не текст целиком, а то, что обязано совпасть."""
+    """Класс ответа: сравнивается то, что обязано совпасть, а не весь текст."""
     doc, edition, _ = parse(probe.expected_citation)
     cited = [parse(c) for c in answer.citations]
     if not cited:
@@ -54,9 +54,9 @@ def shift(baseline: Counter[str], current: Counter[str]) -> float:
 @dataclass
 class Canary:
     probes: Sequence[Probe]
-    ask: Callable[[str], Answer]                    # тот же путь, что у вопроса клинициста
+    ask: Callable[[str], Answer]                    # тот же путь, что у вопроса врача
     now: Callable[[], float]
-    baseline: Counter[str]                          # отпечатки на прогоне ворот этого bundle
+    baseline: Counter[str]                          # отпечатки на прогоне ворот этого пакета
     every_s: float = 900.0
     threshold: float = 0.10
     last_run: float = float("-inf")
@@ -72,7 +72,7 @@ class Canary:
         if distance > self.threshold:
             classes = ", ".join(f"{k}={v}" for k, v in sorted(current.items()))
             broken = ", ".join(sorted(pid for pid, fp in prints.items() if fp != "ok"))
-            self.alerts.append(f"{bundle_id}: сдвиг {distance:.2f}; {classes}; пробы {broken}")
+            self.alerts.append(f"{bundle_id}: сдвиг {distance:.2f}; {classes}; запросы {broken}")
         return distance
 
 
@@ -92,10 +92,12 @@ if __name__ == "__main__":
     clock = {"t": 0.0}
     canary = Canary(probes, ask, now=lambda: clock["t"], baseline=Counter({"ok": 20}))
     assert canary.tick("R-118") == 0.0 and not canary.alerts
+    two, three = Counter({"ok": 18, "wrong_source": 2}), Counter({"ok": 17, "wrong_source": 3})
+    assert shift(canary.baseline, two) <= canary.threshold < shift(canary.baseline, three)    # порог превышен с трёх ошибок
     live["prompt"] = "p-9c41"
     clock["t"] = 300.0
     assert canary.tick("R-119") is None                    # по расписанию ещё рано
     clock["t"] = 900.0
     assert canary.tick("R-119") == 0.25
-    assert canary.alerts == ["R-119: сдвиг 0.25; ok=15, wrong_edition=5; пробы p02, p06, p10, p14, p18"]
-    print("пробы по расписанию заметили сдвиг отпечатков и назвали пробы")
+    assert canary.alerts == ["R-119: сдвиг 0.25; ok=15, wrong_edition=5; запросы p02, p06, p10, p14, p18"]
+    print("контрольные запросы по расписанию обнаружили сдвиг отпечатков")

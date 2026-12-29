@@ -42,11 +42,12 @@ class Tool:
 
     def descriptor(self) -> dict[str, Any]:
         return {"name": self.name, "description": self.description,
-                "inputSchema": self.args.model_json_schema()}
+                "inputSchema": self.args.model_json_schema(),
+                "annotations": {"readOnlyHint": not self.side_effect}}
 
 
 class McpServer:
-    """The skeleton of an MCP server: a tool list and a checked call."""
+    """The skeleton of an MCP server: a tool list and calls with checks."""
 
     def __init__(self) -> None:
         self.tools: dict[str, Tool] = {}
@@ -69,11 +70,12 @@ class McpServer:
             args = tool.args.model_validate(arguments)
         except ValidationError as err:
             return ToolResult(err.json(), True, "invalid_arguments")
+        # logged before the call: a timeout is visible too
+        self.audit.append({"tool": name, "user": principal.user_id, "args": arguments})
         try:
             raw = tool.handler(args, principal)
         except TimeoutError:
             return ToolResult("the system did not answer in time", True, "upstream_timeout")
-        self.audit.append({"tool": name, "user": principal.user_id, "args": arguments})
         text = json.dumps(raw, ensure_ascii=False, default=str)
         if len(text.encode("utf-8")) > MAX_RESULT_BYTES:
             return ToolResult("result too large: narrow the query", True, "result_too_large")
@@ -85,7 +87,7 @@ class SearchAccounts(BaseModel):
     limit: int = Field(default=5, ge=1, le=20)
 
 
-ACCOUNTS = [{"id": str(i), "name": f"client {i}", "iban": f"NB00{i:04d}", "owner_group": "retail"}
+ACCOUNTS = [{"id": str(i), "name": f"customer {i}", "iban": f"NB00{i:04d}", "owner_group": "retail"}
             for i in range(2000)]
 
 
@@ -103,7 +105,7 @@ if __name__ == "__main__":
                      "the operator names the customer but not the account number. Not for transaction history."),
         args=SearchAccounts, handler=search_accounts, allowed_groups=frozenset({"retail"})))
     operator = Principal("op-17", frozenset({"retail"}))
-    ok = server.call("search_accounts", {"query": "client 1"}, operator)
+    ok = server.call("search_accounts", {"query": "customer 1"}, operator)
     assert not ok.is_error and len(json.loads(ok.content)) == 5
     bad = server.call("search_accounts", {"query": "cl"}, operator)
     assert bad.is_error and bad.code == "invalid_arguments"
@@ -112,8 +114,9 @@ if __name__ == "__main__":
     except ProtocolError as err:
         assert err.code == -32602
     else:
-        raise AssertionError("an unknown tool must be a protocol error")
+        raise AssertionError("an unknown tool must raise a protocol error")
     outsider = Principal("op-99", frozenset({"cards"}))
-    assert server.call("search_accounts", {"query": "client 1"}, outsider).code == "forbidden"
+    assert server.call("search_accounts", {"query": "customer 1"}, outsider).code == "forbidden"
     assert server.list_tools()[0]["inputSchema"]["properties"]["query"]["minLength"] == 3
-    print("the tool is described, bounded and checked")
+    assert server.list_tools()[0]["annotations"] == {"readOnlyHint": True}
+    print("the tool is described, limited and checked")

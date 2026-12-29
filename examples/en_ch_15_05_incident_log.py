@@ -49,7 +49,7 @@ class Update(BaseModel):
 def render(u: Update) -> str:
     body = f"{u.known} {u.doing} {u.advice}".lower()
     if promised := [p for p in PROMISES if p in body]:
-        raise ValueError(f"a promise or a blame in the text: {promised}")
+        raise ValueError(f"a promise or blame in the text: {promised}")
     status = "restored" if u.final else "work in progress"
     tail = "Incident closed." if u.final else f"Next update at {u.next_update_at:%H:%M}."
     return (f"[{u.at:%H:%M}] Guideline assistant: {status}\nWhat we know: {u.known}\n"
@@ -58,7 +58,7 @@ def render(u: Update) -> str:
 
 class Incident(BaseModel):
     id: str
-    comms_lead: str                                 # the single voice towards the customer
+    comms_lead: str                                 # the only person who writes to the customer
     events: list[Event] = Field(default_factory=list)
     sent: list[Update] = Field(default_factory=list)
 
@@ -101,27 +101,27 @@ if __name__ == "__main__":
     try:
         Update(at=at("09:20"), sender=lead, audience=leads, known="the cause is being established",
                doing="comparing the releases", advice="check against the document")
-        raise AssertionError("an update without the next time passed validation")
+        raise AssertionError("an update without the time of the next one passed validation")
     except ValidationError:
         pass
     try:
         inc.send(update("09:21", "the cause is in the prompt", "fixing the prompt right now",
                         "wait for the fix", nxt="09:30", sender="on-call engineer"))
-        raise AssertionError("a second voice got through")
+        raise AssertionError("a message from a second sender got through")
     except PermissionError:
         pass
 
     inc.log(at("09:22"), Kind.MITIGATED, "kill switch: rung 1", "R-119")
     inc.send(update("09:30", "dosing answers now show passages of the current edition",
-                    "comparing release R-119 with the previous one", "passage mode is safe for the ward round",
+                    "comparing release R-119 with the previous one", "use the passages on the ward round",
                     nxt="10:00"))
     inc.send(update("10:00", "the cause is a prompt change in release R-119",
-                    "rolling the whole release back to R-118", "passage mode stays on for now", nxt="10:30"))
+                    "rolling the whole release back to R-118", "keep using the passages for now", nxt="10:30"))
     inc.log(at("10:05"), Kind.ROLLED_BACK, "R-119 -> R-118", "R-118")
-    inc.log(at("10:20"), Kind.VERIFIED, "probes 20 of 20, incident traces 23 of 23", "R-118")
+    inc.log(at("10:20"), Kind.VERIFIED, "golden probes 20 of 20, incident traces 23 of 23", "R-118")
     last = inc.send(update("10:30", "dosing answers cite edition 8 again",
                            "full mode restored at 10:25 after verification",
-                           "the incident review will follow by Friday"))
+                           "work as usual; the incident review will follow by Friday"))
     inc.log(at("10:30"), Kind.RESOLVED, "all-clear", "R-118")
 
     assert last.endswith("Incident closed.")

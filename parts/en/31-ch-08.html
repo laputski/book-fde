@@ -13,11 +13,11 @@
 <div class="goals">
 <p class="eyebrow">After reading this chapter you will be able to</p>
 <ul>
-<li>tell a task that needs a multi-agent system from a task that one agent with a larger tool set handles;</li>
-<li>choose a topology from the order of the subtasks, their independence and the deadline;</li>
-<li>write the task contract by which a supervisor delegates work and accepts its result;</li>
-<li>build a critic loop with a rubric, a revision cap and independence from the author;</li>
-<li>decide what crosses a context boundary at handoff, and enforce tool permissions outside the model.</li>
+<li>distinguish a task that needs a multi-agent system from one that a single agent with a large tool set can handle;</li>
+<li>choose a topology based on the order of the subtasks, their independence and the deadline;</li>
+<li>write the task contract under which a supervisor delegates work and accepts the result;</li>
+<li>build a review loop in which a critic independent of the author applies a rubric and the number of revisions is capped;</li>
+<li>decide which data crosses a context boundary at a handoff, and enforce tool permissions outside the model.</li>
 </ul>
 </div>
 
@@ -31,38 +31,38 @@
   <span>telecom, 30 million subscribers</span>
 </div>
 
-<p>At 14:02 a backbone router in the Riverside district loses its link to the aggregation node, and within the first minute Orion's network operations service receives about four hundred alarms from the equipment of three vendors. Mobile data degrades in forty cells, several enterprise customers lose their leased lines, and the contact centre starts taking calls. The runbook requires that three minutes after the alarms are correlated the on-call engineer holds an incident summary: the probable cause and the affected network elements, the number of affected subscribers by business unit, and a draft message for subscribers.</p>
+<p>At 14:02 a backbone router in the Riverside district loses its link to the aggregation node, and within a minute Orion's network operations team receives about four hundred alarms from the equipment of three vendors. Mobile data service degrades in forty cells, several enterprise customers lose their leased lines, and calls start coming in to the contact centre. The runbook requires that, three minutes after the alarms have been correlated into a single incident, the on-call engineer has an incident summary. The summary contains the probable cause and the affected network elements, the number of affected subscribers by business unit, and a draft message for subscribers.</p>
 
-<p>The three parts of the summary rest on different systems and different permissions. The cause is established from alarms, topology and OSS diagnostic probes; they hold no personal data, but their volume runs to tens of thousands of tokens, and the alarm text includes notes from field engineers that nobody has verified. The impact on subscribers is computed from the BSS and CDR aggregates, and here the constraints of the five business units apply: enterprise customer data never enters mass-market material, and subscriber numbers never leave the BSS. The draft is written for the public status page, and a human publishes it after an approval designed by the rules of <a href="#s-11-4" data-secref="11.4">Section 11.4</a>.</p>
+<p>The three parts of the summary draw on different systems and need different permissions. The cause is established from alarms, network topology and diagnostic probes in the operations support systems (OSS). These contain no personal data, but they run to tens of thousands of tokens, and the alarm text includes field engineers' notes that nobody has verified. The impact on subscribers is computed from the business support systems (BSS) and aggregated call detail records (CDRs). Here the constraints of the five business units apply: enterprise customer data never enters consumer-market material, and subscriber numbers never leave the BSS. The draft message is intended for the public status page, and a human publishes it after an approval that follows the rules of <a href="#s-11-4" data-secref="11.4">Section 11.4</a>.</p>
 
-<p>The solution explained in this chapter consists of a supervisor and three workers: a network diagnostics agent, a customer impact agent and a communications agent. Each worker is a single agent in the sense of <a href="#ch-7" data-secref="7">Chapter 7</a>, with its own ReAct loop, budget and tool registry, but the registries differ, and the difference is a design decision. The chapter shows how the supervisor delegates work through typed contracts, what crosses the boundary between contexts, how a critic checks the draft, and where tool permissions are enforced when the model requests a tool outside its permissions.</p>
+<p>The solution consists of a supervisor and three workers: a network diagnostics agent, a customer impact agent and a communications agent. Each worker is a single agent in the sense of <a href="#ch-7" data-secref="7">Chapter 7</a>, with its own ReAct loop, budget and tool registry. The registries differ by design. In this chapter we work through how the supervisor delegates work under typed contracts, what crosses the boundary between contexts, how a critic checks the draft, and where permissions are enforced when the model requests a tool it is not allowed to use.</p>
 
-<h3 id="s-8-2"><span class="num">8.2</span>Why a multi-agent system is built for isolation</h3>
+<h3 id="s-8-2"><span class="num">8.2</span>Why split work between agents: isolation</h3>
 
 <dl class="def">
 <dt>Multi-agent system</dt>
-<dd>A system of several agents, each with its own context, its own tool set and its own permissions, that solve parts of a common task and exchange results through a declared protocol. It differs from one agent with a large tool set in its boundaries: what each agent sees, what it may call and in what form it hands over its result.</dd>
+<dd>A system in which each of several agents has its own context, tool set and permissions, solves its part of a common task and exchanges results with the others through a declared protocol. What separates it from a single agent with a large tool set is its boundaries: what each agent sees, what it may call and in what form it returns its result.</dd>
 <dt>Supervisor</dt>
-<dd>An agent or piece of code that splits a task into subtasks, hands them to workers under contracts, tracks deadlines and merges the results into an output. The supervisor calls no domain tools: its tools are delegation, cancellation, merging and escalation to a human.</dd>
+<dd>An agent, or ordinary code, that splits a task into subtasks, hands them to workers under contracts, tracks deadlines and combines the results. The supervisor calls no domain tools: it can only delegate, cancel, merge results and escalate a decision to a human.</dd>
 </dl>
 
-<p>A multi-agent system is often expected to reason better than one agent because several agents think together. In a supervisor-and-workers design on one model each worker is the same model with a smaller context, and the split does not change the model's capabilities. Improved reasoning on one model has been reported for a different design, a debate in which several instances of a model answer one question over several rounds, and it is paid for with a multiple of the model calls.<a class="src" href="https://arxiv.org/abs/2305.14325" target="_blank" rel="noreferrer">Du et al., multi-agent debate, 2023</a> Splitting into workers provides isolation, and coordination is its price. The design question is therefore which boundaries the task needs and whether their benefit justifies the cost of passing work across them.</p>
+<p>People often expect a multi-agent system to reason better than one agent because several agents think together. When a supervisor and its workers all run on one model, each worker is the same model with a smaller context, and the split does not change what the model can do. Better reasoning on one model has been reported for a different design, debate, in which several instances of the model discuss one question over several rounds, at a multiple of the number of model calls.<a class="src" href="https://arxiv.org/abs/2305.14325" target="_blank" rel="noreferrer">Du et al., multi-agent debate, 2023</a> Splitting work between workers buys isolation, and the price is coordination. The design question is therefore which boundaries the task needs and whether their benefit justifies the cost of passing work across them.</p>
 
-<p>Isolation is useful for three independent reasons. The first concerns context size: alarms and topology take about forty thousand tokens, and an agent that also writes the subscriber message carries them in its context at every step and pays for them; <a href="#s-4-3" data-secref="4.3">Section 4.3</a> describes what the context consists of. The second concerns the blast radius of tools: a field engineer's note inside an alarm may contain an instruction that the model follows, and the consequences are bounded by the tool set of the agent that read it. The third concerns evaluation: each worker has its own eval set and its own release gate, so an improvement to diagnostics is released without re-checking the texts of messages.</p>
+<p>Isolation is useful for three independent reasons. The first is context size. Alarms and topology take up about forty thousand tokens, and an agent that also writes the subscriber message carries them in its context and pays for them at every step (<a href="#s-4-3" data-secref="4.3">Section 4.3</a> describes what a context consists of). The second is the blast radius of tools. A field engineer's note inside an alarm may contain an instruction that the model follows, and the damage is limited to the tool set of the agent that read the note. The third is evaluation. Each worker has its own evaluation set and its own release gate, so an improvement to diagnostics can be released without re-testing the text of the messages.</p>
 
-<p>A single agent with a larger tool set is preferable in three cases. If the subtasks rest on the same context, a handoff between agents loses details that the second agent would have to request again anyway. If the steps are strictly sequential and each depends on the full output of the previous one, the contract between them becomes a copy of the whole context. If there are few tools and everyone has the same permissions, there is nothing to isolate, and the conclusion of <a href="#s-7-2" data-secref="7.2">Section 7.2</a> stands: one loop, bounded by a budget.</p>
+<p>A single agent with a large tool set is the better choice in three cases. If the subtasks draw on the same context, a handoff between agents loses details that the second agent then has to request again. If the steps are strictly sequential and each depends on the full output of the previous one, the contract between them turns into a copy of the whole context. If there are few tools and every subtask needs the same permissions, there is nothing to isolate, and the conclusion of <a href="#s-7-2" data-secref="7.2">Section 7.2</a> stands: one loop, bounded by a budget, is enough.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
-<svg viewBox="0 0 880 400" role="img" aria-label="Hierarchy of the incident triage: the supervisor receives an alarm with a 180-second deadline and delegates work to three workers, each with its own tool set, its own data partition and its own context size; task contracts travel along the edges to the workers, typed results travel back, and a critic checks the supervisor's output" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 400" role="img" aria-label="Hierarchy of the incident triage: the supervisor receives an alarm with a 180-second deadline and delegates work to three workers, each with its own tool set, its own data partition and its own context size; task contracts go to the workers and typed results come back, and a critic checks the supervisor's output" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
     </marker>
   </defs>
   <text x="106" y="24" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="var(--muted)">COORDINATION</text>
-  <text x="326" y="24" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="var(--muted)">HANDOFF: TYPES ONLY</text>
-  <text x="660" y="24" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="var(--muted)">WORKER: TOOLS · SCOPE · CONTEXT</text>
+  <text x="326" y="24" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="var(--muted)">HANDOFF: TYPED OBJECTS</text>
+  <text x="660" y="24" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="var(--muted)">WORKER: TOOLS · PERMISSIONS · CONTEXT</text>
 
   <rect x="26" y="68" width="160" height="40" rx="20" fill="none" stroke="var(--sA)" stroke-width="1.8"/>
   <text x="106" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="currentColor">alarm A-1071</text>
@@ -85,7 +85,7 @@
   <text x="228" y="104" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">← Diagnosis{cause, evidence}</text>
   <text x="228" y="194" font-family="JetBrains Mono,monospace" font-size="10.5" fill="currentColor">→ contract{alarm_id, by t=60}</text>
   <text x="228" y="218" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">← Impact{subscribers, by_unit}</text>
-  <text x="228" y="308" font-family="JetBrains Mono,monospace" font-size="10.5" fill="currentColor">→ contract{cause, subscribers}</text>
+  <text x="228" y="308" font-family="JetBrains Mono,monospace" font-size="10.5" fill="currentColor">→ contract{cause, subscribers, …}</text>
   <text x="228" y="332" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">← StatusDraft{text ≤ 280}</text>
 
   <rect x="456" y="40" width="408" height="96" rx="5" fill="none" stroke="var(--sB)" stroke-width="1.8"/>
@@ -112,34 +112,34 @@
   <rect x="472" y="330" width="376" height="24" rx="4" fill="none" stroke="var(--sE)" stroke-width="1.5"/>
   <text x="484" y="346" font-family="Inter,sans-serif" font-size="11" fill="currentColor">partition: retail · drafts only, a human publishes</text>
 
-  <text x="440" y="390" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">Raw alarms, subscriber numbers and system credentials never cross the arrows: only types travel along them.</text>
+  <text x="440" y="390" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">Raw alarms, subscriber numbers and system credentials never travel along the arrows: only typed objects do.</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> A worker's tool set and data partition determine what it can read, and therefore what ends up in its context and what can influence its actions. Only typed objects are passed between the levels, so forty thousand tokens of alarms never reach the agent that writes to subscribers.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> A worker's tool set and data partition determine what it can read, and therefore what ends up in its context and what can influence its actions. Only typed objects pass between the levels, so the forty thousand tokens of alarms never reach the agent that writes to subscribers.</figcaption>
 </figure>
 
-<div class="warn"><b>Common mistake</b>Splitting a system into agents by the job titles of an org chart: "analyst", "manager", "editor". Such agents use the same tools and read the same context, so the system pays for coordination and gets no isolation. The boundaries between agents follow the boundaries of permissions and data.</div>
+<div class="warn"><b>Common mistake</b>Splitting a system into agents by the job titles on an organisation chart: "analyst", "manager", "editor". Such agents use the same tools and read the same context, so the system pays for coordination and gets no isolation. Draw the boundaries between agents where permissions and data change.</div>
 
-<h3 id="s-8-3"><span class="num">8.3</span>Topologies</h3>
+<h3 id="s-8-3"><span class="num">8.3</span>Multi-agent topologies</h3>
 
-<p>A topology fixes who passes work to whom and who decides what happens next. The choice among four common variants is determined by three properties of the task: whether the order of the subtasks is known in advance, whether the subtasks are independent of each other, and whether the errors of independent attempts diverge.</p>
+<p>A topology fixes who passes work to whom and who decides what happens next. Three properties of the task determine the choice among the four common topologies: whether the order of the subtasks is known in advance, whether the subtasks are independent of each other, and whether independent attempts make different errors.</p>
 
 <div class="tw"><table>
 <thead><tr><th>Topology</th><th>Structure</th><th>When it fits</th><th>Cost</th></tr></thead>
 <tbody>
 <tr><td>Supervisor and workers</td><td>the supervisor plans, delegates and merges the results</td><td>the subtasks are independent and converge on one output</td><td>the supervisor becomes a bottleneck and a single point of failure</td></tr>
-<tr><td>Hierarchical</td><td>a worker acts as a supervisor for its own subtasks</td><td>a subtask decomposes further and needs its own permission boundary</td><td>latency and the number of calls grow with depth</td></tr>
-<tr><td>Pipeline</td><td>the order is fixed in code, the output of one agent is the input of the next</td><td>the order is known and does not depend on intermediate results</td><td>no adaptation: a failed step stops the whole pipeline</td></tr>
-<tr><td>Debate</td><td>several agents answer independently, a judge picks or combines the answers</td><td>the answer is not obvious and the errors of the attempts correlate weakly</td><td>cost grows with the number of participants; on one model the errors correlate</td></tr>
+<tr><td>Hierarchical</td><td>a worker acts as a supervisor for its own subtasks</td><td>a subtask can be split further and needs its own permission boundary</td><td>latency and the number of calls grow with depth</td></tr>
+<tr><td>Pipeline</td><td>the order is fixed in code, and the output of one agent is the input of the next</td><td>the order is known and does not depend on intermediate results</td><td>no adaptation: a failed step stops the whole pipeline</td></tr>
+<tr><td>Debate</td><td>several agents answer independently, and a judge picks or combines the answers</td><td>the answer is not obvious, and the errors of the attempts are weakly correlated</td><td>cost is multiplied by the number of participants and rounds; on one model the errors of the attempts correlate</td></tr>
 </tbody></table></div>
 
-<p>For the Orion triage the three questions have these answers. The order is only partly known: diagnostics and impact assessment do not depend on each other, while the message depends on both. Independent subtasks can run at the same time. A debate would double the cost, and the reduction in the share of wrong diagnoses is limited because the errors of independent attempts on one model correlate. The chosen topology: a supervisor with two parallel workers and a sequential third; a critic checks the message.</p>
+<p>For the Orion triage the answers are as follows. The order is only partly known: diagnostics and impact assessment do not depend on each other, while the message depends on both. The two independent subtasks can run at the same time. A debate between even two agents would at least double the cost of diagnostics, and the gain in accuracy would be limited because independent attempts on one model make correlated errors. We choose a supervisor with two parallel workers and a third that starts after them. A critic checks the message.</p>
 
-<p>The choice between a pipeline and a supervisor with parallel workers is determined by the deadline. A pipeline of the same steps is easier to debug, but its duration equals the sum of the step durations, and a single revision of the draft pushes it past three minutes. The duration of the work of a supervisor with parallel workers is set by the critical path, that is, by the longest chain of steps in which each step waits for the previous one.</p>
+<p>The deadline decides between a pipeline and a supervisor with parallel workers. A pipeline of the same steps is easier to debug, but it takes as long as all its steps together, and a single revision of the draft pushes it past three minutes. The time a supervisor with parallel workers needs is set by the critical path, that is, by the longest chain of steps in which each step waits for the previous one.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
-<svg viewBox="0 0 880 384" role="img" aria-label="Two timelines of one triage against the three-minute deadline: run sequentially, planning, diagnostics, impact assessment, the draft, the check and a revision take 185 seconds and miss the deadline, while with diagnostics and impact assessment running at the same time the summary is ready at second 135; the critical path runs through diagnostics, the draft and two checks, and impact assessment keeps 20 seconds of slack" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 384" role="img" aria-label="Two timelines of one triage with a three-minute deadline: run sequentially, planning, diagnostics, impact assessment, the draft, the check, a revision and a second check take 185 seconds and miss the deadline, while with diagnostics and impact assessment running at the same time the summary is ready at second 135; the critical path runs through diagnostics, the draft and two checks, and impact assessment keeps 20 seconds of slack" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar8b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
@@ -228,23 +228,23 @@
   <text x="702" y="369" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">past the deadline</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> The time until the summary is ready is determined by the critical path. The same work arranged as a pipeline lasts the sum of the step durations and exceeds three minutes after a single revision of the draft; running diagnostics and impact assessment at the same time shortens the path to 135 seconds and leaves slack enough for one worker failure and one more revision.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> The critical path determines when the summary is ready. The same work arranged as a pipeline takes as long as all its steps together and exceeds three minutes after a single revision of the draft. Running diagnostics and impact assessment at the same time shortens the path to 135 seconds, and the 45 seconds of slack are enough for one worker failure and one more revision.</figcaption>
 </figure>
 
-<p>The forty-five seconds of slack are spent on two events: a worker failure after which the supervisor still has time to re-plan, and one extra revision of the draft. Impact assessment has twenty seconds of slack of its own, so its deadline is set closer to its expected duration than to the end of the phase: a hang is then detected before it delays the summary.</p>
+<p>The forty-five seconds of slack are reserved for two events. A second revision of the draft and the check that follows it take twenty-five seconds, which leaves the supervisor twenty seconds to re-plan after a worker failure. Impact assessment also has twenty seconds of slack of its own. Its deadline is therefore set at second sixty, when it is expected to finish, and not at the end of the phase: the supervisor detects a hang before it delays the summary.</p>
 
 <h3 id="s-8-4"><span class="num">8.4</span>Hierarchical delegation</h3>
 
 <dl class="def">
 <dt>Task contract</dt>
-<dd>A typed message by which a supervisor hands a subtask to a worker: the goal, the inputs, the allowed tools, the budget, the absolute deadline and the schema of the expected result. The worker receives nothing beyond the contract, and a result that does not match the schema is rejected even if it looks plausible.</dd>
+<dd>A typed message by which a supervisor hands a subtask to a worker. It states the goal, the inputs, the allowed tools, the budget, the absolute deadline and the schema of the expected result. The worker receives nothing beyond the contract, and a result that does not match the schema is rejected even if it looks plausible.</dd>
 </dl>
 
-<p>A contract states explicitly what would otherwise be settled implicitly. The goal states what counts as finished work and thereby lets the worker stop. The inputs list the facts the worker starts from and nothing more. The allowed tools narrow the worker's standing permissions to those this subtask needs: a contract can remove a tool but cannot add one. The budget is carved out of the supervisor's budget in the same four resources as in <a href="#s-7-5" data-secref="7.5">Section 7.5</a>, so the budgets of the workers never add up to more than the budget of the incident.</p>
+<p>A contract makes explicit the decisions that would otherwise be made implicitly. The goal defines what counts as finished work and so tells the worker when to stop. The inputs list the facts the worker starts from and nothing more. The list of allowed tools narrows the worker's standing permissions to those this subtask needs: a contract can remove a tool but cannot add one. The budget is carved out of the supervisor's budget for the same four resources as in <a href="#s-7-5" data-secref="7.5">Section 7.5</a>, so the workers' budgets never add up to more than the budget of the incident. Of these resources, the listing below keeps the number of steps and the time.</p>
 
-<p>The deadline in a contract is an absolute moment in time. A duration passed down a hierarchy is counted afresh at every level: a worker with a ninety-second deadline that retries a hung call starts counting the second attempt from zero and returns its result at second one hundred and eighty. An absolute moment is the same at every level, and each level sees the actual remaining time. The last element of the contract, the schema of the expected result, lets the supervisor check the result just as the registry checks tool arguments in <a href="#s-7-4" data-secref="7.4">Section 7.4</a>, and for the same reason.</p>
+<p>The deadline in a contract is an absolute point in time. If a duration is passed down the hierarchy instead, every level starts counting it afresh: a worker with a ninety-second deadline retries a hung call, starts the second attempt from zero and returns its result at second one hundred and eighty. An absolute deadline is the same at every level, and each level sees how much time really remains. The last element of the contract, the schema of the expected result, lets the supervisor check a worker's answer just as the registry checks tool arguments in <a href="#s-7-4" data-secref="7.4">Section 7.4</a>. A model generates both the arguments and the result, so neither can be trusted to have the right shape without a check.</p>
 
-<p>The naive implementation below, visible from the Standard level on, and the considered implementation are built on the same three workers and differ above all in what each of them sees.</p>
+<p>The naive implementation, visible from the Standard level on, and the considered one use the same three agents. They differ above all in what each agent sees.</p>
 
 <div class="tabs" data-tabs>
   <div role="tablist" aria-label="Two ways to arrange the work of several agents">
@@ -296,7 +296,7 @@ if __name__ == "__main__":
     assert "restart_node" in TOOLS                     # any agent can restart a node
     print("three 'agents' with one history and one tool set: no isolation")</code></pre>
     </figure>
-    <p>The three "agents" differ only in the name of their role. The communications agent receives a history that contains the subscriber numbers read by the impact agent and the engineer's note from the alarm text read by diagnostics. A model may follow an instruction found in its context; the stub in the listing follows it, and a message saying the outage is resolved is published. The node restart tool is available to any of the three because there is one dictionary of tools. There is neither a deadline nor a result schema, and a late or incoherent answer is accepted just like a correct one.</p>
+    <p>The three "agents" differ only in the name of their role. The communications agent receives a history that contains both the subscriber numbers read by the impact agent and the engineer's note from the alarm text read by the diagnostics agent. A model may follow an instruction it finds in its context. The stub in the listing does so, and the status page announces that the outage is resolved. Any of the three can call the node restart tool because they share one dictionary of tools. There is neither a deadline nor a result schema, so a late or incoherent answer is accepted just like a correct one.</p>
   </div>
 
   <div role="tabpanel" data-title="Considered">
@@ -314,7 +314,7 @@ Tool = Callable[[str], str]
 
 
 class TaskContract(BaseModel):
-    """Everything a worker learns about its task. No fields beyond the declared ones."""
+    """Everything a worker learns about its task. Undeclared fields are forbidden."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     goal: str
@@ -349,7 +349,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {"Diagnosis": Diagnosis, "Impact": Impact,
 
 @dataclass
 class Context:
-    """One worker's context: created from the contract and never leaves the worker."""
+    """The context of one worker: created from the contract, it never leaves the worker."""
 
     contract: TaskContract
     tools: tuple[str, ...]
@@ -397,7 +397,7 @@ def triage(sup: Supervisor, alarm: str, now: float, sla_s: float = 180.0) -&gt; 
     impact = sup.delegate("impact", TaskContract(
         goal="affected subscribers by business unit", inputs=ask, max_steps=4,
         allowed_tools=frozenset({"count_subscribers"}),
-        deadline_at=phase_one, output_schema="Impact"), started_at=now)
+        deadline_at=now + 60.0, output_schema="Impact"), started_at=now)
     facts = {
         "cause": diagnosis.cause if isinstance(diagnosis, Diagnosis) else "cause under investigation",
         "subscribers": str(impact.subscribers) if isinstance(impact, Impact) else "being assessed",
@@ -440,7 +440,8 @@ if __name__ == "__main__":
         "draft_status": lambda text: text,
         "restart_node": lambda n: f"{n} restarted",
     }
-    workers = {"diagnostics": Worker("diagnostics", frozenset(TOOLS) - {"draft_status"}, 70, diagnose),
+    network = frozenset({"read_alarms", "read_topology", "restart_node"})
+    workers = {"diagnostics": Worker("diagnostics", network, 70, diagnose),
                "impact": Worker("impact", frozenset({"count_subscribers"}), 50, assess),
                "communications": Worker("communications", frozenset({"draft_status"}), 20, announce)}
     sup = Supervisor(workers, TOOLS)
@@ -456,32 +457,35 @@ if __name__ == "__main__":
     assert sup.contexts["communications"].tools == ("draft_status",)
 
     workers["impact"] = Worker("impact", frozenset({"count_subscribers"}), 120, assess)
-    slow = Supervisor(workers, TOOLS)                   # impact misses the phase deadline
+    slow = Supervisor(workers, TOOLS)                   # impact assessment misses its deadline
     late = triage(slow, "A-1071", now=0.0)
     assert late["subscribers"] == "being assessed" and "being assessed" in late["draft"]
+    workers["impact"] = Worker("impact", frozenset({"count_subscribers"}), 65, assess)
+    after_60 = triage(Supervisor(workers, TOOLS), "A-1071", now=0.0)    # impact has its own deadline of 60 s
+    assert after_60["subscribers"] == "being assessed"
     print("contracts, isolated contexts, a deadline and a merge: the summary is on time")</code></pre>
       <div class="gloss" data-level="2">
-        <div><span class="at" data-anchor="frozen=True, extra=">line 15</span><p>The contract is immutable and accepts no extra fields. A worker cannot add a tool for itself, and a supervisor cannot pass a field of raw data by accident: pydantic rejects it when the contract is created.</p></div>
-        <div><span class="at" data-anchor="contract.allowed_tools &amp; worker.scope">line 72</span><p>A worker's tools are the intersection of its standing permissions and the contract. By its standing permissions diagnostics can restart nodes, but the triage contract does not allow it, and the tool is absent even from the dictionary the worker receives.</p></div>
-        <div><span class="at" data-anchor="ctx = Context(contract, tuple(granted),">line 73</span><p>A context is created afresh at every delegation and filled only from the fields of the contract. Raw tool answers land in this object and never leave it: the supervisor receives from the worker a dictionary that has to pass the schema.</p></div>
-        <div><span class="at" data-anchor="if self.finished_at[name] &gt; contract.deadline_at:">line 78</span><p>A late result is discarded even if it is correct: the runbook requires the summary for the on-call engineer by the deadline, and the marker "being assessed" states which part of it is not ready. The discarded work is paid for and visible in the trace, so frequent late results are a signal to revisit deadlines or budgets.</p></div>
-        <div><span class="at" data-anchor="phase_two = min(phase_one">line 101</span><p>The second phase starts when both workers of the first phase have returned, but no later than the first phase's deadline. The communications agent does not wait for impact assessment longer than allowed and receives the facts that are ready by that moment.</p></div>
+        <div><span class="at" data-anchor="frozen=True, extra=">line 15</span><p>The contract is immutable and accepts no extra fields. A worker cannot give itself another tool, and a supervisor cannot accidentally pass a separate field of raw data: pydantic rejects it when the contract is created.</p></div>
+        <div><span class="at" data-anchor="contract.allowed_tools &amp; worker.scope">line 72</span><p>A worker gets only the tools that appear both in its standing permissions and in the contract. The standing permissions of diagnostics include restarting nodes, but the triage contract does not allow it, so the tool is absent even from the dictionary the worker receives.</p></div>
+        <div><span class="at" data-anchor="ctx = Context(contract, tuple(granted),">line 73</span><p>A new context is created at every delegation and filled only from the fields of the contract. Raw tool output goes into this object and never leaves it: what the supervisor receives from the worker is a dictionary that has to pass schema validation.</p></div>
+        <div><span class="at" data-anchor="if self.finished_at[name] &gt; contract.deadline_at:">line 78</span><p>A late result is discarded even if it is correct: the runbook requires the on-call engineer to have the summary by the deadline, and the marker "being assessed" shows which part of it is not ready. The discarded work is still paid for and visible in the trace. If results are often late, it is time to revisit the deadlines or the budgets.</p></div>
+        <div><span class="at" data-anchor="phase_two = min(phase_one">line 101</span><p>The second phase starts when both workers of the first phase have returned, but no later than the deadline of the first phase. The communications agent never waits for impact assessment longer than allowed and receives whatever facts are ready by then.</p></div>
       </div>
     </figure>
   </div>
 
   <div role="tabpanel" data-title="The difference" data-level="2">
-    <p>The first difference is in what a worker sees. In the naive version the context is shared, and each agent reads everything the others read, including data it has no rights to. In the considered version a context is created from a contract, and the assertions at the end of the listing show that the raw tool output of one worker never appears in the context of another.</p>
-    <p>The second difference is in permissions. The naive dictionary of tools is shared, and a node restart is available to the agent that writes texts. The considered registry gives each worker the intersection of its standing permissions with the contract.</p>
-    <p>The third difference is in how a result is accepted. The naive version accepts any text at any moment. The considered version accepts only a result that passed the schema before the deadline and replaces what is missing with an explicit marker, so the summary goes out on time even when a worker fails.</p>
+    <p>The first difference is what a worker sees. In the naive version the context is shared, and each agent reads everything the others have read, including data it has no right to see. In the considered version a context is created from a contract, and the <code>assert</code> statements at the end of the listing confirm that the raw tool output of one worker never appears in the context of another.</p>
+    <p>The second difference is permissions. In the naive version the dictionary of tools is shared, so the agent that writes text can restart a node. In the considered version each worker gets the intersection of its standing permissions and the contract.</p>
+    <p>The third difference is how a result is accepted. The naive version accepts any text at any time. The considered version accepts only a result that arrives before the deadline and matches the schema, and it replaces anything missing with an explicit marker, so the summary goes out on time even when a worker fails.</p>
   </div>
 </div>
 
-<p>A contract also defines behaviour when a worker fails. When a worker misses its deadline, the supervisor re-plans: it cancels the contract and issues a narrower one that fits the remaining time. Waiting or repeating the same work would use up the time left before the deadline. The narrower contract for impact assessment does not require the breakdown by tariff, and subscribers are counted from cell aggregates: the result is coarser but is computed several times faster.</p>
+<p>A contract also determines what happens when a worker fails. If a worker misses its deadline, the supervisor re-plans: it cancels the contract and issues a narrower one that can be completed in the time left. Waiting for the same work or repeating it would use up that time. The narrower contract for impact assessment does not ask for a detailed breakdown, and subscribers are counted from cell aggregates. The result is coarser but arrives almost three times faster, in eighteen seconds instead of fifty. The listing above omits this step, and its supervisor goes straight to the marker "being assessed".</p>
 
 <figure class="dia" data-steps>
 <div class="svg-wrap">
-<svg viewBox="0 0 880 414" role="img" aria-label="Sequence of one incident with five participants: the supervisor issues contracts to diagnostics and impact assessment, withdraws impact assessment on a timeout and gives it a narrower contract, receives both results, passes the facts to the communications agent, receives a finding from the critic, obtains acceptance after one revision and sends the summary at second 140" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 414" role="img" aria-label="Sequence of one incident with five participants: the supervisor issues contracts to diagnostics and impact assessment, cancels the impact assessment contract on a timeout and issues a narrower one, receives both results, passes the facts to the communications agent, receives a finding from the critic, obtains acceptance after one revision and sends the summary at second 135" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar8c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
@@ -514,7 +518,7 @@ if __name__ == "__main__":
     <line x1="88" y1="112" x2="412" y2="112" stroke="var(--sE)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar8c)"/>
     <text x="335" y="105" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--sE)">timeout t=60 · cancel</text>
     <rect x="414" y="118" width="12" height="12" rx="2" fill="var(--sE)" opacity="0.85"/>
-    <text x="434" y="128" font-family="Inter,sans-serif" font-size="10.5" fill="var(--muted)">work withdrawn</text>
+    <text x="434" y="128" font-family="Inter,sans-serif" font-size="10.5" fill="var(--muted)">work cancelled</text>
   </g>
 
   <g data-step="3" data-caption="The supervisor re-plans: a narrower contract over cell aggregates fits into the remaining time, and both results arrive by second eighty.">
@@ -528,7 +532,7 @@ if __name__ == "__main__":
     <text x="165" y="205" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="currentColor">Diagnosis · t=80</text>
   </g>
 
-  <g data-step="4" data-caption="The communications agent receives only two facts and returns a draft; the critic checks it against the rubric and finds an internal node name.">
+  <g data-step="4" data-caption="The communications agent receives only the facts in its contract and returns a draft; the critic checks it against the rubric and finds an internal node name.">
     <line x1="88" y1="238" x2="582" y2="238" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar8c)"/>
     <text x="505" y="231" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="currentColor">facts · by t=150</text>
     <line x1="582" y1="258" x2="88" y2="258" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar8c)"/>
@@ -539,7 +543,7 @@ if __name__ == "__main__":
     <text x="685" y="291" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--sD)">no_internal_names</text>
   </g>
 
-  <g data-step="5" data-caption="One revision fixes the finding, the critic accepts the draft, and the summary reaches the on-call engineer at second 140, ahead of the deadline.">
+  <g data-step="5" data-caption="One revision fixes the finding, the critic accepts the draft, and the summary reaches the on-call engineer at second 135, 45 seconds before the deadline.">
     <line x1="88" y1="324" x2="582" y2="324" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar8c)"/>
     <text x="505" y="317" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="currentColor">revision 1 of 2</text>
     <line x1="582" y1="344" x2="88" y2="344" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar8c)"/>
@@ -547,27 +551,27 @@ if __name__ == "__main__":
     <line x1="88" y1="364" x2="772" y2="364" stroke="var(--sD)" stroke-width="1.4" marker-start="url(#ar8c)" marker-end="url(#ar8c)"/>
     <text x="685" y="357" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--sD)">accepted · t=135</text>
     <rect x="14" y="380" width="132" height="26" rx="5" fill="none" stroke="var(--sB)" stroke-width="1.8"/>
-    <text x="80" y="397" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="currentColor">summary · t=140</text>
+    <text x="80" y="397" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="currentColor">summary · t=135</text>
   </g>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> The summary is ready by the deadline even when a worker fails, provided the deadline is a moment and the result is a schema: the supervisor withdraws the hung work on a timeout, issues a narrower contract that fits the remaining time, and sends the draft to a critic whose finding is fixed by one revision before the deadline. The buttons under the diagram reveal it step by step.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> The summary is ready by the deadline even when a worker fails, provided that the deadline is an absolute point in time and the shape of the result is fixed by a schema. The supervisor cancels the hung work on a timeout, issues a narrower contract that fits the remaining time, and sends the draft to a critic. One revision resolves the critic's finding before the deadline. The buttons under the diagram reveal it step by step.</figcaption>
 </figure>
 
-<div class="warn"><b>Common mistake</b>Passing a worker a deadline as a duration of "ninety seconds" instead of a moment. The worker retries a hung call, a nested agent retries its own, and every level counts the deadline afresh; the summary arrives in the fifth minute although no level broke its own timeout. A deadline is passed downwards as an absolute moment, and each level subtracts its own margin from it.</div>
+<div class="warn"><b>Common mistake</b>Giving a worker its deadline as a duration, "ninety seconds", instead of a point in time. The worker retries a hung call, a nested agent retries its own, and every level starts counting afresh. The summary arrives in the fifth minute although no level exceeded its own timeout. Pass an absolute deadline down the hierarchy, and let each level subtract its own margin from it.</div>
 
-<h3 id="s-8-5"><span class="num">8.5</span>Reflection and the critic</h3>
+<h3 id="s-8-5"><span class="num">8.5</span>Self-reflection and the critic agent</h3>
 
 <dl class="def">
 <dt>Critic</dt>
-<dd>An agent or function that checks the result of another agent against an explicit rubric and returns a verdict listing the violated criteria, without rewriting the result itself. The critic receives the result, the facts the result must rest on, and the rubric; the author's reasoning is not part of its input.</dd>
+<dd>An agent or function that checks another agent's result against an explicit rubric and returns a verdict listing the violated criteria, without rewriting the result itself. The critic receives the result, the facts on which the result must rest, and the rubric. It does not see the author's reasoning.</dd>
 </dl>
 
-<p>Self-reflection in the narrow sense means that an agent rereads its own answer and decides whether it meets the requirements. Such a check costs one additional model call, but without external feedback models struggle to correct their own reasoning errors, and at times they answer worse after self-correction.<a class="src" href="https://arxiv.org/abs/2310.01798" target="_blank" rel="noreferrer">Huang et al., ICLR 2024</a> The model that wrote the draft judges it with the same context and the same assumptions that led to the error. The value of a separate critic depends on its independence from the author. Independence is provided by the composition of the critic's input: a different system prompt with the same input leaves the critic with the same assumptions.</p>
+<p>Self-reflection in the narrow sense means that an agent rereads its own answer and decides whether it meets the requirements. It costs only one additional model call, but without external feedback models struggle to correct their own reasoning errors, and at times they answer worse after self-correction.<a class="src" href="https://arxiv.org/abs/2310.01798" target="_blank" rel="noreferrer">Huang et al., ICLR 2024</a> The model that wrote the draft judges it with the same context and the same assumptions that led to the error. The value of a separate critic therefore depends on how independent it is of the author. What the critic receives as input determines that independence: a different system prompt over the same input leaves the critic with the same assumptions.</p>
 
-<p>A rubric defines the check as a list of criteria. For the Orion draft it consists of four criteria: the text contains no internal node names, the subscriber count matches the result of impact assessment, a restoration time is named only when the diagnosis contains one, and the district is named. Each criterion is checked by code or by a separate narrow model call and returns a violation code, from which the author receives a specific finding.</p>
+<p>A rubric is the list of criteria against which a result is checked. The Orion draft has four: the text contains no internal node names, the subscriber count matches the impact assessment, a restoration time is given only when the diagnosis contains one, and the district is named. Each criterion is checked by code or by a separate, narrow model call. A violated criterion returns its code, which the author receives as a specific finding.</p>
 
-<p>The number of revisions is capped at two. During an incident the summary is needed by the deadline, so after two revisions the loop returns the best version together with the list of unresolved findings. The on-call engineer sees the list and makes the decision. The cap rules out an unbounded exchange of revisions in which each revision fixes one finding and violates another criterion.</p>
+<p>The number of revisions is capped at two. The summary is needed by the deadline, so after two revisions the loop returns the best version together with the list of unresolved findings. The on-call engineer sees the list and makes the decision. Without the cap, revisions could go back and forth indefinitely, each one fixing one finding and violating another criterion.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">reflection.py</span></figcaption>
@@ -581,7 +585,7 @@ from pydantic import BaseModel
 
 
 class Facts(BaseModel):
-    """What the workers established: the only source of numbers and times for the draft."""
+    """Facts established by the workers: the only source of numbers and times for the draft."""
 
     subscribers: int
     district: str
@@ -626,7 +630,7 @@ def critique(text: str, facts: Facts, rubric: Sequence[Criterion] = RUBRIC) -&gt
 
 @dataclass
 class ScriptedAuthor:
-    """An author stub: the next scripted revision, and a record of the feedback received."""
+    """An author stub: returns scripted revisions and records the feedback it receives."""
 
     drafts: list[str]
     feedback_seen: list[tuple[str, ...]] = field(default_factory=list)
@@ -655,7 +659,7 @@ def reflect(author: ScriptedAuthor, facts: Facts, max_revisions: int = 2) -&gt; 
         if verdict.passed:
             return Outcome(draft.text, revision, ())
         feedback = tuple(c.hint for c in RUBRIC if c.code in verdict.violations)
-    return Outcome(best, max_revisions, unresolved)     # the best version and its open issues
+    return Outcome(best, max_revisions, unresolved)     # the best version and its open findings
 
 
 if __name__ == "__main__":
@@ -679,22 +683,22 @@ if __name__ == "__main__":
     assert capped.unresolved == tuple(c.code for c in RUBRIC)
     print("a rubric, an independent critic and a revision cap: the draft is fixed in two revisions")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="rationale: str">line 39</span><p>The author's reasoning is kept in the trace but never passed to the critic. In the listing the author's reasoning states that the draft meets every requirement, and this statement does not affect the verdict.</p></div>
-  <div><span class="at" data-anchor="failed = tuple(">line 50</span><p>The verdict consists of the codes of the violated criteria in rubric order. The order is stable, so findings are reproducible, and the share of each violation across incidents becomes a quality metric of the author.</p></div>
-  <div><span class="at" data-anchor="feedback = tuple(c.hint">line 84</span><p>The author receives findings only for the violated criteria. If the author receives the whole rubric, the model may rewrite parts that already satisfy the criteria.</p></div>
-  <div><span class="at" data-anchor="return Outcome(best, max_revisions, unresolved)">line 85</span><p>Once the revisions are exhausted, the loop returns the version with the fewest violations. The last revision does not necessarily contain fewer violations: fixing one finding may violate another criterion.</p></div>
+  <div><span class="at" data-anchor="rationale: str">line 39</span><p>The author's reasoning is kept in the trace but never passed to the critic. In the listing the author claims that the draft meets every requirement, and this claim has no effect on the verdict.</p></div>
+  <div><span class="at" data-anchor="failed = tuple(">line 50</span><p>The verdict consists of the codes of the violated criteria in rubric order. The order is fixed, so findings are reproducible, and the frequency of each violation across incidents becomes a quality metric for the author.</p></div>
+  <div><span class="at" data-anchor="feedback = tuple(c.hint">line 84</span><p>The author receives findings only for the violated criteria. Given the whole rubric, the model might also rewrite parts that already meet the criteria.</p></div>
+  <div><span class="at" data-anchor="return Outcome(best, max_revisions, unresolved)">line 85</span><p>Once the revisions are used up, the loop returns the version with the fewest violations. The last revision is not necessarily the best: fixing one finding may violate another criterion.</p></div>
 </div>
 </figure>
 
-<div class="note" data-level="2">Half of the Orion rubric is checked by regular expressions and a comparison of numbers, and that half needs no model. Criteria that require judgement, such as whether the text is clear to a subscriber without a technical background, are checked by a model judge calibrated as described in <a href="#s-12-6" data-secref="12.6">Section 12.6</a>. The two kinds are not mixed in one model call, because a deterministic criterion delegated to a model becomes probabilistic.</div>
+<div class="note" data-level="2">The listing checks all four criteria of the Orion rubric in code, with a regular expression and substring searches, and needs no model for them. Criteria that require judgement, such as whether the text is clear to a subscriber without a technical background, are checked by a model judge calibrated as described in <a href="#s-12-6" data-secref="12.6">Section 12.6</a>. The two kinds of criteria are not mixed in one model call, because a deterministic criterion delegated to a model becomes probabilistic.</div>
 
-<h3 id="s-8-6"><span class="num">8.6</span>Context isolation and handoff</h3>
+<h3 id="s-8-6"><span class="num">8.6</span>Context isolation and handoff between agents</h3>
 
-<p>The boundary between agents is at once a data boundary and a trust boundary, and a handoff across it is designed like a tool answer in <a href="#s-6-5" data-secref="6.5">Section 6.5</a>: the shape is defined in advance, the size is bounded, and whatever the schema does not name does not pass. The contract travels to the worker and a typed result travels back. Evidence is passed as references to records, such as alarm identifiers; the contents of the records stay with the worker.</p>
+<p>The boundary between agents is both a data boundary and a trust boundary. A handoff across it is designed like a tool response in <a href="#s-6-5" data-secref="6.5">Section 6.5</a>: the shape is defined in advance, the size is bounded, and fields that are not in the schema do not get through. The contract goes to the worker, and a typed result comes back. Evidence is passed as references to records, such as alarm identifiers, while the contents of the records stay with the worker.</p>
 
-<p>Three categories of data never cross the boundary. Raw tool output stays with the worker that received it: it is large, it may contain instructions addressed to a model, and its meaning has already been extracted into the result. Secrets, that is, tokens and system credentials, are stored in the tool gateway and enter the context of no agent, as <a href="#s-6-7" data-secref="6.7">Section 6.7</a> requires. Data of other tenants, at Orion the data of other business units, does not reach a worker acting within one of them, even if the supervisor received it while merging.</p>
+<p>Three categories of data never cross the boundary. Raw tool output stays with the worker that received it: it is large, it may contain instructions addressed to a model, and its meaning has already been extracted into the result. Secrets, that is, tokens and system credentials, are stored in the tool gateway and never enter the context of any agent, as <a href="#s-6-7" data-secref="6.7">Section 6.7</a> requires. Data of other tenants (at Orion, the other business units) does not reach a worker acting within one of them, even if the supervisor received it while merging results.</p>
 
-<p>When the system is expressed as a graph, these requirements are stated in terms of state. A handoff between nodes becomes reading and writing a shared state, and isolation reduces to three rules: a node reads only declared keys, writes only declared keys, and simultaneous writes of two branches to one key are merged by a reducer under a rule known in advance. The next listing implements such a runtime without depending on any framework: the runtime itself takes about seventy lines, and the rest of the listing checks the three rules.</p>
+<p>When the system is expressed as a graph, these requirements are stated in terms of state. A handoff between nodes becomes a read and a write of shared state, and isolation comes down to three rules: a node reads only the keys it declares, it writes only the keys it declares, and simultaneous writes by two branches to one key are combined by a reducer, a merge function whose rule is known in advance. The next listing implements such a runtime without a framework. The runtime itself takes about seventy lines, and the rest of the listing checks the three rules.</p>
 
 <figure class="code" data-fold="26">
 <figcaption><span class="file">graph_runtime.py</span></figcaption>
@@ -811,7 +815,7 @@ if __name__ == "__main__":
 
     try:
         Graph(nodes, edges).run(start, ["diagnostics", "impact"])
-        raise AssertionError("without a reducer two writes to one key must conflict")
+        raise AssertionError("two writes to one key without a reducer must conflict")
     except WriteConflict as err:
         assert "evidence" in str(err)
     rogue = {**nodes, "impact": Node("impact", frozenset({"alarm_id"}), frozenset({"subscribers"}),
@@ -823,28 +827,28 @@ if __name__ == "__main__":
         pass
     print("nodes see what they declare, branches merge by reducer, conflicts never pass silently")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="if k in node.reads">line 39</span><p>A node receives the projection of the state onto its declared keys. The communications agent declares that it reads the cause and the subscriber count and therefore does not see the raw alarms, although they are stored in the same state.</p></div>
-  <div><span class="at" data-anchor="if extra := set(out) - node.writes:">line 41</span><p>A write outside the declared keys is rejected by the runtime. A model inside a node may return an extra field, for instance a draft on behalf of impact assessment, but the field never reaches the state.</p></div>
-  <div><span class="at" data-anchor="self.reducers[key](merged.get(key), value)">line 49</span><p>A key with a reducer accepts the writes of every node of the step and folds them in the order of node names. The union reducer is commutative, so the result depends neither on that order nor on which branch finished first.</p></div>
-  <div><span class="at" data-anchor="raise WriteConflict(">line 51</span><p>Two writes to one key without a reducer count as a design error. The runtime stops and names the key and the nodes; keeping the last write would silently lose the result of one branch.</p></div>
-  <div><span class="at" data-anchor="else [&quot;replan&quot;]">line 92</span><p>A conditional edge is evaluated on the state after the step has been merged. If no cause has been written, the graph moves to re-planning, and the communications agent does not run on incomplete data.</p></div>
+  <div><span class="at" data-anchor="if k in node.reads">line 39</span><p>A node receives the projection of the state onto its declared keys. The communications agent declares that it reads the cause and the subscriber count, so it does not see the raw alarms, although they are stored in the same state.</p></div>
+  <div><span class="at" data-anchor="if extra := set(out) - node.writes:">line 41</span><p>The runtime rejects a write outside the declared keys. A model inside a node may return an extra field, for instance a draft written by impact assessment, but the field never reaches the state.</p></div>
+  <div><span class="at" data-anchor="self.reducers[key](merged.get(key), value)">line 49</span><p>A key with a reducer accepts the writes of every node in the step and folds them in the order of the node names. The union reducer is commutative, so the result depends neither on that order nor on which branch finished first.</p></div>
+  <div><span class="at" data-anchor="raise WriteConflict(">line 51</span><p>Two writes to one key without a reducer count as a design error. The runtime stops and names the key and the nodes. If it silently kept the last write, the result of one branch would be lost.</p></div>
+  <div><span class="at" data-anchor="else [&quot;replan&quot;]">line 92</span><p>A conditional edge is evaluated on the state after the writes of the step have been merged. If no cause has been written, the graph moves to re-planning, and the communications agent does not run on incomplete data.</p></div>
 </div>
 </figure>
 
-<div class="warn"><b>Common mistake</b>Passing the next agent a model-written retelling of the previous agent's work instead of a projection of the result by schema. The retelling quietly carries across the boundary what the boundary was meant to stop: a fragment of an alarm with an instruction, a subscriber number from an example, the name of an enterprise customer. The set of data that crosses the boundary is determined by the schema and the projection code.</div>
+<div class="warn"><b>Common mistake</b>Passing the next agent a model-written summary of the previous agent's work instead of a schema projection of the result. The summary quietly carries across the boundary exactly what the boundary was meant to stop: a fragment of an alarm with an instruction in it, a sample subscriber number, the name of an enterprise customer. The schema and the projection code determine which data crosses the boundary.</div>
 
-<h3 id="s-8-7"><span class="num">8.7</span>A2A and cross-organisation agents</h3>
+<h3 id="s-8-7"><span class="num">8.7</span>The A2A protocol and cross-organisation agents</h3>
 
-<p>Not all participants in the triage are part of Orion. The backbone lines in Riverside are leased from a partner, and only the partner's operations service can say whether the cable is intact. If the partner provides an agent, Orion's diagnostics can query it directly, and then the boundary between agents coincides with the boundary between organisations: the parties have different owners, different threat models and no shared tool registry.</p>
+<p>Not everyone involved in the triage belongs to Orion. The backbone lines in Riverside are leased from a partner, and only the partner's operations team can say whether the cable is intact. If the partner provides an agent, Orion's diagnostics can query it directly. The boundary between agents then coincides with the boundary between organisations: the two sides have different owners and different threat models, and they share no tool registry.</p>
 
 <dl class="def">
 <dt>Agent card</dt>
-<dd>A machine-readable description of an agent published by its owner: the name, the description, the version, the addresses of the supported interfaces, the skills and the authentication schemes. In the Agent2Agent (A2A) protocol a client reads the card to decide which agent to address and how. A card is the remote party's claim about itself and is checked like any other input.<a class="src" href="https://a2a-protocol.org/latest/specification/" target="_blank" rel="noreferrer">a2a-protocol.org, the A2A 1.0 specification</a></dd>
+<dd>A machine-readable description of an agent, published by its owner: the name, the description, the version, the addresses of the supported interfaces, the skills and the authentication schemes. In the Agent2Agent (A2A) protocol a client reads the card to decide which agent to contact and how. A card contains the remote party's claims about itself and has to be checked like any other input. An optional digital signature on the card confirms who issued it and that it has not been altered, but does not prove that the claims are true.<a class="src" href="https://a2a-protocol.org/latest/specification/" target="_blank" rel="noreferrer">a2a-protocol.org, the A2A 1.0 specification</a></dd>
 </dl>
 
-<p>Version 1.0 of the A2A specification describes an interaction as a task with a lifecycle. The client sends a message, the remote agent answers with a message or creates a task, and the task moves through the states submitted and working, two interrupted states, input required and auth required, and four terminal ones, completed, failed, cancelled and rejected. The results of a task come back as artefacts, and a task in a terminal state accepts no further messages. The lifecycle gives the client points of control: every update can be checked for a legal transition, and an artefact is used only from a completed task.</p>
+<p>Version 1.0 of the A2A specification describes an interaction as a task with a lifecycle. The client sends a message, and the remote agent either answers with a message or creates a task. A task has eight states: submitted, working, two interrupted states (input required and auth required) and four terminal ones (completed, failed, cancelled and rejected). Results come back as artefacts, and a task in a terminal state accepts no further messages. The specification gives no table for the other transitions: an agent may report progress several times in a row, and a client that polls a task may miss an intermediate state. The lifecycle gives the client two points of control: it rejects any update that follows a terminal state, and it uses an artefact only from a completed task.</p>
 
-<p>The main design decision of this section concerns trust. The answer of a remote agent is treated as input from across a trust boundary in the sense of <a href="#s-10-4" data-secref="10.4">Section 10.4</a>. The card is checked against the contract with the partner: the address and the skill must match what was agreed. The artefact passes a strict schema, extra fields are dropped, and claims that contradict Orion's own data are rejected: a partner's report that the line is up while a link-loss alarm is active is not taken on trust.</p>
+<p>The main decision when working with someone else's agent concerns trust. The answer of a remote agent is treated as input from across a trust boundary in the sense of <a href="#s-10-4" data-secref="10.4">Section 10.4</a>. The card is checked against the contract with the partner: the address and the skill must match what was agreed. The artefact is validated against a strict schema, and extra fields are dropped. A claim that contradicts Orion's own data does not count as a fact: while a link-loss alarm is active, a partner's report that the line is up is not taken on trust.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">a2a_card.py</span></figcaption>
@@ -874,12 +878,10 @@ class TaskState(StrEnum):
 TERMINAL = frozenset({TaskState.COMPLETED, TaskState.FAILED,
                       TaskState.CANCELED, TaskState.REJECTED})
 INTERRUPTED = frozenset({TaskState.INPUT_REQUIRED, TaskState.AUTH_REQUIRED})
-TRANSITIONS: dict[TaskState, frozenset[TaskState]] = {
-    TaskState.SUBMITTED: frozenset({TaskState.WORKING}) | TERMINAL,
-    TaskState.WORKING: INTERRUPTED | TERMINAL,
-    TaskState.INPUT_REQUIRED: frozenset({TaskState.WORKING}) | TERMINAL,
-    TaskState.AUTH_REQUIRED: frozenset({TaskState.WORKING}) | TERMINAL,
-} | {state: frozenset() for state in TERMINAL}
+ACTIVE = INTERRUPTED | {TaskState.WORKING}
+TRANSITIONS: dict[TaskState, frozenset[TaskState]] = dict.fromkeys(
+    (TaskState.SUBMITTED, *ACTIVE), ACTIVE | TERMINAL
+) | {state: frozenset() for state in TERMINAL}
 
 
 class Skill(BaseModel):
@@ -952,7 +954,7 @@ def use_result(task: RemoteTask, artifact: dict[str, Any], asked: str,
     if claim.segment != asked:
         raise ValueError(f"asked about {asked}, answered about {claim.segment}")
     if claim.status == "up" and local_alarm_active:
-        raise ValueError("the claim 'the line is up' contradicts Orion's own alarm")
+        raise ValueError("the claim 'the line is up' contradicts Orion's active alarm")
     return claim
 
 
@@ -973,7 +975,7 @@ if __name__ == "__main__":
         pass
 
     task = RemoteTask("t-77")
-    for state in (TaskState.WORKING, TaskState.COMPLETED):
+    for state in (TaskState.WORKING, TaskState.WORKING, TaskState.COMPLETED):
         task.apply({"taskId": "t-77", "status": {"state": state.value}})
     try:
         task.apply({"taskId": "t-77", "status": {"state": "TASK_STATE_WORKING"}})
@@ -994,31 +996,31 @@ if __name__ == "__main__":
             pass
     print("card checked against the contract, task transitions checked, claims validated")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="host not in policy.partner_hosts">line 74</span><p>The host of the card's preferred interface is checked against the list of hosts from the contract. A card with a plausible name on a look-alike domain is rejected before the first message.</p></div>
-  <div><span class="at" data-anchor="if new not in TRANSITIONS[self.state]:">line 91</span><p>Every update is checked for a legal transition. A completed task that returns to work means a partner error or a substitution, and the client stops processing and does not accept a second result.</p></div>
-  <div><span class="at" data-anchor="ConfigDict(extra=">line 58</span><p>Extra fields of the artefact are dropped during parsing. A field telling Orion to close the incident never reaches Orion's model, because the schema contains no such field.</p></div>
-  <div><span class="at" data-anchor="and local_alarm_active:">line 104</span><p>The partner's claim is checked against Orion's own observations. A schema checks the shape of the answer. The truth of a claim is checked only by comparison with what Orion observes itself.</p></div>
+  <div><span class="at" data-anchor="host not in policy.partner_hosts">line 72</span><p>The host of the card's preferred interface is checked against the list of hosts in the partner contract. A card with a plausible name but a look-alike domain is rejected before the first message is sent.</p></div>
+  <div><span class="at" data-anchor="if new not in TRANSITIONS[self.state]:">line 89</span><p>Every update is checked for a legal transition. A repeated working state is legal, because that is how an agent reports progress. An update that follows a terminal state means a partner error or tampering, so the client stops processing and does not accept a second result.</p></div>
+  <div><span class="at" data-anchor="ConfigDict(extra=">line 56</span><p>Extra fields in the artefact are dropped during parsing. The field telling Orion to close the incident never reaches Orion's model, because the schema has no such field.</p></div>
+  <div><span class="at" data-anchor="and local_alarm_active:">line 102</span><p>The partner's claim is checked against Orion's own observations. A schema checks only the shape of the answer. Whether a claim is true can be tested only by comparing it with what Orion itself observes.</p></div>
 </div>
 </figure>
 
-<div class="note" data-level="2">A2A and MCP solve different problems and do not replace each other. MCP from <a href="#s-6-4" data-secref="6.4">Section 6.4</a> connects an agent to tools that are described by a schema and execute as written; A2A connects agents, each of which decides for itself what to do with a request. A partner's tool exposed over MCP is called by Orion's agent, while a partner's agent reachable over A2A receives a task and carries it out by its own rules.<a class="src" href="https://a2a-protocol.org/latest/specification/#appendix-b-relationship-to-mcp-model-context-protocol" target="_blank" rel="noreferrer">a2a-protocol.org, A2A and MCP</a></div>
+<div class="note" data-level="2">A2A and MCP solve different problems and do not replace each other. MCP, covered in <a href="#s-6-4" data-secref="6.4">Section 6.4</a>, connects an agent to tools that are described by a schema and do exactly what their code says. A2A connects agents, each of which decides for itself what to do with a request. Orion's agent calls a partner's tool over MCP, whereas a partner's agent reached over A2A receives a task and carries it out by its own rules.<a class="src" href="https://a2a-protocol.org/latest/specification/#appendix-b-relationship-to-mcp-model-context-protocol" target="_blank" rel="noreferrer">a2a-protocol.org, A2A and MCP</a></div>
 
-<h3 id="s-8-8"><span class="num">8.8</span>Choosing a framework</h3>
+<h3 id="s-8-8"><span class="num">8.8</span>Choosing a multi-agent framework</h3>
 
-<p>LangGraph, ADK and CrewAI express a multi-agent system differently. The table compares them along questions that continue the comparison of <a href="#s-7-8" data-secref="7.8">Section 7.8</a>: who defines the state, how delegation and parallelism are expressed, and how a pause for a human decision is expressed; the information follows the frameworks' documentation as of September 2026.<a class="src" href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noreferrer">docs.langchain.com, Graph API</a><a class="src" href="https://adk.dev/workflows/" target="_blank" rel="noreferrer">adk.dev, workflows</a><a class="src" href="https://docs.crewai.com/en/concepts/processes" target="_blank" rel="noreferrer">docs.crewai.com, processes</a></p>
+<p>LangGraph, ADK and CrewAI express a multi-agent system in different ways. The table continues the comparison of <a href="#s-7-8" data-secref="7.8">Section 7.8</a> and answers four questions: who defines the state, how delegation is described, how parallelism is described, and how a pause for a human decision is expressed. The information follows the frameworks' documentation as of September 2026, with the ADK details updated in December.<a class="src" href="https://docs.langchain.com/oss/python/langgraph/graph-api" target="_blank" rel="noreferrer">docs.langchain.com, Graph API</a><a class="src" href="https://adk.dev/workflows/" target="_blank" rel="noreferrer">adk.dev, workflows</a><a class="src" href="https://docs.crewai.com/en/concepts/processes" target="_blank" rel="noreferrer">docs.crewai.com, processes</a></p>
 
 <div class="tw"><table>
 <thead><tr><th>Question</th><th>LangGraph</th><th>ADK</th><th>CrewAI</th></tr></thead>
 <tbody>
-<tr><td>Who defines the state</td><td>the application: a typed schema with per-key reducers</td><td>the framework session: a dictionary, agent results are written under <code>output_key</code> keys</td><td>the framework: task results are passed to later tasks as context; in Flows the application</td></tr>
-<tr><td>Delegation</td><td>graph nodes and conditional edges, subgraphs for hierarchy</td><td>sub-agents of a coordinator, an agent as a tool, node graphs since ADK 2.0</td><td>a crew process: sequential, or hierarchical with a manager agent</td></tr>
-<tr><td>Parallelism</td><td>graph branches merged by a reducer</td><td><code>ParallelAgent</code>, sub-agents in <code>single_turn</code> mode</td><td>asynchronous tasks</td></tr>
-<tr><td>Pause for a human</td><td>a node interrupt with a checkpoint and resumption</td><td>tool call confirmation (an experimental feature), callbacks</td><td>a human review flag on a task</td></tr>
+<tr><td>Who defines the state</td><td>the application: a typed schema with per-key reducers</td><td>the framework session: a dictionary in which agent results are written under <code>output_key</code> keys</td><td>the framework: task results are passed to later tasks as context; in Flows the application defines the state</td></tr>
+<tr><td>Delegation</td><td>graph nodes and conditional edges, subgraphs for hierarchy</td><td>sub-agents of a coordinator, an agent as a tool, node graphs from ADK 2.0 on</td><td>a crew process: sequential, or hierarchical with a manager agent</td></tr>
+<tr><td>Parallelism</td><td>graph branches merged by a reducer</td><td><code>ParallelAgent</code> (marked as deprecated), sub-agents in <code>single_turn</code> mode</td><td>asynchronous tasks</td></tr>
+<tr><td>Pause for a human</td><td>a node interrupt with a checkpoint and resumption</td><td>tool call confirmation (experimental for TypeScript, Go and Kotlin), callbacks</td><td>a human review flag on a task</td></tr>
 </tbody></table></div>
 
-<p>For Orion the choice of framework is determined above all by the first row of the table, because two parallel branches write their results to the shared state. In LangGraph the merge rule is declared as a reducer in the schema. In ADK the sub-agents of a <code>ParallelAgent</code> run in independent branches, in the documentation's example each of them writes its result under its own <code>output_key</code>, and the developer manages concurrent access to shared data. In CrewAI a task whose context lists asynchronous tasks waits for them to complete and receives their results. Interrupts and resumption after a human decision are explained in detail in <a href="#ch-9" data-secref="9">Chapter 9</a>.</p>
+<p>For Orion the first row of the table matters most, because two parallel branches write their results to the shared state. In LangGraph the merge rule is declared as a reducer in the schema. In ADK the sub-agents of a <code>ParallelAgent</code> run in independent branches but share the session state, so the documentation advises giving each of them its own <code>output_key</code>. In CrewAI a task whose context lists asynchronous tasks waits for them to complete and receives their results. <a href="#ch-9" data-secref="9">Chapter 9</a> explains in detail how to interrupt a run and resume it after a human decision.</p>
 
-<p>One decision does not depend on the choice of framework. The tool list a framework passes to an agent serves as a hint to the model. It is not access control: a model may request a tool whose name it came across in its context, and a configuration error may give an agent someone else's set. Permissions are checked by a gateway between all agents and all tools; the gateway receives the name of the calling agent, the contract and the data partition, and records every denial in the audit log.</p>
+<p>One decision does not depend on the framework. The tool list that a framework passes to an agent only tells the model what is available. It is not access control: a model may request a tool whose name it came across in its context, and a configuration error may give an agent another agent's tools. Permissions are checked by a gateway through which every agent calls every tool. The gateway receives the name of the calling agent, the contract and the data partition, and records every decision in the audit log.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">permission_scopes.py</span></figcaption>
@@ -1068,7 +1070,7 @@ class ToolGateway:
 
     def call(self, scope: Scope, tool: str, partition: str, **args: Any) -&gt; Observation:
         if tool not in scope.tools:
-            return self._deny(scope, tool, partition, "tool outside the agent's scope")
+            return self._deny(scope, tool, partition, "tool outside the agent's permissions")
         if partition not in scope.partitions:
             return self._deny(scope, tool, partition, "data outside the agent's partitions")
         self.audit.append(AuditEvent(scope.agent, tool, partition, allowed=True))
@@ -1100,7 +1102,7 @@ if __name__ == "__main__":
 
     comms = gateway.narrow("communications", frozenset({"draft_status", "restart_node"}))
     assert gateway.descriptors(comms) == ["draft_status"]
-    # the communications model read "restart the node" and asked for the tool
+    # the communications agent's model read "restart the node" and asked for the tool
     denied = gateway.call(comms, "restart_node", partition="network", node="core-rtr-07")
     assert denied.code == "forbidden" and restarted == []
     other_unit = gateway.call(comms, "draft_status", partition="enterprise", text="outage")
@@ -1110,13 +1112,13 @@ if __name__ == "__main__":
     assert [(e.tool, e.partition, e.allowed) for e in gateway.audit] == [
         ("restart_node", "network", False), ("draft_status", "enterprise", False),
         ("draft_status", "retail", True)]
-    assert gateway.audit[0].reason == "tool outside the agent's scope"
+    assert gateway.audit[0].reason == "tool outside the agent's permissions"
     print("rights enforced by a gateway outside the model: two denials audited, one call allowed")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="base.tools &amp; contract_tools">line 40</span><p>A contract narrows an agent's standing permissions and cannot widen them. A supervisor that, by mistake or under the influence of text it read, allows the communications agent to restart a node does not grant it that right.</p></div>
-  <div><span class="at" data-anchor="return sorted(scope.tools)">line 43</span><p>The model is shown only the allowed tools, which reduces the number of requests for unavailable tools. Access control is performed by the check in the call method, regardless of which descriptors the model received.</p></div>
-  <div><span class="at" data-anchor="if partition not in scope.partitions:">line 48</span><p>The data partition is checked separately from the tool. The mass-market communications agent may write drafts only for the retail partition, and a tool set cannot express that restriction.</p></div>
-  <div><span class="at" data-anchor="allowed=False, reason=reason">line 54</span><p>A denial is written to the audit log with its reason and returned to the agent as an observation with the code <code>forbidden</code>, as in <a href="#s-7-6" data-secref="7.6">Section 7.6</a>. The denial rate per agent is a signal: a worker that regularly requests tools outside its scope receives contracts with errors or a context unrelated to its subtask.</p></div>
+  <div><span class="at" data-anchor="base.tools &amp; contract_tools">line 40</span><p>A contract narrows an agent's standing permissions and cannot widen them. If a supervisor, by mistake or under the influence of text it has read, allows the communications agent to restart a node, the agent still does not get that right.</p></div>
+  <div><span class="at" data-anchor="return sorted(scope.tools)">line 43</span><p>The model sees only the allowed tools, which reduces the number of requests for unavailable ones. Access itself is controlled by the check in the call method, whatever tool descriptions the model received.</p></div>
+  <div><span class="at" data-anchor="if partition not in scope.partitions:">line 48</span><p>The data partition is checked separately from the tool. The communications agent may write drafts only for the consumer market (the retail partition), and a tool set alone cannot express that restriction.</p></div>
+  <div><span class="at" data-anchor="allowed=False, reason=reason">line 54</span><p>A denial is written to the audit log with its reason and returned to the agent as an observation with the code <code>forbidden</code>, as in <a href="#s-7-6" data-secref="7.6">Section 7.6</a>. The denial rate of each agent is worth monitoring: a worker that regularly requests tools outside its permissions is probably receiving faulty contracts or context unrelated to its subtask.</p></div>
 </div>
 </figure>
 
@@ -1126,79 +1128,79 @@ if __name__ == "__main__":
   <span class="name"><a href="#s-b-1" data-secref="B.1">Appendix B · Google Cloud track</a></span>
   <span class="tag">ADK</span>
   <span class="tag">A2A</span>
-  <span class="tag">Agent Runtime</span>
+  <span class="tag">Agent runtime</span>
 </div>
 
-<p data-level="2">According to its documentation as of September 2026, the Agent Development Kit (ADK) composes a system of several agents in three ways.<a class="src" href="https://adk.dev/workflows/" target="_blank" rel="noreferrer">adk.dev, ADK workflows</a> A model-based agent receives a list of sub-agents: in the default mode it transfers control to a sub-agent, which then continues answering the user, while in the <code>task</code> and <code>single_turn</code> modes introduced in ADK 2.0 a sub-agent performs its task and returns control to the coordinator.<a class="src" href="https://adk.dev/workflows/collaboration/" target="_blank" rel="noreferrer">adk.dev, coordinator and sub-agents</a> An agent wrapped in an <code>AgentTool</code> returns its answer to the calling agent, and control stays with the caller.<a class="src" href="https://adk.dev/tools-custom/function-tools/" target="_blank" rel="noreferrer">adk.dev, agent as a tool</a> For the topologies of <a href="#s-8-3" data-secref="8.3">Section 8.3</a> there are template agents without a model: <code>SequentialAgent</code> runs its sub-agents in order, <code>ParallelAgent</code> runs them at the same time, and <code>LoopAgent</code> repeats until a condition or the iteration limit <code>max_iterations</code>; in ADK 2.0 for Python and Go they are superseded by more flexible graph-based and dynamic workflows.<a class="src" href="https://adk.dev/agents/workflow-agents/" target="_blank" rel="noreferrer">adk.dev, template agents</a></p>
+<p data-level="2">The Agent Development Kit (ADK) offers several ways to build a system of several agents.<a class="src" href="https://adk.dev/workflows/" target="_blank" rel="noreferrer">adk.dev, ADK workflows</a> First, a model-based agent can be given a list of sub-agents. In the default mode it transfers control to a sub-agent, which then answers the user itself, while in the <code>task</code> and <code>single_turn</code> modes introduced in ADK 2.0 a sub-agent performs its task and returns control to the coordinator.<a class="src" href="https://adk.dev/workflows/collaboration/" target="_blank" rel="noreferrer">adk.dev, coordinator and sub-agents</a> Second, an agent can be wrapped in an <code>AgentTool</code>: it returns its answer to the calling agent, which keeps control.<a class="src" href="https://adk.dev/tools-custom/function-tools/" target="_blank" rel="noreferrer">adk.dev, agent as a tool</a> Third, for the topologies of <a href="#s-8-3" data-secref="8.3">Section 8.3</a> there are template agents, whose order of execution is fixed without a model: <code>SequentialAgent</code> runs its sub-agents in order, <code>ParallelAgent</code> runs them at the same time, and <code>LoopAgent</code> repeats them until a condition is met or the iteration limit <code>max_iterations</code> is reached. As of December 2026 the ADK documentation marks template agents as deprecated for Python, TypeScript, Go and Kotlin and recommends the more flexible graph-based and dynamic workflows instead.<a class="src" href="https://adk.dev/agents/workflow-agents/" target="_blank" rel="noreferrer">adk.dev, template agents</a></p>
 
-<p data-level="2">The Orion design maps onto these notions as follows. The supervisor becomes a sequential agent of two steps: a parallel agent with diagnostics and impact assessment, and a loop agent in which the communications agent and the critic alternate at most three times. The choice of a delegation method is a choice of isolation: after a transfer of control in the default mode the sub-agent continues the shared conversation, an agent used as a tool receives only the input of the call, and sub-agents in the <code>task</code> and <code>single_turn</code> modes work in an isolated session branch, which is closer to a task contract. The sub-agents of a <code>ParallelAgent</code> run in independent branches with no automatic sharing of history or state and write their results to the session state; in the documentation's example each sub-agent is assigned its own <code>output_key</code>.<a class="src" href="https://adk.dev/agents/workflow-agents/parallel-agents/" target="_blank" rel="noreferrer">adk.dev, ParallelAgent</a></p>
+<p data-level="2">The Orion design maps onto these concepts as follows. The supervisor becomes a sequential agent with two steps: a parallel agent containing diagnostics and impact assessment, and a loop agent in which the communications agent and the critic alternate at most three times. The method of delegation also determines the degree of isolation. After a transfer of control in the default mode, the sub-agent continues the shared conversation. An agent used as a tool receives the input of the call without the conversation history. Sub-agents in the <code>task</code> and <code>single_turn</code> modes work in an isolated session branch, which is closer to a task contract. The sub-agents of a <code>ParallelAgent</code> do not see each other's history, but they share the session state, and what one sub-agent writes is visible to the others. Each of them is therefore given its own <code>output_key</code>.<a class="src" href="https://adk.dev/agents/workflow-agents/parallel-agents/" target="_blank" rel="noreferrer">adk.dev, ParallelAgent</a></p>
 
-<p data-level="2">The A2A protocol was created by Google and introduced in April 2025; in June 2025 the Linux Foundation announced the launch of the Agent2Agent project for this protocol.<a class="src" href="https://www.linuxfoundation.org/press/linux-foundation-launches-the-agent2agent-protocol-project-to-enable-secure-intelligent-communication-between-ai-agents" target="_blank" rel="noreferrer">linuxfoundation.org, the A2A project</a> ADK supports A2A in both directions, with experimental status according to its documentation: one's own agent is published as an A2A server with a card that the <code>to_a2a</code> function generates automatically, and a remote agent is attached through <code>RemoteA2aAgent</code> and used as a sub-agent.<a class="src" href="https://adk.dev/a2a/intro/" target="_blank" rel="noreferrer">adk.dev, A2A in ADK</a> Deploying a system of agents to Agent Runtime (formerly Vertex AI Agent Engine) in Gemini Enterprise Agent Platform (formerly Vertex AI) provides a managed runtime and sessions, and ADK tracing creates a separate <code>invoke_agent</code> span for the call of every agent, as <a href="#ch-13" data-secref="13">Chapter 13</a> needs for attributing cost to workers.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime" target="_blank" rel="noreferrer">docs.cloud.google.com, Agent Runtime</a><a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sessions" target="_blank" rel="noreferrer">docs.cloud.google.com, Sessions</a><a class="src" href="https://adk.dev/observability/traces/" target="_blank" rel="noreferrer">adk.dev, traces</a></p>
+<p data-level="2">The A2A protocol was created by Google and introduced in April 2025, and in June 2025 the Linux Foundation announced the launch of the Agent2Agent project to develop it.<a class="src" href="https://www.linuxfoundation.org/press/linux-foundation-launches-the-agent2agent-protocol-project-to-enable-secure-intelligent-communication-between-ai-agents" target="_blank" rel="noreferrer">linuxfoundation.org, the A2A project</a> ADK supports A2A in both directions, although this support is marked as experimental for Go, Java and Kotlin.<a class="src" href="https://adk.dev/a2a/" target="_blank" rel="noreferrer">adk.dev, A2A support</a> An ADK agent is published as an A2A server, and in Python the <code>to_a2a</code> function generates its card automatically.<a class="src" href="https://adk.dev/a2a/quickstart-exposing/" target="_blank" rel="noreferrer">adk.dev, exposing an agent over A2A</a> A remote agent is attached through <code>RemoteA2aAgent</code> and used as a sub-agent.<a class="src" href="https://adk.dev/a2a/intro/" target="_blank" rel="noreferrer">adk.dev, A2A in ADK</a> Deployment to Agent runtime (formerly Vertex AI Agent Engine) on the Gemini platform (formerly Vertex AI and Gemini Enterprise Agent Platform) gives a system of agents a managed runtime and sessions. ADK tracing creates a separate <code>invoke_agent</code> span (the record of one operation) for every agent call, and <a href="#ch-13" data-secref="13">Chapter 13</a> uses these spans to attribute cost to workers.<a class="src" href="https://docs.cloud.google.com/gemini/platform/build/runtime" target="_blank" rel="noreferrer">docs.cloud.google.com, Agent runtime</a><a class="src" href="https://docs.cloud.google.com/gemini/platform/scale/sessions" target="_blank" rel="noreferrer">docs.cloud.google.com, Sessions</a><a class="src" href="https://adk.dev/observability/traces/" target="_blank" rel="noreferrer">adk.dev, traces</a></p>
 
-<p data-level="2">Agent Gateway applies access policies to tools and other agents and uses the agent's identity as the principal for authorisation decisions. The identity is assigned to the deployed agent: it is either an agent identity, available in preview and tied to the resource that hosts the agent, or a service account.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/gateways/agent-gateway-overview" target="_blank" rel="noreferrer">docs.cloud.google.com, Agent Gateway</a><a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/govern/agent-identity-overview" target="_blank" rel="noreferrer">docs.cloud.google.com, Agent Identity</a><a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/manage-agent-access" target="_blank" rel="noreferrer">docs.cloud.google.com, access for deployed agents</a> The sub-agents of one deployment therefore reach tools under one identity, and different permissions for them are provided by the gateway of <a href="#s-8-8" data-secref="8.8">Section 8.8</a> in the application's code or by separate deployments. The names and capabilities of the services follow the Google Cloud and ADK documentation as of September 2026.</p>
+<p data-level="2">Agent Gateway applies policies that govern which tools and other agents an agent may reach, and it uses the agent's identity as the principal. The identity is assigned to the deployed agent. It is either an agent identity, tied to the resource that hosts the agent, or a service account.<a class="src" href="https://docs.cloud.google.com/gemini/platform/govern/gateways/agent-gateway-overview" target="_blank" rel="noreferrer">docs.cloud.google.com, Agent Gateway</a><a class="src" href="https://docs.cloud.google.com/gemini/platform/govern/agent-identity-overview" target="_blank" rel="noreferrer">docs.cloud.google.com, Agent Identity</a><a class="src" href="https://docs.cloud.google.com/gemini/platform/scale/runtime/manage-agent-access" target="_blank" rel="noreferrer">docs.cloud.google.com, access for deployed agents</a> The release stage of agent identity depends on the hosting environment: in some environments it is still in preview. The sub-agents of one deployment reach tools under one and the same identity. There are two ways to give them different permissions: the gateway of <a href="#s-8-8" data-secref="8.8">Section 8.8</a> in the application code, or separate deployments. The information about Google Cloud services follows the documentation as of September 2026, with the ADK details updated in December.</p>
 
-<div class="aside" data-level="2"><b>Comparison with other platforms</b>The platforms differ in two places that matter for the decision. In LangGraph the merge of parallel branches is declared as a reducer in the state schema, and a write by two nodes of one step to a key without a reducer ends with the error <code>INVALID_CONCURRENT_GRAPH_UPDATE</code>; in ADK the developer keeps the <code>output_key</code> keys of parallel sub-agents apart, and the documentation advises managing concurrent access to shared data in application code.<a class="src" href="https://docs.langchain.com/oss/python/langgraph/errors/INVALID_CONCURRENT_GRAPH_UPDATE" target="_blank" rel="noreferrer">docs.langchain.com, INVALID_CONCURRENT_GRAPH_UPDATE</a> In CrewAI the hierarchical process gives planning, delegation and validation of results to a model-based manager agent.<a class="src" href="https://docs.crewai.com/en/concepts/processes" target="_blank" rel="noreferrer">docs.crewai.com, processes</a> For tasks with a strict deadline and differing permissions, like the Orion triage, the plan is expressed in code and the model works inside the contracts, because the set and order of tasks in a plan built by a model can change from run to run.</div>
+<div class="aside" data-level="2"><b>Comparison with other platforms</b>The platforms differ in two respects that matter for this decision. The first is how parallel branches are merged. In LangGraph the merge is declared as a reducer in the state schema, and if two nodes of one step write to a key without a reducer, the run fails with the error <code>INVALID_CONCURRENT_GRAPH_UPDATE</code>. In ADK it is up to the developer to keep the <code>output_key</code> values of parallel sub-agents apart and to manage concurrent access to shared data.<a class="src" href="https://docs.langchain.com/oss/python/langgraph/errors/INVALID_CONCURRENT_GRAPH_UPDATE" target="_blank" rel="noreferrer">docs.langchain.com, INVALID_CONCURRENT_GRAPH_UPDATE</a> The second is who plans. In CrewAI the hierarchical process gives planning, delegation and validation of results to a model-based manager agent.<a class="src" href="https://docs.crewai.com/en/concepts/processes" target="_blank" rel="noreferrer">docs.crewai.com, processes</a> For tasks with a strict deadline and differing permissions, like the Orion triage, it is better to express the plan in code and let the model work inside the contracts: in a plan built by a model, the set and order of tasks can change from run to run.</div>
 
-<h3 id="s-8-10" data-level="3"><span class="num">8.10</span>In depth: state races, delegation explosion, the agreeable critic</h3>
+<h3 id="s-8-10" data-level="3"><span class="num">8.10</span>In depth: races for shared state, growth of delegation, the agreeable critic</h3>
 
-<h4 data-level="3">Two workers racing for one key</h4>
+<h4 data-level="3">Two worker agents racing for one state key</h4>
 
-<p data-level="3">The parallel branches of the Orion graph write to a shared state. Diagnostics and impact assessment both write the key <code>evidence</code>: the first with alarm identifiers, the second with cell identifiers. A runtime without a reducer applies the writes in the order they finish, and the last one remains in the state: in some incidents the summary contains only cells, in the others only alarms, and the trace of an individual run shows no sign of an error.</p>
+<p data-level="3">The parallel branches of the Orion graph write to a shared state. Diagnostics and impact assessment both write the key <code>evidence</code>: diagnostics stores alarm identifiers there, and impact assessment stores cell identifiers. A runtime without a reducer applies the writes in the order in which the branches finish, and only the last one survives. In some incidents the summary contains only cells, in others only alarms, and the trace of an individual run shows no sign of an error.</p>
 
-<p data-level="3">Under the last-writer-wins rule the error is non-deterministic and invisible in a single run. The defence has two parts. Every key written by several nodes gets a reducer, and the reducer must be commutative and associative, otherwise the result again depends on the order of completion; set union and addition satisfy these requirements, while keeping the last value and concatenating lists do not. A key without a reducer that two nodes of one step write stops the execution, like <code>WriteConflict</code> in <code>graph_runtime.py</code>.</p>
+<p data-level="3">Under the last-write-wins rule the error is non-deterministic and invisible in a single run. The defence has two parts. Every key written by several nodes gets a commutative and associative reducer, because otherwise the result again depends on the order of completion. Set union and addition satisfy these requirements, while keeping the last value and concatenating lists are not commutative. If two nodes of one step do write a key that has no reducer, execution stops, as it does with the <code>WriteConflict</code> exception in <code>graph_runtime.py</code>.</p>
 
-<h4 data-level="3">Delegation explosion</h4>
+<h4 data-level="3">Unbounded growth of delegation</h4>
 
-<p data-level="3">A hierarchy lets a worker become a supervisor, and a model that has access to a delegation tool may delegate deeper than the designer intended. A diagnostics worker facing a complex incident delegates the check of each of the three affected routers to a separate sub-agent, each of them delegates the check of each of eight interfaces, and at the third level the system holds twenty-four active tasks, each with its own context and its own step budget. The budgets of the individual agents are respected, while the cost of the incident has grown by an order of magnitude.</p>
+<p data-level="3">A hierarchy lets a worker become a supervisor, and a model with access to a delegation tool may delegate deeper than the designer intended. In a complex incident a diagnostics worker delegates the check of each of the three affected routers to a separate sub-agent, and each sub-agent delegates the check of each of eight interfaces to yet another. The lowest level then holds twenty-four active tasks, each with its own context and its own step budget. Every individual agent has stayed within its budget, yet the cost of the incident has grown by an order of magnitude.</p>
 
-<p data-level="3">The limit is set by budgets of the whole task tree, because the budget of each agent limits only its own steps and does not limit the work of the sub-agents it delegates to. A depth budget forbids delegation below a given level: Orion has two levels, and a worker may not delegate. A fan-out budget limits the number of concurrent subtasks of one supervisor and the total number of tasks in the tree. Both budgets travel in the contract together with the remaining resources, every delegation subtracts from the remainder, and the check runs when a contract is created: a worker with exhausted depth does not see the delegation tool, and the gateway refuses if the model asks for it anyway.</p>
+<p data-level="3">The limit has to cover the whole task tree, because an agent's budget applies only to its own steps and does not cover the work of the sub-agents it delegates to. A depth budget forbids delegation below a given level: Orion has two levels, and a worker may not delegate. A fan-out budget limits the number of concurrent subtasks per supervisor and the total number of tasks in the tree. Both budgets travel in the contract together with the remaining resources, and every delegation reduces the remainder. The check runs when a contract is created: a worker that has exhausted its depth does not see the delegation tool, and if the model asks for it anyway, the gateway refuses.</p>
 
 <h4 data-level="3">A critic that agrees with the author</h4>
 
-<p data-level="3">A critic on the same model that receives the same context as the author reproduces the conditions of self-correction without external feedback, under which models struggle to correct their own reasoning errors (<a href="#s-8-5" data-secref="8.5">Section 8.5</a>). It receives the same alarms, the same reasoning and the same conclusion, and the chain of reasoning that led the author to the error is part of its context as well. On an eval set such a critic may look useful because it finds typos and violations of form, while it misses the substantive errors it was introduced to check.</p>
+<p data-level="3">A critic that runs on the same model and receives the same context as the author reproduces the conditions of self-correction without external feedback, under which models struggle to correct their own reasoning errors (<a href="#s-8-5" data-secref="8.5">Section 8.5</a>). It sees the same alarms, the same reasoning and the same conclusion, so the chain of reasoning that led the author to the error is part of its context too. On an evaluation set such a critic may look useful because it finds typos and formal violations. The substantive errors it was introduced to catch still get past it.</p>
 
-<p data-level="3">The independence of the critic is provided by three measures. The critic receives only the result under review, the facts and the rubric; the author's reasoning and the raw context are not passed to its input. The criteria of the rubric are phrased as checkable statements with a violation code. Where possible the critic uses a different model or a different version of it to reduce the correlation of errors, and its agreement with the author is measured: an "accepted" rate above ninety-five per cent on a set with known errors means the critic does not detect errors.</p>
+<p data-level="3">Three measures make the critic independent. First, the critic receives only the result under review, the facts and the rubric, without the author's reasoning or the raw context. Second, the rubric criteria are phrased as checkable statements, each with a violation code. Third, where possible, the critic runs on a different model or a different version of the same model, so that its errors correlate less with the author's. The critic's agreement with the author is also measured. If it accepts more than 95 per cent of drafts on a set in which every draft contains a known error, it detects fewer than one error in twenty.</p>
 
-<h4 data-level="3">The claims of a remote agent</h4>
+<h4 data-level="3">Trust in the claims of a remote agent</h4>
 
-<p data-level="3">A cross-organisation agent adds a threat that does not exist inside one system: its answers are composed by a party with its own interests. The backbone partner has an interest in the incident not being attributed to its side, and the answers of its agent may reflect this position even without ill intent, for instance by reporting that nothing has happened on the partner's side. Moreover, an artefact may contain instructions addressed to Orion's model, and such text in the supervisor's context amounts to an injection through a tool answer.</p>
+<p data-level="3">An agent from another organisation adds a threat that does not exist inside one system: its answers are composed by a party with its own interests. The partner that leases out the backbone lines has an interest in not being blamed for the incident. Its agent's answers may reflect this position even without ill intent, for instance by reporting that nothing has happened on the partner's side. An artefact may also contain instructions addressed to Orion's model. In the supervisor's context such text amounts to an injection through a tool response.</p>
 
-<p data-level="3">The answer of a remote agent is therefore treated as untrusted input in three respects. Its shape is checked by a strict schema, and only the fields of the schema reach the model's context. Its claims that affect a decision are checked against one's own observations, and when they disagree the summary carries both claims with their sources. Its recommendations are carried out only when Orion has its own grounds: a partner's request to close the incident is recorded as a fact about the partner's position.</p>
+<p data-level="3">The answer of a remote agent is therefore handled as untrusted data under three rules. Its shape is validated against a strict schema, and only the fields of the schema reach the model's context. Claims that affect a decision are checked against Orion's own observations. If the two disagree, the partner's claim is not treated as fact, and the summary gives both versions with their sources. The partner's recommendations are carried out only if Orion has grounds of its own: a request to close the incident is recorded as the partner's position.</p>
 
-<h4 data-level="3">The supervisor that does the work itself</h4>
+<h4 data-level="3">The supervisor agent that does the work itself</h4>
 
-<p data-level="3">A model-based supervisor receives the results of its workers and, if it has domain tools, may perform part of their work itself. For example, it reads alarms to refine the diagnosis. Isolation then disappears unnoticed: the workers still exist, but one model does the work with the full set of permissions.</p>
+<p data-level="3">A model-based supervisor receives the results of its workers and, if it has domain tools, may do part of their work itself, for example by reading alarms to refine the diagnosis. Isolation then disappears unnoticed: the workers still exist, but a single model is working with the full set of permissions.</p>
 
-<p data-level="3">The sign of this anti-pattern is visible in traces: the share of domain tool calls made by the supervisor grows while the share of delegated tasks falls. The defence is structural. The supervisor receives no domain tools at all, and its set consists of delegation, cancellation, merging and escalation to a human. If the supervisor regularly lacks information for the merge, the worker's result schema is incomplete, and this schema is extended; the supervisor's permissions are not widened.</p>
+<p data-level="3">This anti-pattern is visible in traces: the share of domain tool calls made by the supervisor grows while the share of delegated tasks falls. The defence is structural. The supervisor receives no domain tools at all and can only delegate, cancel, merge and escalate to a human. If the supervisor regularly lacks the information it needs for the merge, the worker's result schema is incomplete. The remedy is to extend that schema, and the supervisor's permissions stay as they are.</p>
 
-<div class="warn" data-level="3"><b>The manager agent as a planner</b>When a manager model builds the plan, the structure of the system becomes the output of generation: the set of workers, their order and their deadlines can change from run to run. For a triage with a three-minute deadline the plan is expressed in code or as a graph, and the supervisor's model only chooses among branches declared in advance, such as continue or re-plan.</div>
+<div class="warn" data-level="3"><b>The manager agent as a planner</b>When a manager model builds the plan, the structure of the system is itself generated: the set of workers, their order and their deadlines can change from run to run. For a triage with a three-minute deadline the plan is expressed in code or as a graph, and the supervisor's model only chooses among branches declared in advance, such as continuing or re-planning.</div>
 
 <div class="quiz" data-level="2">
 <p class="eyebrow">Self-check questions</p>
 <details>
-<summary>Why does splitting the Orion triage across three workers not improve the model's reasoning, and what does it provide?</summary>
-<div class="ans"><p>Each worker is the same model with a smaller context, so the split does not change the model's capabilities. The split provides isolation: a smaller and more relevant context, a bounded blast radius of tools, and separate evaluation and release of each worker.</p></div>
+<summary>Why does splitting the Orion triage among three workers not improve the model's reasoning, and what does it provide?</summary>
+<div class="ans"><p>Each worker is the same model with a smaller context, so the split does not change what the model can do. It provides isolation: a smaller and more relevant context, a limited blast radius for tools, and separate evaluation and release of each worker.</p></div>
 </details>
 <details>
-<summary>Why is the deadline in a task contract a moment rather than a duration?</summary>
-<div class="ans"><p>A duration is counted afresh by every level of the hierarchy and by every retry, and the total time exceeds the incident deadline although no timeout was broken. An absolute moment is the same at every level and shows the actual remaining time.</p></div>
+<summary>Why is the deadline in a task contract an absolute point in time rather than a duration?</summary>
+<div class="ans"><p>Every level of the hierarchy and every retry starts counting a duration afresh, so the total time exceeds the incident deadline although no timeout has been broken. An absolute deadline is the same at every level and shows how much time really remains.</p></div>
 </details>
 <details>
 <summary>Which data must not cross the boundary between agents, and what ensures this?</summary>
-<div class="ans"><p>Raw tool output, secrets and the data of other business units. Code ensures it: a result schema without extra fields, a projection of the state onto declared keys and a tool gateway with data partitions. A request in the prompt and a retelling written by a model do not ensure it: the model may not follow the request and may carry any data into the retelling.</p></div>
+<div class="ans"><p>Raw tool output, secrets and the data of other business units must not cross it. Code ensures this: a result schema without extra fields, a projection of the state onto declared keys, and a tool gateway with data partitions. A request in the prompt or a summary written by a model gives no such guarantee: the model may ignore the request and may carry any data over into the summary.</p></div>
 </details>
 </div>
 
 <div class="recap">
 <p class="eyebrow">Chapter takeaways</p>
 <ul>
-<li>Splitting into agents provides isolation of context, tools and evaluation and does not change the model's capabilities; the boundaries between agents follow permissions and data.</li>
-<li>A topology is chosen by the order of the subtasks, their independence and the deadline; for a triage with a three-minute deadline the choice is determined by the critical path.</li>
-<li>A supervisor delegates through a typed contract with allowed tools, a budget, an absolute deadline and a result schema, and re-plans when a worker fails.</li>
-<li>A critic is independent when it sees only the result, the facts and the rubric; tool permissions are enforced by a gateway outside the model, and the answers of remote agents are checked as untrusted input.</li>
+<li>Splitting work among agents isolates context, tools and evaluation but does not change what the model can do. The boundaries between agents follow permissions and data.</li>
+<li>A topology is chosen by the order of the subtasks, their independence and the deadline. For a triage with a three-minute deadline the critical path decides.</li>
+<li>A supervisor delegates work under a typed contract that states the allowed tools, the budget, the absolute deadline and the result schema, and it re-plans when a worker fails.</li>
+<li>A critic is independent if it sees only the result, the facts and the rubric. A gateway outside the model enforces tool permissions, and the answers of remote agents are treated as untrusted data.</li>
 </ul>
 <p class="seealso"><b>See also</b>
-<a href="#ch-7" data-secref="7">Chapter 7: the single agent inside every worker</a>
+<a href="#ch-7" data-secref="7">Chapter 7: how a single agent works</a>
 <a href="#ch-9" data-secref="9">Chapter 9: state, interrupts and resumption</a>
 <a href="#ch-10" data-secref="10">Chapter 10: trust boundaries and least privilege</a>
 </p>

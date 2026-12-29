@@ -18,7 +18,7 @@ class Observation:
 class Request:
     tool: str
     timeout_s: float
-    latency_s: float          # how long the system takes to answer: for the stub only
+    latency_s: float          # response time of the system, used by the stub only
 
 
 Handler = Callable[[Request], Awaitable[str]]
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     assert not by_tool["get_telematics"].is_error
     assert by_tool["get_carrier_status"].code == "upstream_error"
     assert by_tool["get_customs_status"].code == "upstream_timeout"
-    assert elapsed < 0.12                                      # 0.12 s one after another
+    assert elapsed < 0.12                                      # sequentially it would be 0.12 s
     ok = [o.tool for o in results if not o.is_error]
     assert ok == ["get_telematics"]
-    print("three calls at once, two failures as observations, one useful result")
+    print("three calls at once, two failures recorded as observations, one useful result")

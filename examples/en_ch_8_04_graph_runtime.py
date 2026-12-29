@@ -111,7 +111,7 @@ if __name__ == "__main__":
 
     try:
         Graph(nodes, edges).run(start, ["diagnostics", "impact"])
-        raise AssertionError("without a reducer two writes to one key must conflict")
+        raise AssertionError("two writes to one key without a reducer must conflict")
     except WriteConflict as err:
         assert "evidence" in str(err)
     rogue = {**nodes, "impact": Node("impact", frozenset({"alarm_id"}), frozenset({"subscribers"}),

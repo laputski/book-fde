@@ -49,14 +49,14 @@ if __name__ == "__main__":
     assert max_sequences(mid, int8, 80, 32_000) == 5            # 8 bits: five times as many
     assert max_sequences(mid, int8, 80, 4_000) == 46            # short context: nine times as many
     assert max_sequences(mid, int4_kv8, 80, 32_000) == 15
-    # At long context the cache of the fitted sequences outweighs the weights.
+    # At long context the cache of the sequences that fit is larger than the weights.
     assert 5 * kv_gib(mid, int8, 32_000) > weights_gib(mid, int8)
 
-    # The plant node: a 24 GiB card, an 8k-token context.
+    # The plant node: a 24 GiB card, a context of 8,000 tokens.
     assert max_sequences(small, int8, 24, 8_000) == 12
     assert max_sequences(small, fp16, 24, 8_000) == 5
     assert max_sequences(mid, int4, 24, 8_000) == 2
     assert max_sequences(mid, fp16, 24, 8_000) == 0             # the weights do not fit at all
     fits = {name: max_sequences(mid, p, 80, 32_000)
             for name, p in (("fp16", fp16), ("int8", int8), ("int4+kv8", int4_kv8))}
-    print("sequences on 80 GiB at 32k tokens:", fits)
+    print("sequences on 80 GiB at 32,000 tokens:", fits)

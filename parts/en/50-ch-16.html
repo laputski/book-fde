@@ -7,17 +7,17 @@
       <i></i><i></i><i></i><i></i><i></i><i data-s="F"></i><i data-s="G"></i>
     </span>
   </div>
-  <h2 id="s-16"><span class="num">16</span>From Field Patterns to Reusable Modules and Business Value</h2>
+  <h2 id="s-16"><span class="num">16</span>From Recurring Solutions to Reusable Modules and Business Value</h2>
 </div>
 
 <div class="goals">
 <p class="eyebrow">After reading this chapter you will be able to</p>
 <ul>
-<li>tell a field pattern from a coincidence of code and apply the rule of three to it;</li>
-<li>extract a module in which the differences between customers are typed configuration checked by compatibility tests;</li>
-<li>write a feature request with affected customers, measured workaround cost and evidence;</li>
-<li>compute a business case from a baseline and a counterfactual as a range of scenarios;</li>
-<li>tie every payment in a SOW to an executable acceptance criterion.</li>
+<li>tell a field pattern from coincidentally similar code and apply the rule of three to it;</li>
+<li>extract a module in which the differences between customers are expressed as typed configuration and checked by compatibility tests;</li>
+<li>write a feature request that names the affected customers, the measured workaround cost and the evidence;</li>
+<li>build a business case from a baseline and a counterfactual across a range of scenarios;</li>
+<li>tie every payment in a statement of work (SOW) to an executable acceptance criterion.</li>
 </ul>
 </div>
 
@@ -27,25 +27,25 @@
   <span class="name"><a href="#s-g-6" data-secref="G.6">Case file CF6 · Helix Manufacturing</a></span>
   <span class="tag">fourth customer</span>
   <span class="tag">14 plants</span>
-  <span class="tag">3 air-gapped</span>
+  <span class="tag">3 plants air-gapped</span>
   <span class="tag">SOW</span>
   <span>manufacturing</span>
 </div>
 
-<p>One FDE team has completed three engagements: the contact-centre assistant at Nordbank (<a href="#ch-6" data-secref="6">Chapter 6</a>), the operator assistant and incident triage at Orion (<a href="#ch-4" data-secref="4">Chapters 4</a> and <a href="#ch-8" data-secref="8">8</a>), and the assistant for residents of Northgate (<a href="#ch-10" data-secref="10">Chapter 10</a>). The three systems differ in industry and regulation but share a skeleton: the assistant answers only from the customer's sources and cites them, and it executes an action with a side effect only after a human approves it. Each time the skeleton was written anew by copying parts of the previous repository.</p>
+<p>One FDE team has completed three engagements. It built an assistant for contact-centre operators at Nordbank (<a href="#ch-6" data-secref="6">Chapter 6</a>), an operator assistant and an incident triage system at Orion (<a href="#ch-4" data-secref="4">Chapters 4</a> and <a href="#ch-8" data-secref="8">8</a>), and an assistant for the residents of Northgate (<a href="#ch-10" data-secref="10">Chapter 10</a>). The three systems serve different industries under different regulations, but they share a foundation: the assistant answers only from the customer's sources and cites them, and it executes an action with a side effect only after a human has approved it. Each time, the team rebuilt this foundation by copying parts of the previous repository.</p>
 
-<p>The fourth customer is Helix Manufacturing. The technicians' assistant of <a href="#ch-14" data-secref="14">Chapter 14</a> explains a defect from the maintenance log; the new engagement adds a spare-part order action, which a site engineer approves, including at the three air-gapped plants. The Staff FDE assigned to Helix must extract from the three repositories a module called "grounded assistant with approvals", write the product team a feature request about what the platform lacked, design the deployment of the module at four customers, and prepare the business case and the SOW for Helix. The numbers in this chapter are fictional, like the customers themselves, and are not industry statistics.</p>
+<p>The fourth customer is Helix Manufacturing. The technicians' assistant from <a href="#ch-14" data-secref="14">Chapter 14</a> explains a defect using the maintenance log. In the new engagement the assistant will also order spare parts, with a plant engineer approving each order, including at the three air-gapped plants. The Staff FDE assigned to Helix has four tasks: extract a "grounded assistant with approvals" module from the three repositories, write the product team a feature request describing what the platform lacked, design the deployment of the module at four customers, and prepare the business case and the SOW for Helix. The numbers in this chapter are fictional, like the customers themselves, and are not industry statistics.</p>
 
-<h3 id="s-16-2"><span class="num">16.2</span>Why the value of Staff work grows non-linearly</h3>
+<h3 id="s-16-2"><span class="num">16.2</span>Why the value of Staff FDE work grows non-linearly</h3>
 
-<p>An FDE's work is measured by what runs in production at the customer; a Staff FDE's work is also measured by how much cheaper the next engagement becomes. The assistant's skeleton took 34 engineer-weeks at Nordbank, 26 at Orion, built from a copy, and 22 at Northgate. Copying cut the effort by 8 and then by a further 4 weeks, but in each engagement some weeks went into fixing again defects already fixed in the previous copy. The target for Helix is nine weeks to connect the module and zero weeks to repeat fixes of defects already fixed.</p>
+<p>An FDE's contribution is measured by what runs in production at the customer. A Staff FDE's contribution is also measured by how much cheaper the next engagement becomes. The foundation of the assistant took 34 engineer-weeks at Nordbank, 26 at Orion and 22 at Northgate. Orion and Northgate each started from a copy of the previous repository, which cut the effort by 8 weeks and then by a further 4. Part of that time, however, went on defects that had already been fixed in another copy. The target for Helix is nine engineer-weeks to connect the module and none to fix known defects again.</p>
 
 <dl class="def">
 <dt>Reusable module</dt>
-<dd>Code that solves a recurring task of several customers with one core, in which the differences between customers are moved into a validated configuration. A module has an owner, a version, a contract checked against each customer's configuration, and an upgrade path; a modified copy in another repository is not a module.</dd>
+<dd>Code that solves a problem shared by several customers with a single core and keeps the differences between customers in a validated configuration. A module has an owner, a version, an upgrade path and a contract that is checked against each customer's configuration. A modified copy in another repository is not a module.</dd>
 </dl>
 
-<p>Engagement code without an owner becomes a liability once the engineer leaves, as <a href="#s-1-6" data-secref="1.6">Section 1.6</a> shows, and copies multiply that liability by the number of customers: a vulnerability fix goes in N times into N diverged repositories. In a module a fix goes in once and reaches every customer with the next release. The listings below show this difference on one defect.</p>
+<p>Engagement code without an owner becomes a liability once the engineer leaves (<a href="#s-1-6" data-secref="1.6">Section 1.6</a>), and copying multiplies that liability by the number of customers: a vulnerability has to be fixed N times in N diverged repositories. In a module the fix is made once and reaches every customer with the next release. The benefit of each improvement therefore grows with the number of customers, while its cost stays almost the same. The listings below illustrate the difference with a single defect.</p>
 
 <div class="tabs" data-tabs>
   <div role="tablist" aria-label="Copies and a module">
@@ -111,7 +111,7 @@ if __name__ == "__main__":
     assert nordbank_prompt("deadline?", passages) is None           # same search, another threshold in code
     print("the fix exists in one copy out of three")</code></pre>
     </figure>
-    <p>The customer's name, the system prompt and the relevance threshold are hard-coded in three copies of one solution. The defect that lets an approval of request req-17 authorise executing req-99 is fixed only at Northgate. It remains at Nordbank and Orion, and the copies share no test that would reveal it.</p>
+    <p>The customer's name, the system prompt and the relevance threshold are hard-coded in each of the three copies of one solution. The defect that lets the approval of request req-17 also authorise request req-99 is fixed only at Northgate. It remains at Nordbank and Orion, and the copies share no test that would reveal it.</p>
   </div>
 
   <div role="tabpanel" data-title="Considered">
@@ -189,7 +189,7 @@ class GroundedAssistant:
 
 
 def compatibility_test(config: ClientConfig) -&gt; list[str]:
-    """One contract for all; runs on every configuration at every release."""
+    """One shared contract: runs on every configuration at every release."""
     bot, ns = GroundedAssistant(config), config.namespace
     failures: list[str] = []
     leaked = bot.prompt("question", [Passage("other/doc-1", "foreign document", 0.99)]) or ""
@@ -219,7 +219,7 @@ if __name__ == "__main__":
                      public_users=True, actions={"submit_request": ApprovalPolicy(approver_role="resident")}),
         ClientConfig(schema_version=4, client="helix", prompt_id="hx-maint@1", min_score=0.60,
                      offline=True, model_host="on_site",
-                     actions={"order_part": ApprovalPolicy(approver_role="site_engineer", ttl_s=3600)}),
+                     actions={"order_part": ApprovalPolicy(approver_role="plant_engineer", ttl_s=3600)}),
     ]
     assert {c.client: compatibility_test(c) for c in configs} == {c.client: [] for c in configs}
     base = {"schema_version": 4, "client": "helix", "prompt_id": "hx-maint@1", "min_score": 0.6}
@@ -232,40 +232,40 @@ if __name__ == "__main__":
             pass
     print("module", MODULE_VERSION, "is compatible with", len(configs), "customer configurations")</code></pre>
       <div class="gloss" data-level="2">
-        <div><span class="at" data-anchor="Everything in which customers differ">line 19</span><p>The configuration class holds every difference between customers that the module's code expresses. Forbidding extra fields rejects at load time a configuration with the <code>approve_by_name</code> flag, which the schema does not contain; without the prohibition the flag would be dropped without an error message.</p></div>
+        <div><span class="at" data-anchor="Everything in which customers differ">line 19</span><p>The configuration class holds every difference between customers that the module's code expresses. Extra fields are forbidden, so a configuration with the <code>approve_by_name</code> flag, which is not in the schema, is rejected at load time. Without this rule the flag would be dropped without an error message.</p></div>
         <div><span class="at" data-anchor="def allowed_combinations">line 36</span><p>The validator rejects combinations that are dangerous although every field is valid: a public service without citations, an air-gapped site with a cloud model.</p></div>
-        <div><span class="at" data-anchor="startswith(self.config.namespace)">line 58</span><p>Tenant isolation is checked in the core by the document's namespace, so the documents of a foreign index connected by mistake do not reach the prompt.</p></div>
-        <div><span class="at" data-anchor="def compatibility_test">line 72</span><p>One contract runs on every customer's current configuration at every release. A release that fails the contract on even one configuration is delivered to no customer.</p></div>
+        <div><span class="at" data-anchor="startswith(self.config.namespace)">line 58</span><p>The core uses the namespace to check which tenant a document belongs to, so if another customer's index is connected by mistake, its documents do not reach the prompt.</p></div>
+        <div><span class="at" data-anchor="def compatibility_test">line 72</span><p>The same contract runs on every customer's current configuration at every release. If it fails on even one configuration, no customer receives the release. The listing only declares the approver's role: the service that records the approval has to verify it.</p></div>
       </div>
     </figure>
   </div>
 
   <div role="tabpanel" data-title="The difference" data-level="2">
-    <p>In the copies the differences between customers are scattered through the code; in the module they sit in one typed class and are checked at load time.</p>
-    <p>A fix in a copy stays in that copy, while a fix in the core becomes the behaviour of every customer with the next release.</p>
-    <p>The copies have no shared contract, so divergence is detected during an audit or an incident; the module's contract runs before the release.</p>
+    <p>In the copies, the differences between customers are scattered through the code. In the module, they are collected in one typed class and checked at load time.</p>
+    <p>A fix made in a copy stays in that copy. A fix made in the core reaches every customer with the next release.</p>
+    <p>The copies have no shared contract, so divergence is discovered in an audit or after an incident. The module's contract runs before the release.</p>
   </div>
 </div>
 
-<h3 id="s-16-3"><span class="num">16.3</span>Pattern mining</h3>
+<h3 id="s-16-3"><span class="num">16.3</span>Finding solutions that recur across engagements</h3>
 
-<p>Patterns are mined from the records of the three engagements: the decision logs described in <a href="#s-1-8" data-secref="1.8">Section 1.8</a>, commit histories, traces and eval runs. The log is read first: code shows the shape of a solution, and the constraint that determined this shape is recorded in the log. Identical code is not a pattern by itself: one engineer may have written the same function in two repositories out of habit, and then no shared task or constraint stands behind it.</p>
+<p>Patterns are mined from the records of the three engagements: the decision logs described in <a href="#s-1-8" data-secref="1.8">Section 1.8</a>, commit histories, traces and evaluation runs. The decision log is read first: the code shows the shape of a solution, but the constraint that determined that shape is recorded in the log. Identical code is not a pattern in itself: one engineer may have written the same function in two repositories out of habit, with no shared problem or constraint behind it.</p>
 
 <dl class="def">
 <dt>Field pattern</dt>
-<dd>A triple of a user problem, an environmental constraint and a solution shape that recurred independently in several engagements and is backed by links to records.</dd>
+<dd>A combination of three traits (a user problem, a constraint of the environment and a solution shape) that has recurred independently in several engagements and is backed by links to records.</dd>
 <dt>Pattern registry</dt>
-<dd>A log of pattern candidates with occurrences per engagement, links to evidence and workaround hours. The registry shows which candidate is ready to become a module and which trait the others lack.</dd>
+<dd>A log of candidate patterns. For each candidate it lists the occurrences, that is, the engagements in which it was seen, links to the evidence, and the workaround hours: the time engineers spent on workarounds. The registry shows which candidate is ready to become a module and which trait the others lack.</dd>
 </dl>
 
-<p>The threshold is the rule of three, which Martin Fowler attributes to Don Roberts: two similar pieces of code do not yet require refactoring, and at the third occurrence the shared code is extracted.<a class="src" href="https://en.wikipedia.org/wiki/Rule_of_three_(computer_programming)" target="_blank" rel="noreferrer">Fowler et al., Refactoring, 1999: the rule of three</a> For field patterns the rule applies to each trait separately, and two occurrences move a candidate only onto a watch list. Action approval passes the threshold on every trait: the user asks for an action, the customer requires a human decision, and the solution each time consists of an interrupt, an approval bound to the arguments and an audit entry.</p>
+<p>The threshold is the rule of three, which Martin Fowler attributes to Don Roberts: two similar pieces of code do not yet call for refactoring, but at the third occurrence the shared code is extracted.<a class="src" href="https://en.wikipedia.org/wiki/Rule_of_three_(computer_programming)" target="_blank" rel="noreferrer">Fowler et al., Refactoring, 1999: the rule of three</a> For field patterns the rule applies to each trait separately, and a candidate with two occurrences stays on a watch list. Action approval reaches the threshold on every trait: the user asks for an action to be executed, the customer requires a human to approve it, and the implementation each time consists of an interrupt, an approval bound to the arguments and an audit entry.</p>
 
 <div class="tw"><table>
 <thead><tr><th>Candidate</th><th>Seen at</th><th>Threshold</th><th>Decision</th></tr></thead>
 <tbody>
 <tr><td>Answers only from sources, with citations</td><td>CF1, CF4, CF5</td><td>3 of 3</td><td>module core</td></tr>
 <tr><td>Approval bound to arguments</td><td>CF1, CF4, CF5</td><td>3 of 3; workaround 356 h</td><td>module core and feature request</td></tr>
-<tr><td>Data stays in region</td><td>CF1, CF5; CF4 without a link</td><td>2 of 3</td><td>watch list, check at Helix</td></tr>
+<tr><td>Data stays in the region</td><td>CF1, CF5; no link to a record for CF4</td><td>2 of 3</td><td>on the watch list, to be checked at Helix</td></tr>
 <tr><td>SOAP adapter to the mainframe</td><td>CF1</td><td>1 of 3</td><td>stays with Nordbank</td></tr>
 <tr><td>Chargeback across business units</td><td>CF4</td><td>1 of 3</td><td>stays with Orion</td></tr>
 </tbody></table></div>
@@ -291,8 +291,8 @@ class Kind(StrEnum):
 class Occurrence:
     engagement: str               # case-file code: "CF1"
     kind: Kind
-    evidence: str                 # decision-log entry, commit, trace or eval run
-    workaround_hours: int = 0     # hours spent working around the product, from timesheets
+    evidence: str                 # decision-log entry, commit, trace or evaluation run
+    workaround_hours: int = 0     # hours spent working around a product limitation, from timesheets
 
 
 @dataclass
@@ -336,7 +336,7 @@ class PatternRegistry:
 
 if __name__ == "__main__":
     reg = PatternRegistry()
-    approval, residency = "approval bound to arguments", "data stays in region"
+    approval, residency = "approval bound to arguments", "data stays in the region"
     for cf, action, hours in (("CF1", "create_dispute", 140), ("CF4", "publish_status", 96),
                               ("CF5", "submit_request", 120)):
         reg.record("approval", approval, Occurrence(cf, Kind.PROBLEM, f"decision:{cf}-{action}"))
@@ -355,21 +355,23 @@ if __name__ == "__main__":
     assert any("CF4" in b for b in blockers)
     print("ready for a module:", reg.promotable(), "· residency waits on:", blockers)</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="for kind in Kind if">line 36</span><p>The threshold is checked for each trait separately, and the list of blockers names the missing trait together with its count of occurrences.</p></div>
-  <div><span class="at" data-anchor="startswith(EVIDENCE_KINDS)">line 38</span><p>An occurrence without a link to a record blocks promotion. "We had that too" indicates where to look for a record and does not count as evidence.</p></div>
-  <div><span class="at" data-anchor="hours[o.engagement] +=">line 59</span><p>Hours are summed per engagement, because a request to the product team needs the workaround cost at each affected customer.</p></div>
+  <div><span class="at" data-anchor="for kind in Kind if">line 36</span><p>The threshold is checked for each trait separately, and the list of blockers names each trait that is short of occurrences, together with its count.</p></div>
+  <div><span class="at" data-anchor="startswith(EVIDENCE_KINDS)">line 38</span><p>An occurrence without a link to a record blocks promotion. A remark such as "we had that too" suggests where to look for a record but does not count as evidence.</p></div>
+  <div><span class="at" data-anchor="hours[o.engagement] +=">line 59</span><p>Hours are summed per engagement, because a request to the product team states the workaround cost for each affected customer.</p></div>
 </div>
 </figure>
 
-<p>The registry is kept from the first week of an engagement, and workaround hours are recorded while the work happens. An occurrence reconstructed from memory in the last week fails the link check. The record of a candidate that stays with one customer tells the next team why it is not moved into the module.</p>
+<p>The registry is kept from the first week of an engagement, and workaround hours are recorded as the work is done. An occurrence reconstructed from memory in the last week fails the link check. The record of a candidate seen at only one customer tells the next team why it was not moved into the module.</p>
+
+<p>The rule of three determines when a pattern becomes a module and a product requirement (<a href="#s-1-6" data-secref="1.6">Section 1.6</a>). It does not set the order of proposals for the product roadmap: <a href="#s-18-8" data-secref="18.8">Section 18.8</a> ranks every candidate backed by records by the number of affected customers, revenue at risk and workaround hours. A candidate seen at one or two customers can therefore appear in the quarterly list of proposals while remaining on the watch list in the registry.</p>
 
 <h3 id="s-16-4"><span class="num">16.4</span>The module and multi-client deployment</h3>
 
-<p>Every difference between customers found while mining patterns receives one of three decisions. A difference expressible as a parameter value is moved into the configuration: the relevance threshold, the approver's role, the approval's lifetime, the place where the model runs. A difference that needs other code at one customer is implemented in that customer's repository as an extension behind the module's interface, without a fork of the core. A difference that cannot be expressed without a new platform capability becomes a feature request.</p>
+<p>For every difference between customers found while mining patterns, we choose one of three options. A difference that can be expressed as a parameter value moves into the configuration. Examples are the relevance threshold, the approver's role, the lifetime of an approval and the place where the model runs. A difference that requires different code for one customer is implemented in that customer's repository as an extension behind the module's interface, without forking the core. A difference that cannot be expressed without a new platform capability becomes a feature request.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
-<svg viewBox="0 0 880 380" role="img" aria-label="Flow from field work to the product: the repositories of three engagements pass records to a pattern registry, a candidate that passes the rule of three becomes a module with a core and a configuration for each of four customers, the module is handed to the product team, and dashed edges show feature requests from the registry and upgrades that reach customers through their configurations and compatibility tests" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 380" role="img" aria-label="Flow from field work to the product: the repositories of three engagements pass records to a pattern registry; a candidate that satisfies the rule of three becomes a module with a shared core and a separate configuration for each of four customers; the module is handed to the product team. Dashed edges mark feature requests, which come from the registry, and upgrades, which reach customers through their configurations and compatibility tests" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar16a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
@@ -384,7 +386,7 @@ if __name__ == "__main__":
   <text x="100" y="146" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">decision log · traces</text>
   <rect x="20" y="174" width="160" height="50" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
   <text x="100" y="195" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="currentColor">Orion · CF4</text>
-  <text x="100" y="212" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">commits · evals</text>
+  <text x="100" y="212" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">commits · evaluations</text>
   <rect x="20" y="240" width="160" height="50" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
   <text x="100" y="261" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="currentColor">Northgate · CF5</text>
   <text x="100" y="278" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">audit · traces</text>
@@ -402,7 +404,7 @@ if __name__ == "__main__":
   <rect x="472" y="70" width="190" height="52" rx="5" fill="none" stroke="var(--sG)" stroke-width="1.8"/>
   <text x="567" y="92" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="currentColor">module core v2.4</text>
   <text x="567" y="110" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">answer · approval · audit</text>
-  <text x="567" y="142" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">configuration per customer</text>
+  <text x="567" y="142" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">customer configurations</text>
 
   <rect x="472" y="152" width="190" height="40" rx="4" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
   <text x="486" y="169" font-family="Inter,sans-serif" font-size="11.5" font-weight="600" fill="currentColor">Nordbank</text>
@@ -435,24 +437,26 @@ if __name__ == "__main__":
   <text x="256" y="366" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">compatibility test: every configuration passes the module contract at every release</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> A pattern becomes a module when the differences between customers are expressed as typed configuration checked by a compatibility test. Every difference receives one of three decisions: a parameter is moved into the configuration, a difference in code stays as an extension in the engagement repository, a missing platform capability goes to the product team as a feature request.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> A pattern becomes a module when the differences between customers are expressed as typed configuration checked by a compatibility test. Each difference is handled in one of three ways: a parameter value moves into the configuration, separate code stays in the engagement repository as an extension, and a missing platform capability goes to the product team as a feature request.</figcaption>
 </figure>
 
-<p>The configuration in the <code>client_module.py</code> listing of <a href="#s-16-2" data-secref="16.2">Section 16.2</a> is typed and validated at load time, so an error in it is detected before the first call in production. Type checking rejects typos and extra fields, the validator rejects dangerous combinations, and the compatibility test runs one contract on each customer's configuration. The release of the core itself passes the gates of <a href="#s-12-8" data-secref="12.8">Section 12.8</a> on the evaluation sets of all customers at once.</p>
+<p>The configuration in the <code>client_module.py</code> listing of <a href="#s-16-2" data-secref="16.2">Section 16.2</a> is typed and validated at load time, so an error in it is detected before the first call in production. Schema validation rejects misspelt and extra fields, the validator rejects dangerous combinations, and the compatibility test runs one contract on each customer's configuration. The Helix configuration in the listing describes the three air-gapped plants. The eleven connected plants need a second configuration, with a cloud model.</p>
 
-<p>Module versions follow semantic versioning: the major number grows with an incompatible change, the minor with a compatible addition, the patch with a fix.<a class="src" href="https://semver.org/" target="_blank" rel="noreferrer">Semantic Versioning 2.0.0</a> A change to the configuration schema after which a previously valid configuration no longer loads is incompatible as well. The module therefore accepts two schema versions for a while, customer configurations migrate one at a time with their tests run, and only then is the old schema retired.</p>
+<p>The contract checks the behaviour of the core, while the quality of the answers is checked by the release gate of <a href="#s-12-8" data-secref="12.8">Section 12.8</a> on each customer's evaluation set. The two checks have different consequences. A contract violation stops the release for every customer, whereas a drop in quality at one customer holds back the upgrade of that customer's configuration only, as described in <a href="#s-18-8" data-secref="18.8">Section 18.8</a>.</p>
 
-<p>In a multi-client deployment each customer deploys the module inside its own perimeter. The core code, the contract and the release process are shared; data, indexes, keys, logs and approvals are kept inside the customer's perimeter. Where one instance serves several tenants, as Orion's platform does in <a href="#s-13-5" data-secref="13.5">Section 13.5</a>, the namespace is derived from the caller's identity and checked by the core on every access to sources.</p>
+<p>Module versions follow semantic versioning: the major number increases with an incompatible change, the minor number with a compatible addition, and the patch number with a compatible fix.<a class="src" href="https://semver.org/" target="_blank" rel="noreferrer">Semantic Versioning 2.0.0</a> A change to the configuration schema is also incompatible if a previously valid configuration no longer loads after it. The module therefore accepts two schema versions for a while, and customer configurations migrate to the new one individually, with the compatibility test run each time. Support for the old schema ends only after that, in a release with the next major number.</p>
 
-<div class="note" data-level="2">A customer's configuration is kept in the module's repository next to its compatibility test, so that CI checks the current version of the configuration. Secrets and system addresses are not part of it and are injected at deployment inside the customer's perimeter.</div>
+<p>In a multi-client deployment each customer runs the module inside its own perimeter. The core code, the contract and the release process are shared, while data, indexes, keys, logs and approvals never leave the customer's perimeter. Where one instance serves several tenants, as Orion's platform does in <a href="#s-13-5" data-secref="13.5">Section 13.5</a>, the namespace is derived from the caller's identity and checked by the core on every access to sources.</p>
 
-<div class="warn"><b>Common mistake</b>Making a "temporary" fork of the core for one customer's urgent requirement. The fork receives no module fixes, its test stops running after the first conflict, and two releases later returning to the shared version costs more than the original change. An urgent requirement is met with an extension or a new parameter whose test is added to the contract.</div>
+<div class="note" data-level="2">A customer's configuration is kept in the module's repository next to the compatibility test, so that the continuous integration (CI) pipeline checks its current version. Secrets and system addresses are not part of the configuration: they are injected at deployment inside the customer's perimeter.</div>
+
+<div class="warn"><b>Common mistake</b>Making a "temporary" fork of the core for one customer's urgent requirement. The fork receives no module fixes, its tests are abandoned after the first conflict, and two releases later returning to the shared version costs more than the original change. An urgent requirement is met with an extension or with a new parameter whose check is added to the contract.</div>
 
 <h3 id="s-16-5"><span class="num">16.5</span>The evidence-backed feature request</h3>
 
-<p>The approval interrupt of the agent platform contains the action's name but not its arguments or expiry, and in each of the three engagements a wrapper was written to add them. The wrapper went into the module and binds approvals only for the agents that connect the module. Only the platform can guarantee such binding for every agent, so the capability has to be implemented there. A request for this capability competes in the product queue with requests from other teams and, as <a href="#s-1-6" data-secref="1.6">Section 1.6</a> says, is accepted on the basis of evidence.</p>
+<p>When an agent stops to ask for approval, the platform gives the human the name of the action but not its arguments or the expiry time of the approval. In each of the three engagements the team wrote a wrapper to add them. The wrapper is now part of the module, but it binds approvals to arguments only for agents that use the module. Only the platform can guarantee this binding for every agent, so the capability has to be implemented there. A request for it competes in the product team's queue with requests from other teams and, as <a href="#s-1-6" data-secref="1.6">Section 1.6</a> explains, is judged on its evidence.</p>
 
-<p>An evidence-backed request describes the problem as observed platform behaviour and proposes a minimal interface separately. It lists the affected customers with the workaround cost in hours from timesheets and links to traces and eval runs. Its section on what happens if the change is not built states the cost: about 120 hours for the wrapper in every new engagement. A request declined with a recorded reason closes the question: the team knows that the wrapper stays in the module.</p>
+<p>An evidence-backed request describes the problem as observed platform behaviour and proposes a minimal interface separately. It lists the affected customers, the workaround cost for each of them in hours taken from timesheets, and links to traces and evaluation runs. The section on what happens if the feature is not built states the cost: about 120 hours for the wrapper in every new engagement that does not use the module. A refusal with a recorded reason is useful too: the team knows that the wrapper stays in the module.</p>
 
 <figure class="code" data-fold="22">
 <figcaption><span class="file">feature_request.py</span></figcaption>
@@ -465,7 +469,7 @@ from dataclasses import dataclass
 class Evidence:
     engagement: str                   # case-file code of the affected customer
     workaround_hours: int             # measured from timesheets
-    links: tuple[str, ...]            # traces, eval runs, decision-log entries
+    links: tuple[str, ...]            # traces, evaluation runs, decision-log entries
 
 
 @dataclass(frozen=True)
@@ -482,7 +486,7 @@ class FeatureRequest:
             found.append("no affected customers named")
         found += [f"{e.engagement}: workaround cost not measured"
                   for e in self.evidence if e.workaround_hours &lt;= 0]
-        found += [f"{e.engagement}: no links to traces or evals"
+        found += [f"{e.engagement}: no links to traces or evaluations"
                   for e in self.evidence if not e.links]
         return found
 
@@ -506,9 +510,9 @@ class FeatureRequest:
 if __name__ == "__main__":
     request = FeatureRequest(
         title="Approval bound to arguments as a platform primitive",
-        problem="the approval interrupt contains the action name but not its arguments or expiry",
+        problem="the approval request contains the action name but not its arguments or expiry",
         proposed_interface="interrupt(action, args_hash, approver_role, ttl_s) -&gt; ApprovalToken",
-        if_not_built="every engagement writes its own wrapper; a wrapper defect is fixed N times",
+        if_not_built="every engagement without the module writes a wrapper; its defect is fixed N times",
         evidence=(Evidence("CF4", 96, ("trace:or-0412", "eval:or-approvals@3")),
                   Evidence("CF1", 140, ("decision:D-31", "eval:nb-approvals@5")),
                   Evidence("CF5", 120, ("trace:ng-0907", "decision:D-12"))),
@@ -526,23 +530,23 @@ if __name__ == "__main__":
             assert reason in str(err)
     print(text.splitlines()[0], "· 3 customers affected, 356 h of workaround")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="workaround_hours: int">line 9</span><p>The cost is kept in hours from timesheets and turned into money only when rendered: hours can be checked against records, while the vendor and the product team use different rates.</p></div>
-  <div><span class="at" data-anchor="if problems := self.refusals():">line 32</span><p>A refusal lists every shortcoming at once, so that the author corrects the request in one round of correspondence.</p></div>
+  <div><span class="at" data-anchor="workaround_hours: int">line 9</span><p>The cost is stored in hours from timesheets and converted to money only when the request is rendered: hours can be checked against records, while the FDE team and the product team have different hourly rates.</p></div>
+  <div><span class="at" data-anchor="if problems := self.refusals():">line 32</span><p>A refusal lists every shortcoming at once, so that the author can correct the request in a single revision.</p></div>
 </div>
 </figure>
 
 <h3 id="s-16-6"><span class="num">16.6</span>The business case and ROI</h3>
 
-<p>The ROI hypothesis of <a href="#s-2-7" data-secref="2.7">Section 2.7</a> answered the scoping question of whether to start. The business case answers the questions of Helix's chief financial officer: how much to invest, when the investment returns and how reliable that is. It starts from the baseline measured in discovery: diagnosing a defect takes 38 minutes on average over 212 work orders, there are about nine thousand diagnoses a month, and a technician hour costs 58 EUR. Savings are counted against the counterfactual: independently of the project, Helix is rolling out a new catalogue search that will reduce diagnosis time by 4%, and that effect is not credited to the assistant.</p>
+<p>The return on investment (ROI) hypothesis of <a href="#s-2-7" data-secref="2.7">Section 2.7</a> helped to decide whether the project was worth starting. The business case answers the questions of Helix's chief financial officer: how much to invest, when the investment pays back and how reliable these estimates are. It starts from the baseline measured in discovery: diagnosing a defect takes 38 minutes on average (measured over 212 work orders), technicians make about nine thousand diagnoses a month, and an hour of a technician's time costs 58 EUR. Savings are measured against the counterfactual, that is, against what would have happened without the project. Independently of it, Helix is rolling out a new catalogue search that will reduce diagnosis time by 4%, and this effect is not credited to the assistant.</p>
 
 <dl class="def">
 <dt>Payback period</dt>
 <dd>The number of the period in which the project's cumulative cash flow, including the initial investment, first becomes non-negative. It ignores the time value of money.</dd>
 <dt>Net present value, NPV</dt>
-<dd>The sum of the project's cash flows, each divided by (1 + r)<sup>t</sup>, where r is the discount rate per period and t the number of the period. The customer's finance function sets the rate.</dd>
+<dd>The sum of the project's cash flows, each divided by (1 + r)<sup>t</sup>, where r is the discount rate per period and t is the number of the period. The initial investment falls in period 0. The customer's finance department sets the rate.</dd>
 </dl>
 
-<p>Every assumption has a range, so the case is computed in three scenarios that differ in the share of time removed, the speed of adoption and the running cost. A sensitivity analysis scales adoption, the least certain assumption, on its own. Money is computed in <code>Decimal</code>: accountants reconcile the case, and a discrepancy of cents with their calculation would make them recheck every other number.</p>
+<p>Every assumption has a range of values, so the case is calculated for three scenarios that differ in the share of time saved, the speed of adoption and the running cost. The sensitivity analysis varies only adoption, the least certain of the assumptions. Money is handled as <code>Decimal</code>: accountants will reconcile the calculation, and a discrepancy of even a few cents would make them recheck every other number.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">business_case.py</span></figcaption>
@@ -565,13 +569,13 @@ class Baseline:
     diagnoses_per_month: int = 9_000
     minutes_per_diagnosis: Decimal = Decimal(38)
     loaded_cost_per_hour: Decimal = Decimal(58)
-    counterfactual_drift: Decimal = Decimal("0.04")    # improvement that happens without the system
+    counterfactual_drift: Decimal = Decimal("0.04")    # improvement expected without the system
 
 
 @dataclass(frozen=True)
 class Scenario:
     name: str
-    time_reduction: Decimal           # share of diagnosis time the assistant removes
+    time_reduction: Decimal           # share of diagnosis time the assistant saves
     adoption: tuple[Decimal, ...]     # adoption by month; the last value holds afterwards
     run_cost_month: Decimal
     build_cost: Decimal = Decimal(370_000)
@@ -627,37 +631,41 @@ if __name__ == "__main__":
     by_adoption = adoption_sensitivity(base, SCENARIOS[1])
     assert by_adoption["0.75"] == (Decimal("264905.88"), 14)
     assert by_adoption["0.5"][0] &lt; 0 and by_adoption["0.5"][1] is None
+    weaker = replace(SCENARIOS[1], time_reduction=SCENARIOS[1].time_reduction * Decimal("0.75"))
+    assert npv(cash_flows(base, weaker)) == by_adoption["0.75"][0]       # only the product of shares matters
     try:
         cash_flows(replace(base, sample_orders=30), SCENARIOS[1])
         raise AssertionError("a business case without a measured baseline was computed")
     except ValueError:
         pass
-    print("payback: low none, expected 10, high 6 months; NPV at 50 % adoption:", by_adoption["0.5"][0])</code></pre>
+    print("payback: low none, expected 10, high 6 months; NPV at half the adoption:", by_adoption["0.5"][0])</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="counterfactual_drift: Decimal">line 20</span><p>The counterfactual improvement is subtracted before savings are computed; otherwise the effect of the new catalogue search would be credited to the assistant.</p></div>
-  <div><span class="at" data-anchor="base.sample_orders">line 33</span><p>The case refuses a sample of fewer than two hundred work orders: a mean over thirty orders fluctuates more than the expected effect.</p></div>
-  <div><span class="at" data-anchor="a * Decimal(factor)">line 61</span><p>Sensitivity scales the whole adoption curve: slow growth of adoption postpones the benefit, and discounting reduces the present value of the postponed benefit.</p></div>
+  <div><span class="at" data-anchor="counterfactual_drift: Decimal">line 20</span><p>The improvement that would have happened without the project is subtracted before savings are calculated. Otherwise the effect of the new catalogue search would be credited to the assistant.</p></div>
+  <div><span class="at" data-anchor="base.sample_orders">line 33</span><p>No calculation is made for a sample of fewer than two hundred work orders. If the standard deviation is close to the mean (38 minutes), the 95% confidence interval of a mean over thirty orders is about ±14 minutes, which is larger than the expected effect of 9 minutes. With two hundred orders the interval narrows to ±5 minutes.</p></div>
+  <div><span class="at" data-anchor="a * Decimal(factor)">line 61</span><p>The analysis multiplies adoption in every month by the same factor, so the shape of the curve does not change. Slower growth of adoption is covered by the scenarios, each of which has its own curve.</p></div>
 </div>
 </figure>
 
-<p>In the expected scenario the investment of 370,000 EUR pays back in month ten, and the NPV over 24 months at 0.8% a month, about 10% a year, is roughly 629,000 EUR. In the high scenario payback comes in month six; in the low one it does not come within two years. The sensitivity analysis names the deciding assumption: at three quarters of planned adoption payback moves to month fourteen, and at half the NPV is negative. Payback therefore depends primarily on whether technicians use the assistant.</p>
+<p>In the expected scenario the investment of 370,000 EUR pays back in month ten, and the NPV over 24 months at 0.8% a month (about 10% a year) is roughly 629,000 EUR. In the high scenario payback comes in month six; in the low scenario it does not come even within two years. If adoption reaches only three quarters of the plan, payback moves to month fourteen, and at half the planned adoption the NPV becomes negative.</p>
 
-<div class="warn"><b>Common mistake</b>Showing the board only the expected scenario. The board takes a single number as a promise, and at the first deviation from it the discussion turns to finding who is to blame. A range with the deciding variable named lets the discussion address which assumption failed and how to manage that variable.</div>
+<p>The share of time saved affects the result as strongly as adoption does: savings are proportional to the product of the two, and reducing either by a quarter gives the same NPV. They differ in when they become known. The pilot measures the share of time saved, whereas adoption depends on whether technicians at all the plants use the assistant, so it is monitored throughout the project.</p>
 
-<h3 id="s-16-7"><span class="num">16.7</span>SOW, acceptance and exit</h3>
+<div class="warn"><b>Common mistake</b>Showing the board only the expected scenario. The board takes a single number as a promise, and at the first deviation it starts looking for someone to blame. If the board sees a range and the assumption that drives it, it can discuss whether that assumption has held and what to do next.</div>
+
+<h3 id="s-16-7"><span class="num">16.7</span>The SOW, acceptance and the end of the engagement</h3>
 
 <dl class="def">
 <dt>Statement of work, SOW</dt>
-<dd>An appendix to the contract that fixes an engagement's scope, deliverables, timeline, and procedure for acceptance and payment.</dd>
+<dd>An appendix to the contract that sets out an engagement's scope, deliverables, timeline, acceptance procedure and payment terms.</dd>
 <dt>Acceptance criterion</dt>
-<dd>A condition tied to a SOW clause and executable on measured data: a metric, its source, a threshold and an observation window. The result does not depend on which party runs it.</dd>
+<dd>A condition tied to an SOW clause and executable on measured data: a metric, its source, a threshold and an observation window. The result does not depend on which party runs the check.</dd>
 </dl>
 
-<p>The payment model is chosen by how well the scope is known. Time and materials pays for time spent and suits discovery, where the scope is unknown by definition. Fixed scope suits a phase with a described deliverable, such as the pilot. Outcome-based payment ties part of the fee to a business metric and fits only when the metric is measured independently and the vendor influences its value, which is why at Helix it covers only part of the production payment.</p>
+<p>The payment model is chosen by how well the scope is known. Under time and materials the customer pays for the time spent, which suits discovery, where the scope is still unknown. A fixed scope at an agreed price suits a phase with a well-defined deliverable, such as the pilot. Outcome-based payment ties part of the fee to a business metric and is appropriate only when the metric is measured independently and the vendor can influence it. At Helix, therefore, only part of the production payment is outcome-based: the criteria of clause 4.1 make the payment due, and the size of that part depends on the measured reduction in diagnosis time.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
-<svg viewBox="0 0 880 312" role="img" aria-label="Timeline of the commercial phases of the Helix engagement: discovery, pilot, production and handover are separated by four gates; before each gate stands an acceptance test with its SOW clause and threshold, an arrow leads from the test to a payment with its share of the fee, and the bottom row names the payment model of each phase" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 312" role="img" aria-label="Timeline of the commercial phases of the Helix engagement: discovery, pilot, production and handover, each ending in a gate. For each gate there is an acceptance test with its SOW clause and threshold, an arrow leads from the test to a payment with its share of the fee, and the bottom row names the payment model of the phase" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar16b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
@@ -733,10 +741,10 @@ if __name__ == "__main__":
   <text x="440" y="294" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">A failed test names its SOW clause and holds that payment; the criterion is not renegotiated after the fact.</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> A payment is triggered by a test that either party can run: a phase gate is passed when the criteria of its SOW clause hold on measured metrics, and an invoice is issued only after a passed test. The payment model is chosen for each phase by how well its scope is known.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> An invoice is issued on the result of a test that either party can run. A phase gate is passed when the criteria of its SOW clause are met on measured data. The payment model is chosen for each phase by how well its scope is known.</figcaption>
 </figure>
 
-<p>An acceptance criterion is written so that either party running it gets the same result. "The assistant works reliably" contains no metric, threshold or observation window and is therefore not a criterion; "availability of at least 99.5% according to Helix's monitoring over 14 consecutive days" contains all three. The metrics come from the traces and eval runs of <a href="#ch-12" data-secref="12">Chapters 12</a> and <a href="#ch-13" data-secref="13">13</a>, and the SOW names the system whose data is the source of truth. Acceptance then reduces to a report on that system's data.</p>
+<p>An acceptance criterion is written so that either party gets the same result when checking it. "The assistant works reliably" contains no metric, threshold or observation window and is therefore not a criterion. "Availability of at least 99.5% according to Helix's monitoring over 14 consecutive days" contains all three and names the source of the measurement. The metrics come from traces and evaluation runs (<a href="#ch-12" data-secref="12">Chapters 12</a> and <a href="#ch-13" data-secref="13">13</a>), and the SOW names the system whose data is the source of truth. Acceptance then comes down to a report on that system's data.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">acceptance_criteria.py</span></figcaption>
@@ -814,73 +822,73 @@ if __name__ == "__main__":
             pass
     print("payable: SOW 2.1, 3.2; not accepted:", sorted(c for c, f in report.items() if f))</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="def __post_init__">line 19</span><p>A criterion that cannot be executed is rejected when the SOW is drafted: at acceptance a criterion is no longer renegotiated after the fact.</p></div>
-  <div><span class="at" data-anchor="untested = sorted(set(payments)">line 37</span><p>A payment clause without a criterion stops the report: without this check the clause would have an empty list of violations, and its invoice would count as allowed.</p></div>
+  <div><span class="at" data-anchor="def __post_init__">line 19</span><p>A criterion that cannot be executed is rejected when the SOW is drafted, while it can still be changed. At acceptance the criteria are no longer open to negotiation.</p></div>
+  <div><span class="at" data-anchor="untested = sorted(set(payments)">line 37</span><p>A payment clause without a criterion stops the report. Without this check the clause would have an empty list of violations, and its invoice would count as approved.</p></div>
 </div>
 </figure>
 
-<p>Exit follows the model chosen in the first week (<a href="#s-1-9" data-secref="1.9">Section 1.9</a>) and is described by what the customer does without the vendor's engineers: release a new version of its configuration, run a runbook drill, read the trace of an incident. Along with the code the customer receives the evaluation sets, the compatibility test, the decision log and the feature requests that name it as affected. Clause 5.3 requires two releases without the FDE, because the handover is confirmed by actions that the customer's team has performed on its own.</p>
+<p>The exit follows the model chosen in the first week (<a href="#s-1-9" data-secref="1.9">Section 1.9</a>). It is described in terms of what the customer does without the vendor's engineers: releases a new version of its configuration, runs an incident runbook drill, analyses the trace of an incident. Along with the code the customer receives the evaluation sets, the compatibility test, the decision log and the feature requests that affect it, with any information about other customers removed. Clause 5.3 requires two releases without the FDE, because the handover is confirmed by what the customer's team has done on its own.</p>
 
-<p>A separate SOW clause sets out the rights to the code. Conceptually one distinguishes code created for the customer during the engagement, such as the adapter to Helix's MES, from the module that existed before the engagement: the former is often transferred to the customer, the latter usually stays with the vendor with a right of use for the customer. Mixing the two in one repository makes any such clause unenforceable. This describes the engineering side of the question and is not legal advice: the contract and the parties' lawyers decide the terms.</p>
+<p>A separate SOW clause sets out the rights to the code. A distinction is usually drawn between code created for the customer during the engagement, such as the adapter to Helix's manufacturing execution system (MES), and the module that existed before the engagement. Rights to the former are often transferred to the customer; rights to the latter usually stay with the vendor, and the customer receives a licence to use it. If both kinds of code sit in one repository, such a clause is hard to apply, because nobody can quickly establish which kind each file belongs to. We describe the engineering side of the question and do not give legal advice: the terms are decided by the contract and the parties' lawyers.</p>
 
-<div class="warn"><b>Common mistake</b>Tying a payment to a date or to "completion of the pilot", which the parties understand differently. The issued invoice becomes the subject of a dispute that is settled by negotiation, because the contract names no data that confirm completion. A payment is tied to a SOW clause with an executable criterion and issued on that criterion's report.</div>
+<div class="warn"><b>Common mistake</b>Tying a payment to a date or to "completion of the pilot", which the parties understand differently. The invoice then becomes the subject of a dispute that has to be settled by negotiation, because the contract does not say which data confirm that the work is complete. Tie each payment to an SOW clause with an executable criterion, and issue the invoice on the report for that criterion.</div>
 
-<h3 id="s-16-8"><span class="num">16.8</span>Writing for non-engineers and change management</h3>
+<h3 id="s-16-8"><span class="num">16.8</span>Writing for non-technical readers and change management</h3>
 
-<p>The business case and the SOW are read by the production director, the chief financial officer and procurement, and for them the memo follows the form of <a href="#s-2-8" data-secref="2.8">Section 2.8</a> and opens with the decision requested. Helix's memo asks for approval of a four-week pilot at two plants and names the stop condition (fewer than 60% of shifts using the assistant by the end of week five of the engagement), three options priced from the scenarios of the business case, and the decision deadline. Technical quantities become consequences: instead of "p95 latency" the memo says "within two seconds in 19 cases out of 20".</p>
+<p>The business case and the SOW are read by the production director, the chief financial officer and the procurement department. The memo written for them follows the form of <a href="#s-2-8" data-secref="2.8">Section 2.8</a> and opens with the decision requested. The Helix memo asks for approval of a four-week pilot at two plants. It then states the stop condition (the assistant is used in fewer than 60% of shifts by the end of week five of the engagement), the cost and payback period in the three scenarios of the business case, and the date by which a decision is needed. Technical quantities are replaced by their consequences: instead of "p95 time to first token" the memo says "the answer starts to appear within two seconds in 19 cases out of 20".</p>
 
-<p>Since adoption determines the outcome, change management is included in the scope of the delivery. Adoption metrics come from the same traces: the share of shifts in which a technician asked the assistant and the share of explanations rejected. Each plant appoints a champion from its site engineers, trained first, who records technicians' objections in the pattern registry. Training uses the plant's own work orders, because technicians trust answers that concern the machines of their own plant.</p>
+<p>Payback depends on adoption, so change management is part of the scope. Adoption metrics are computed from the same traces: the share of shifts in which technicians used the assistant and the share of explanations they rejected. Each plant appoints one of its engineers as a champion. The champion is trained first, collects the technicians' objections and passes them to the FDE team. Training uses the plant's own work orders, because technicians place more trust in answers about the machines they work with.</p>
 
-<p>A trusted advisor, in the equation of Maister, Green and Galford, earns trust through credibility, reliability and intimacy and loses it through self-orientation.<a class="src" href="https://trustedadvisor.com/why-trust-matters/understanding-trust/understanding-the-trust-equation" target="_blank" rel="noreferrer">Maister, Green, Galford, The Trusted Advisor, 2000</a> The customer suspects an engineer promoting a module of self-orientation, and recommendations against the engineer's own benefit reduce that suspicion, for instance a scenario without payback in the business case. Scope is negotiated in the same way as the refusal of the integrator's role in <a href="#s-1-7" data-secref="1.7">Section 1.7</a>: a new requirement is discussed together with the change of gates, payments and acceptance criteria that it causes.</p>
+<p>A trusted advisor, in the equation of Maister, Green and Galford, earns trust through credibility, reliability and intimacy and loses it through self-orientation.<a class="src" href="https://trustedadvisor.com/why-trust-matters/understanding-trust/understanding-the-trust-equation" target="_blank" rel="noreferrer">Maister, Green, Galford, The Trusted Advisor, 2000</a> A customer may suspect exactly this of an engineer who promotes their own module. The suspicion fades when the engineer also reports what is not in their interest, for instance by including a scenario without payback in the business case. Scope is negotiated in the same way as the systems integrator's role is declined in <a href="#s-1-7" data-secref="1.7">Section 1.7</a>: a new requirement is discussed together with the changes it brings to gates, payments and acceptance criteria.</p>
 
 <h3 id="s-16-9" data-level="3"><span class="num">16.9</span>In depth: premature abstraction, configuration drift, ROI without a baseline</h3>
 
 <h4 data-level="3">Premature abstraction from two customers</h4>
 
-<p data-level="3">After Nordbank and Orion, a module built from two occurrences would have fixed a coincidence in the core: both approvers were employees with a corporate identity, whereas at Northgate a resident with a city-portal account approves the request. Sandi Metz assesses the price of such a mistake as follows: duplication is far cheaper than the wrong abstraction.<a class="src" href="https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction" target="_blank" rel="noreferrer">Metz, The Wrong Abstraction, 2016</a> After two occurrences, therefore, only the contract is abstracted, a test of the shared behaviour run on both repositories, and the core is extracted after the third.</p>
+<p data-level="3">Had the module been extracted right after Nordbank and Orion, from two occurrences, a coincidence would have been built into the core: at both customers the approvers were employees with a corporate account, whereas at Northgate a resident with a city-portal account approves the request. Sandi Metz puts the price of such a mistake this way: duplication is far cheaper than the wrong abstraction.<a class="src" href="https://sandimetz.com/blog/2016/1/20/the-wrong-abstraction" target="_blank" rel="noreferrer">Metz, The Wrong Abstraction, 2016</a> After two occurrences, therefore, only the contract is extracted, that is, a test of the shared behaviour that runs in both repositories. The core is extracted after the third.</p>
 
 <h4 data-level="3">Configuration drift and the compatibility test</h4>
 
-<p data-level="3">Configurations drift the way code does. Suppose Orion raises the approval lifetime to eight hours for night shifts, Nordbank lowers the relevance threshold after operators complain, and both changes pass review at the customer. A value out of bounds is detected by the validator, and a change in the core's behaviour on the new values by the contract run on the current configuration. An edit made in the customer's environment bypassing the repository is detected only by comparing the deployed configuration with the repository, which is why that comparison is part of the release procedure.</p>
+<p data-level="3">Configurations drift apart just as copies of code do. Suppose Orion raises the approval lifetime to eight hours for night shifts, Nordbank lowers the relevance threshold after operators complain, and both changes pass review at the customer. The validator detects a value that is out of bounds. The contract, which runs on the current configuration, detects incorrect behaviour of the core with the new values, and the customer's evaluation set detects a decline in the answers. An edit made directly in the customer's environment, bypassing the repository, is detected only by comparing the deployed configuration with the repository, which is why this comparison is part of the release procedure.</p>
 
 <h4 data-level="3">ROI without a measured baseline</h4>
 
-<p data-level="3">A baseline reconstructed after the fact from memory is, as a rule, inflated in the project's favour, which is why <code>business_case.py</code> refuses a small sample. Three methods give a sound estimate: measure the baseline at plants the assistant has not reached yet and connect them in steps, as in <a href="#s-2-7" data-secref="2.7">Section 2.7</a>; compare shifts with and without the assistant in the same weeks; or replace the savings claim with measurable claims about adoption and state that the monetary effect is unproven. The errors of such comparisons are analysed in <a href="#s-2-10" data-secref="2.10">Section 2.10</a>. Choosing a baseline to obtain the desired result of the case is unacceptable.</p>
+<p data-level="3">A baseline reconstructed from memory after the fact may be inflated in the project's favour, and there is nothing to check it against. For this reason <code>business_case.py</code> makes the sample size part of the baseline and refuses to calculate without enough measured work orders. Two methods give a sound estimate. One is to measure the baseline at plants that do not yet have the assistant and connect them in turn, as in <a href="#s-2-7" data-secref="2.7">Section 2.7</a>; the other is to compare shifts with and without the assistant in the same weeks. The errors of such comparisons are analysed in <a href="#s-2-10" data-secref="2.10">Section 2.10</a>. If neither method is available, replace the savings claim with measurable claims about adoption and state explicitly that the monetary effect is unproven. Choosing a baseline to fit the desired result is unacceptable.</p>
 
-<h4 data-level="3">Rights to engagement code</h4>
+<h4 data-level="3">Rights to the code written during an engagement</h4>
 
-<p data-level="3">Engagement code and module code are separated by origin. The adapter to Helix's MES is part of the engagement's deliverables, the core that existed before Helix is part of the vendor's pre-existing work, and an improvement to the core made during the work at Helix falls into an intermediate category that gives rise to disputes. Any contractual decision is enforceable only if the three kinds are physically separated and core changes ship in releases that record their origin. The contract and the parties' lawyers determine the rights to each kind; this section is not legal advice.</p>
+<p data-level="3">Engagement code and module code are separated by origin. The adapter to Helix's MES is part of the engagement's deliverables, while the core that existed before Helix is part of the vendor's pre-existing work. An improvement to the core made during the work at Helix falls into an intermediate category that gives rise to disputes. Any contractual arrangement is much easier to follow if the three kinds of code are stored separately and changes to the core ship in releases that record their origin. The contract and the parties' lawyers determine the rights to each kind, and our discussion is no substitute for legal advice.</p>
 
 <h4 data-level="3">A feature request that competes with your own module</h4>
 
-<p data-level="3">An accepted request for approval as a platform primitive would make part of the module redundant, and the module's author has a motive to weaken the request. The third loyalty of <a href="#s-1-6" data-secref="1.6">Section 1.6</a> resolves this conflict: the request is filed with full evidence. The module is designed to be replaced by the platform capability: the approval policy is declarative in the configuration, and the core switches to the platform primitive in a compatible release. Compatibility of the release means that customer configurations load without changes during this transition.</p>
+<p data-level="3">If the platform responds to our request by implementing approval as a primitive of its own, part of the module becomes redundant, so the module's author has a motive to weaken the request. The third loyalty of <a href="#s-1-6" data-secref="1.6">Section 1.6</a>, loyalty to the facts, resolves the conflict: the request is filed with all the evidence. The module is designed so that this part can be replaced by a platform capability: the approval policy is declared in the configuration, and the core will switch to the platform primitive in a compatible release. Compatible here means that customer configurations load unchanged after the switch.</p>
 
 <div class="quiz" data-level="2">
 <p class="eyebrow">Self-check questions</p>
 <details>
 <summary>Why is identical code in two repositories not a field pattern?</summary>
-<div class="ans"><p>The coincidence may come from one engineer's habit, whereas a pattern requires the problem, the constraint and the solution shape to recur at different customers, backed by records. Besides, two occurrences move a candidate only onto a watch list.</p></div>
+<div class="ans"><p>The similarity may come from one engineer's habit, whereas a pattern requires the problem, the constraint and the solution shape to recur at different customers and to be backed by records. Besides, a candidate with two occurrences stays on the watch list and does not become a module.</p></div>
 </details>
 <details>
-<summary>Why are savings in the business case counted against the counterfactual rather than the baseline?</summary>
-<div class="ans"><p>The counterfactual accounts for changes that would have happened without the project. Counting against the baseline would credit Helix's assistant with the effect of the new catalogue search.</p></div>
+<summary>Why are savings in the business case measured against the counterfactual rather than the baseline?</summary>
+<div class="ans"><p>The counterfactual accounts for changes that would have happened without the project. Measuring against the baseline would credit the Helix assistant with the effect of the new catalogue search.</p></div>
 </details>
 <details>
 <summary>What must happen for Helix to be invoiced under SOW clause 4.1?</summary>
-<div class="ans"><p>Both criteria of the clause must pass on data from the monitoring system named in the SOW over 14 consecutive days: p95 no higher than two seconds and availability no lower than 99.5%. The basis for the invoice is a report without violations on both criteria.</p></div>
+<div class="ans"><p>Both criteria of the clause must be met for 14 consecutive days according to the monitoring system named in the SOW: p95 time to first token of no more than two seconds and availability of at least 99.5%. The invoice is issued on a report that shows no violation of either criterion.</p></div>
 </details>
 </div>
 
 <div class="recap">
 <p class="eyebrow">Chapter takeaways</p>
 <ul>
-<li>A Staff FDE's contribution is also measured by the lower cost of subsequent engagements, which a module, an evidence-backed request and a repeatable commercial model provide. A fix in a module reaches every customer with one release, while in copies of code it is made separately in each repository.</li>
-<li>A pattern needs three occurrences of problem, constraint and solution backed by records, and becomes a module when customer differences are configuration with compatibility tests.</li>
-<li>A feature request is accepted on affected customers, measured workaround cost and evidence; a business case is computed against the counterfactual as a range of scenarios.</li>
-<li>Every SOW payment is tied to an executable acceptance criterion, exit is described by the customer's actions, and engagement code and the module are physically separated.</li>
+<li>A Staff FDE's contribution is also measured by how much cheaper subsequent engagements become. This takes a module, an evidence-backed feature request and a repeatable commercial model. A fix in a module reaches every customer in one release, while a fix in copied code has to be made separately in each repository.</li>
+<li>A pattern is confirmed when the problem, the constraint and the solution shape have been seen at three customers and every occurrence links to a record. It becomes a module when the differences between customers are expressed as configuration checked by compatibility tests.</li>
+<li>A feature request is judged on the number of affected customers, the measured workaround cost and the evidence. A business case is calculated against the counterfactual for several scenarios.</li>
+<li>Every SOW payment is tied to an executable acceptance criterion, the exit is described in terms of the customer's actions, and engagement code is stored separately from module code.</li>
 </ul>
 <p class="seealso"><b>See also</b>
-<a href="#ch-1" data-secref="1">Chapter 1: the three loyalties and exit models</a>
+<a href="#ch-1" data-secref="1">Chapter 1: the engineer's three loyalties and handing over the code</a>
 <a href="#ch-2" data-secref="2">Chapter 2: the baseline and the ROI hypothesis</a>
 <a href="#ch-17" data-secref="17">Chapter 17: total cost of ownership</a>
 </p>

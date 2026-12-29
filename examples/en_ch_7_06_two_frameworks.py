@@ -25,7 +25,7 @@ def policy(evidence: Sequence[str]) -> Step:
 
 
 class Session:
-    """A skeleton in the spirit of ADK: the framework's session keeps untyped state."""
+    """A skeleton in the spirit of ADK: the framework's session keeps an untyped dictionary."""
 
     def __init__(self) -> None:
         self.state: dict[str, Any] = {}
@@ -51,7 +51,7 @@ class Runner:
 
 
 class GraphState(TypedDict):
-    """The state schema is declared by the application and checked by its types."""
+    """The state schema is declared by the application; a type checker verifies its fields."""
 
     evidence: list[str]
     answer: str
@@ -59,7 +59,7 @@ class GraphState(TypedDict):
 
 
 class Graph:
-    """A skeleton in the spirit of LangGraph: pure nodes, a route picks the next node."""
+    """A skeleton in the spirit of LangGraph: a node returns new state, a route picks the node."""
 
     def __init__(self, nodes: Mapping[str, Callable[[GraphState], GraphState]],
                  route: Callable[[GraphState], str], max_steps: int = 6) -> None:
@@ -95,16 +95,13 @@ if __name__ == "__main__":
     def make_node(name: str) -> Callable[[GraphState], GraphState]:
         def node(state: GraphState) -> GraphState:
             calls.append(name)
-            return {"evidence": [*state["evidence"], name],
-                    "answer": state["answer"], "steps": state["steps"] + 1}
+            evidence = [*state["evidence"], name]
+            return {"evidence": evidence, "answer": policy(evidence).answer,
+                    "steps": state["steps"] + 1}
         return node
 
     def route(state: GraphState) -> str:
-        step = policy(state["evidence"])
-        if step.tool is None:
-            state["answer"] = step.answer
-            return "END"
-        return step.tool
+        return policy(state["evidence"]).tool or "END"
 
     graph = Graph({name: make_node(name) for name in TOOLS}, route)
     final = graph.invoke({"evidence": [], "answer": "", "steps": 0})
@@ -113,5 +110,5 @@ if __name__ == "__main__":
     assert calls == list(TOOLS) * 2                      # one and the same investigation
 
     assert set(GraphState.__annotations__) == {"evidence", "answer", "steps"}
-    assert "evidence" not in Session().state             # the runner has no state schema
+    assert "evidence" not in Session().state             # the session has no state schema
     print("one logic, two frameworks; the difference is who declares the state schema")

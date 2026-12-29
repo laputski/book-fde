@@ -32,10 +32,11 @@ PRICES: dict[str, tuple[Price, ...]] = {
 
 
 class UsageEvent(BaseModel):
-    """A usage event: emitted when a span with usage closes, and never sampled."""
+    """A usage event: emitted for every attempt of a model call and never sampled."""
     model_config = ConfigDict(frozen=True)
 
     span_id: str
+    attempt: int = 1
     day: date
     tenant: str = "unattributed"
     feature: str
@@ -69,13 +70,14 @@ def cost(e: UsageEvent) -> Decimal:
 
 class Ledger:
     def __init__(self) -> None:
-        self.rows: dict[str, tuple[UsageEvent, Decimal]] = {}
+        self.rows: dict[tuple[str, int], tuple[UsageEvent, Decimal]] = {}
 
     def add(self, event: UsageEvent) -> bool:
         """Export delivers at least once: a repeated event does not double the bill."""
-        if event.span_id in self.rows:
+        key = (event.span_id, event.attempt)
+        if key in self.rows:
             return False
-        self.rows[event.span_id] = (event, cost(event))
+        self.rows[key] = (event, cost(event))
         return True
 
     def rollup(self, *keys: str) -> dict[tuple[str, ...], Decimal]:
@@ -109,6 +111,10 @@ if __name__ == "__main__":
     ]
     ledger = Ledger()
     assert all(ledger.add(e) for e in events) and not ledger.add(hint)   # a repeated export is discarded
+
+    retried = Ledger()
+    assert retried.add(hint) and retried.add(hint.model_copy(update={"attempt": 2})) and not retried.add(hint)
+    assert retried.total() == 2 * cost(hint)               # a retry within one span is counted separately
 
     assert cost(hint) == Decimal("0.000252")
     assert cost(hint.model_copy(update={"cache_read_tokens": 0})) == Decimal("0.00063")   # 2.5 times dearer without the cache

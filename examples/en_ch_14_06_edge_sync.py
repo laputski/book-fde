@@ -12,7 +12,7 @@ EXPORT_FIELDS = ("plant", "line", "defect", "severity", "model_version", "ts")
 
 @dataclass
 class Outbox:
-    """The plant's results wait for a transfer window; the id is derived from content."""
+    """The plant's results wait for an export; the id is derived from the content."""
     pending: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def put(self, record: dict[str, Any]) -> str:
@@ -41,7 +41,7 @@ class CentralIntake:
         self.calls += 1
         self.rows.setdefault(rid, record)        # a repeat with the same id changes nothing
         if self.calls == self.lose_ack_at:
-            raise ConnectionError("the transfer window closed before the acknowledgement")
+            raise ConnectionError("the export broke off before the acknowledgement")
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,7 @@ def build(name: str, version: int, weights: bytes, key: bytes) -> Package:
 def verify(pkg: Package, key: bytes) -> str:
     """An empty string if the package is intact; otherwise the reason for refusal."""
     if not hmac.compare_digest(hmac.new(key, pkg.manifest, "sha256").digest(), pkg.signature):
-        return "the manifest signature does not match"
+        return "the manifest signature is invalid"
     meta = json.loads(pkg.manifest)
     if meta["sha256"] != hashlib.sha256(pkg.weights).hexdigest():
         return "the weights hash does not match the manifest"
@@ -76,7 +76,7 @@ class PlantRegistry:
     key: bytes
     evaluate: Callable[[Package], float]         # offline evaluation on the plant's reference set
     floor: float = 0.90
-    tolerance: float = 0.01                      # allowed drop against the active version
+    tolerance: float = 0.01                      # allowed drop relative to the active version
     active: Package | None = None
     score: float = 0.0
     previous: list[Package] = field(default_factory=list)

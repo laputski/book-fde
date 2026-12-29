@@ -17,13 +17,13 @@ class Baseline:
     diagnoses_per_month: int = 9_000
     minutes_per_diagnosis: Decimal = Decimal(38)
     loaded_cost_per_hour: Decimal = Decimal(58)
-    counterfactual_drift: Decimal = Decimal("0.04")    # improvement that happens without the system
+    counterfactual_drift: Decimal = Decimal("0.04")    # improvement expected without the system
 
 
 @dataclass(frozen=True)
 class Scenario:
     name: str
-    time_reduction: Decimal           # share of diagnosis time the assistant removes
+    time_reduction: Decimal           # share of diagnosis time the assistant saves
     adoption: tuple[Decimal, ...]     # adoption by month; the last value holds afterwards
     run_cost_month: Decimal
     build_cost: Decimal = Decimal(370_000)
@@ -79,9 +79,11 @@ if __name__ == "__main__":
     by_adoption = adoption_sensitivity(base, SCENARIOS[1])
     assert by_adoption["0.75"] == (Decimal("264905.88"), 14)
     assert by_adoption["0.5"][0] < 0 and by_adoption["0.5"][1] is None
+    weaker = replace(SCENARIOS[1], time_reduction=SCENARIOS[1].time_reduction * Decimal("0.75"))
+    assert npv(cash_flows(base, weaker)) == by_adoption["0.75"][0]       # only the product of shares matters
     try:
         cash_flows(replace(base, sample_orders=30), SCENARIOS[1])
         raise AssertionError("a business case without a measured baseline was computed")
     except ValueError:
         pass
-    print("payback: low none, expected 10, high 6 months; NPV at 50 % adoption:", by_adoption["0.5"][0])
+    print("payback: low none, expected 10, high 6 months; NPV at half the adoption:", by_adoption["0.5"][0])

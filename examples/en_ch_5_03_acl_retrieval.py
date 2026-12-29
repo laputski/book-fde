@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 
 class AclViolation(Exception):
-    """The post-check found what the filter should never have let through."""
+    """The second check found a chunk that the filter should have excluded."""
 
 
 @dataclass
@@ -34,7 +34,7 @@ class AclVectorStore:
 
 
 def rerank(query: str, hits: Sequence[Hit]) -> list[Hit]:
-    """A stand-in cross-encoder: the share of query words found in the chunk."""
+    """A stand-in for a cross-encoder: the share of query words found in the chunk."""
     words = set(query.lower().split())
 
     def overlap(hit: Hit) -> float:
@@ -61,7 +61,7 @@ if __name__ == "__main__":
 
     store = AclVectorStore()
     store.upsert([
-        make("gl-17#1", "icu", "meridian", "the lactate threshold in sepsis is 2 mmol"),
+        make("gl-17#1", "icu", "meridian", "the lactate threshold in sepsis is 2 mmol/l"),
         make("gl-31#1", "cardio", "meridian", "the troponin threshold in coronary syndrome"),
         make("gl-44#1", "psych", "meridian", "the risk threshold in suicidal behaviour review"),
         make("gl-90#1", "icu", "harbor", "the lactate threshold in another network protocol"),
@@ -76,5 +76,5 @@ if __name__ == "__main__":
     except AclViolation as err:
         assert "gl-44#1" in str(err)
     else:
-        raise AssertionError("the post-check must catch a foreign chunk")
+        raise AssertionError("the second check must catch a chunk outside the user's rights")
     print("ranked", visible, "chunks of", len(store.rows), "· returned", len(hits))

@@ -8,19 +8,19 @@ from pydantic import BaseModel, Field, ValidationError
 
 
 class GetCarrierStatus(BaseModel):
-    """Статус рейса у перевозчика. Вызывать, когда телематика показывает задержку,
-    а причина не видна. Не для таможенных задержек."""
+    """Статус рейса у перевозчика. Вызывать, когда груз стоит дольше расчётного времени,
+    а причина не видна. Таможенный статус не возвращает."""
 
     shipment_id: str = Field(pattern=r"^SHP-\d{4}$", description="Идентификатор отправления")
-    carrier: str = Field(description="Код перевозчика из телематики")
+    carrier: str = Field(description="Код перевозчика из карточки отправления")
 
 
 class NotifyCustomer(BaseModel):
-    """Сообщить клиенту о задержке и новом сроке. На одно отправление приходится одно сообщение."""
+    """Сообщить клиенту о задержке и новом сроке. Одно сообщение на исключение."""
 
     shipment_id: str = Field(pattern=r"^SHP-\d{4}$")
     eta_iso: str = Field(description="Новый срок в формате ISO-8601")
-    idempotency_key: str = Field(min_length=8, description="Сессия, шаг и аргументы")
+    idempotency_key: str = Field(min_length=8, description="Заполняет цикл: сессия, шаг, аргументы")
 
 
 @dataclass(frozen=True)
@@ -70,14 +70,14 @@ class Registry:
 if __name__ == "__main__":
     registry = Registry()
     registry.register(Tool("get_carrier_status", GetCarrierStatus,
-                           lambda a: "рейс переставлен на 04.03"))
+                           lambda a: "рейс перенесён на 04.03"))
     registry.register(Tool("notify_customer", NotifyCustomer,
                            lambda a: "сообщение отправлено", side_effect=True, timeout_s=10.0))
 
     schema = registry.descriptors()[0]["input_schema"]
     assert schema["properties"]["shipment_id"]["pattern"] == r"^SHP-\d{4}$"
     assert schema["required"] == ["shipment_id", "carrier"]
-    assert "Не для таможенных задержек" in registry.descriptors()[0]["description"]
+    assert "Таможенный статус не возвращает" in registry.descriptors()[0]["description"]
     assert [d["name"] for d in registry.descriptors(allow_side_effects=False)] == \
            ["get_carrier_status"]
 
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     assert ok.startswith("рейс")
     try:
         registry.call("get_carrier_status", {"shipment_id": "8842", "carrier": "PL-TRUCK"})
-        raise AssertionError("схема обязана отвергнуть идентификатор без префикса")
+        raise AssertionError("схема обязана отклонить идентификатор без префикса")
     except ToolError as err:
         assert err.code == "invalid_arguments"
     print("схема порождена из типов, запись помечена, аргументы проверены до вызова")

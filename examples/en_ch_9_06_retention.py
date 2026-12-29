@@ -40,6 +40,7 @@ class RetentionEnforcer:
     def purge_operational(self, now: float) -> int:
         def expired(r: Record) -> bool:
             return (r.kind == "checkpoint" and r.run_ended_at is not None
+                    and r.subject not in self.legal_hold
                     and now - r.run_ended_at > self.operational_ttl_s)
         before = len(self.records)
         self.records = [r for r in self.records if not expired(r)]
@@ -58,6 +59,8 @@ if __name__ == "__main__":
                {"state": "the customer reported a move to Oslo"}, run_ended_at=2 * DAY),
         Record("run-2", "C-200871", "event", {"tool": "screen_sanctions"},
                {"result": "possible match"}),
+        Record("run-2", "C-200871", "checkpoint", {"next_step": "3"},
+               {"state": "waiting for the customer"}, run_ended_at=2 * DAY),
     ]
     enforcer = RetentionEnforcer(records, legal_hold={"C-200871"})
     assert enforcer.erase("C-104233", "ER-311", now=3 * DAY) == "erased"
@@ -66,7 +69,7 @@ if __name__ == "__main__":
     assert erased[1].skeleton["approved_by"] == "officer-12"         # the audit skeleton is intact
     assert enforcer.erase("C-200871", "ER-312", now=3 * DAY) == "deferred"
     assert enforcer.records[3].content["result"] == "possible match"
-    assert enforcer.purge_operational(now=40 * DAY) == 1              # only the checkpoint expired
-    assert [r.kind for r in enforcer.records] == ["event", "event", "event"]
+    assert enforcer.purge_operational(now=40 * DAY) == 1              # the legal hold keeps the other checkpoint
+    assert [r.kind for r in enforcer.records] == ["event", "event", "event", "checkpoint"]
     assert [a["outcome"] for a in enforcer.audit] == ["erased", "deferred"]
-    print("personal data erased, the audit skeleton kept, the hold respected")
+    print("personal data erased, the audit skeleton kept, the legal hold respected")

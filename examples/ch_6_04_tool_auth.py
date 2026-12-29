@@ -19,7 +19,7 @@ class ServiceAccount:
 @dataclass
 class AuthDecision:
     allowed: bool
-    identity: str               # чьё имя попадёт в журнал целевой системы
+    identity: str               # чьё имя попадёт в журнал MCP-сервера
     reason: str = ""
 
 
@@ -27,7 +27,7 @@ class AuthDecision:
 class ToolAuth:
     """Чтение от имени оператора, запись от имени сервера с одобрением."""
     service: ServiceAccount
-    approvals: set[str] = field(default_factory=set)   # ключи одобренных записей
+    approvals: set[str] = field(default_factory=set)   # ключи одобренных действий
 
     def authorize(self, tool: str, side_effect: bool, token: UserToken,
                   now: float, approval_key: str = "") -> AuthDecision:
@@ -36,11 +36,11 @@ class ToolAuth:
         if not side_effect:
             needed = f"read:{tool}"
             if needed not in token.scopes:
-                return AuthDecision(False, token.user_id, f"нет области {needed}")
+                return AuthDecision(False, token.user_id, f"нет области прав {needed}")
             return AuthDecision(True, token.user_id)
         needed = f"write:{tool}"
         if needed not in self.service.scopes:
-            return AuthDecision(False, self.service.name, f"сервер не имеет {needed}")
+            return AuthDecision(False, self.service.name, f"у сервера нет права {needed}")
         if approval_key not in self.approvals:
             return AuthDecision(False, self.service.name, "нет одобрения оператора")
         return AuthDecision(True, f"{self.service.name} for {token.user_id}")

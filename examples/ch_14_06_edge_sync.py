@@ -12,7 +12,7 @@ EXPORT_FIELDS = ("plant", "line", "defect", "severity", "model_version", "ts")
 
 @dataclass
 class Outbox:
-    """Результаты завода ждут окна связи; идентификатор выводится из содержимого."""
+    """Результаты завода ждут выгрузки; идентификатор вычисляется по содержимому."""
     pending: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def put(self, record: dict[str, Any]) -> str:
@@ -41,7 +41,7 @@ class CentralIntake:
         self.calls += 1
         self.rows.setdefault(rid, record)        # повтор с тем же id ничего не меняет
         if self.calls == self.lose_ack_at:
-            raise ConnectionError("окно связи закрылось до подтверждения")
+            raise ConnectionError("выгрузка оборвалась до подтверждения")
 
 
 @dataclass(frozen=True)
@@ -62,7 +62,7 @@ def build(name: str, version: int, weights: bytes, key: bytes) -> Package:
 def verify(pkg: Package, key: bytes) -> str:
     """Пустая строка, если пакет цел; иначе причина отказа."""
     if not hmac.compare_digest(hmac.new(key, pkg.manifest, "sha256").digest(), pkg.signature):
-        return "подпись манифеста не сходится"
+        return "подпись манифеста неверна"
     meta = json.loads(pkg.manifest)
     if meta["sha256"] != hashlib.sha256(pkg.weights).hexdigest():
         return "хеш весов не совпадает с манифестом"
@@ -76,7 +76,7 @@ class PlantRegistry:
     key: bytes
     evaluate: Callable[[Package], float]         # офлайн-оценка на эталонном наборе завода
     floor: float = 0.90
-    tolerance: float = 0.01                      # допустимое падение к активной версии
+    tolerance: float = 0.01                      # допустимое падение относительно активной версии
     active: Package | None = None
     score: float = 0.0
     previous: list[Package] = field(default_factory=list)

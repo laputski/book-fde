@@ -4,8 +4,8 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-MAX_QUALITY_DROP = 0.02                  # absolute share of tasks
-MAX_GROWTH = 0.10                        # relative growth of p95 and cost
+MAX_QUALITY_DROP = 0.02                  # allowed drop in the share of correct answers
+MAX_GROWTH = 0.10                        # allowed relative growth of p95 and cost
 
 
 @dataclass(frozen=True)
@@ -19,7 +19,7 @@ class Task:
 class Config:
     engagement: str
     model: str
-    reach: int                           # up to how many steps the model copes
+    reach: int                           # largest number of steps the model can handle
     top_k: int
     eur_per_1k_tokens: float
 
@@ -41,7 +41,7 @@ class Row:
 
 
 def fake_system(cfg: Config, task: Task) -> Run:
-    """A deterministic stand-in for an engagement system: mechanism instead of chance."""
+    """A deterministic stand-in for a customer system: the result depends only on the configuration."""
     grounded = cfg.top_k >= 3 or not task.needs_citation
     tokens = 500 + 300 * cfg.top_k + 150 * task.steps
     latency = 200 + 60 * cfg.top_k + (350 if cfg.model == "model-pro" else 120) * task.steps
@@ -82,7 +82,7 @@ if __name__ == "__main__":
     baseline = {row.engagement: row for row in benchmark(tasks, v24, fake_system)}
     assert baseline["CF1"].quality == 1.0 and baseline["CF4"].quality == 0.75
 
-    # module v2.5 lowers the default top_k to 2; CF1 pinned its own value
+    # module v2.5 lowers the default top_k to 2; CF1 sets the value explicitly
     v25 = [c if c.engagement == "CF1" else replace(c, top_k=2) for c in v24]
     report = {row.engagement: row for row in benchmark(tasks, v25, fake_system, baseline)}
     assert report["CF1"].regressions == ()

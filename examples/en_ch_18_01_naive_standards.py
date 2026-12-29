@@ -2,7 +2,7 @@ STANDARDS = """Squad standards, revision 3 (wiki)
 1. An engagement repository has an evaluation set and a release gate.
 2. Every model call lands in a trace.
 3. Prompts are versioned in the repository.
-4. A release is described by a release bundle manifest."""
+4. Every release is described by a release bundle manifest."""
 
 
 def check(repo: dict[str, str], team_confirmed: bool) -> bool:
@@ -16,7 +16,7 @@ if __name__ == "__main__":
         "app.py": 'PROMPT = "You are a bank assistant. Answer briefly."',
     }
     assert check(repo, team_confirmed=True)                     # the "check" passes
-    assert not any(path.startswith("evals/") for path in repo)  # 1: no evaluations
+    assert not any(path.startswith("evals/") for path in repo)  # 1: no evaluation set
     assert "config/observability.json" not in repo              # 2: no tracing
     assert "PROMPT = " in repo["app.py"]                        # 3: prompt hard-coded
     assert "release/manifest.json" not in repo                  # 4: no manifest

@@ -24,7 +24,7 @@ class EvalCase(BaseModel):
     forbidden_citations: tuple[str, ...]
     facts: tuple[str, ...]
     slice: str
-    provenance: str                                 # the incident and trace the case came from
+    provenance: tuple[str, ...]                     # the incident and every trace behind the case
 
 
 class ActionItem(BaseModel):
@@ -44,14 +44,15 @@ class Postmortem(BaseModel):
 
 
 def to_cases(pm: Postmortem) -> list[EvalCase]:
-    first: dict[str, Finding] = {}
+    groups: dict[str, list[Finding]] = {}
     for f in pm.findings:                           # one question from many traces: one case
-        first.setdefault(f"{f.question}|{f.expected_citation}", f)
+        groups.setdefault(f"{f.question}|{f.expected_citation}", []).append(f)
     return [EvalCase(id="reg-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:8],
-                     question=f.question, expected_citation=f.expected_citation,
-                     forbidden_citations=(f.bad_citation,), facts=f.facts,
-                     slice=f"regression/{f.incident_id}", provenance=f"{f.incident_id}/{f.trace_id}")
-            for key, f in first.items()]
+                     question=group[0].question, expected_citation=group[0].expected_citation,
+                     forbidden_citations=tuple(sorted({f.bad_citation for f in group})),
+                     facts=group[0].facts, slice=f"regression/{pm.incident_id}",
+                     provenance=tuple(f"{f.incident_id}/{f.trace_id}" for f in group))
+            for key, group in groups.items()]
 
 
 Ask = Callable[[str], tuple[str, tuple[str, ...]]]
@@ -75,7 +76,7 @@ if __name__ == "__main__":
     pm = Postmortem(
         incident_id="INC-0914",
         causes=("the example answer in the prompt was written from a superseded edition",
-                "the eval set has no questions on editions younger than 30 days",
+                "the evaluation set has no questions on editions younger than 30 days",
                 "the golden probes did not check the edition number in citations"),
         findings=tuple(Finding(incident_id="INC-0914", trace_id=t, question=q,
                                bad_citation="G-12@7#4.2", expected_citation="G-12@8#4.2",
@@ -91,7 +92,8 @@ if __name__ == "__main__":
         pass
 
     cases = to_cases(pm)
-    assert len(cases) == 3 and cases[0].provenance == "INC-0914/tr-000"
+    assert len(cases) == 3
+    assert cases[0].provenance == ("INC-0914/tr-000", "INC-0914/tr-003", "INC-0914/tr-006")
 
     def r119(question: str) -> tuple[str, tuple[str, ...]]:
         return f"{question}: group A, see the source", ("G-12@7#4.2",)
@@ -101,4 +103,4 @@ if __name__ == "__main__":
 
     assert regression_gate(cases, r119) == [case.id for case in cases]     # the R-119 prompt fails
     assert regression_gate(cases, r120) == []
-    print("findings became cases with provenance; the regression slice holds zero tolerance")
+    print("findings became cases with provenance; the regression slice was checked with zero tolerance")

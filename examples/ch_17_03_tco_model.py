@@ -5,13 +5,13 @@ from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from itertools import accumulate
 
 HORIZON = 36
-FTE_MONTH = Decimal(12_000)          # условная полная стоимость ставки в месяц, долларов
+FTE_MONTH = Decimal(12_000)          # условная полная стоимость одной ставки в месяц, долларов
 ZERO = Decimal(0)
 
 
 @dataclass(frozen=True)
 class Scenario:
-    """Объём в миллионах токенов в месяц, прайс в долларах за миллион токенов."""
+    """Объём задан в миллионах токенов в месяц, цена в долларах за миллион токенов."""
     volume0: Decimal
     growth: Decimal                  # множитель объёма за месяц, пока объём ниже потолка
     cap: Decimal
@@ -37,8 +37,8 @@ def units(amount: Decimal, size: Decimal, rounding: str) -> int:
 class Option:
     name: str
     setup: Decimal                   # однократно, в первый месяц
-    people_fte: Decimal              # эксплуатация, оценка, ревью безопасности
-    exit_cost: Decimal               # цена ухода в конце горизонта
+    people_fte: Decimal              # эксплуатация, оценка качества, проверки безопасности
+    exit_cost: Decimal               # цена выхода в конце горизонта
 
     def usage(self, s: Scenario, month: int) -> Decimal:
         raise NotImplementedError
@@ -58,8 +58,8 @@ class ManagedApi(Option):
 class Provisioned(Option):
     block: Decimal = Decimal(5_000)   # миллионов токенов в месяц на блок мощности
     min_blocks: int = 3
-    rate: Decimal = Decimal("0.6")    # доля прайса начала срока, по которой оплачен блок
-    cover: Decimal = Decimal("0.7")   # доля объёма начала срока под обязательством
+    rate: Decimal = Decimal("0.6")    # доля цены на начало срока, по которой оплачен блок
+    cover: Decimal = Decimal("0.7")   # доля объёма на начало срока, покрытая обязательством
     term: int = 12
 
     def usage(self, s: Scenario, month: int) -> Decimal:
@@ -91,7 +91,7 @@ def tco(option: Option, s: Scenario) -> Decimal:
 
 
 def crossover(a: Option, b: Option, s: Scenario) -> int | None:
-    """Первый месяц, начиная с которого a не дороже b до конца горизонта."""
+    """Первый месяц, начиная с которого вариант a не дороже b до конца горизонта."""
     ca, cb = cumulative(a, s), cumulative(b, s)
     month: int | None = None
     for m in range(HORIZON, 0, -1):
@@ -120,10 +120,10 @@ if __name__ == "__main__":
     ranges = {o.name: (min(tco(o, s) for s in scenarios), max(tco(o, s) for s in scenarios))
               for o in options}
     (p_lo, p_hi), (s_lo, s_hi) = ranges["provisioned"], ranges["self_hosted"]
-    assert p_lo < s_lo < s_hi < p_hi                   # цена своего сервинга почти не зависит от объёма и прайса
+    assert p_lo < s_lo < s_hi < p_hi                   # собственное размещение слабо зависит от объёма и цен
 
     falling = replace(base, cuts=((13, Decimal("0.6")), (25, Decimal("0.6"))))
-    assert crossover(own, prov, falling) is None       # при быстром падении цен свой сервинг не окупается
+    assert crossover(own, prov, falling) is None       # при быстром падении цен собственное размещение не окупается
     sharp = replace(base, cuts=((7, Decimal("0.5")),))
     assert all(prov.monthly(sharp, m) > api.monthly(sharp, m) for m in range(7, 13))
     print("TCO за 36 месяцев, тыс. долларов:",

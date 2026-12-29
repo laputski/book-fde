@@ -6,7 +6,7 @@ MAX_WEEKS = 16
 
 
 class Gate(BaseModel):
-    """Ворота: проверяемое условие перехода с неделей и владельцем."""
+    """Ворота: проверяемое условие перехода между фазами, с неделей и владельцем."""
 
     name: str
     week: int = Field(ge=1, le=MAX_WEEKS)
@@ -33,7 +33,7 @@ class Phase(BaseModel):
         if self.gate is None:
             raise ValueError(f"фаза {self.name} не имеет ворот")
         if not self.first_week <= self.gate.week <= self.last_week:
-            raise ValueError(f"ворота {self.gate.name} лежат вне своей фазы")
+            raise ValueError(f"ворота {self.gate.name} стоят вне своей фазы")
         return self
 
 
@@ -61,7 +61,7 @@ class Engagement(BaseModel):
         week = 1
         for phase in self.phases:
             if phase.first_week != week:
-                raise ValueError(f"разрыв в календаре перед фазой {phase.name}")
+                raise ValueError(f"разрыв или наложение перед фазой {phase.name}")
             week = phase.last_week + 1
         if week != self.weeks + 1:
             raise ValueError("фазы не покрывают срок engagement")
@@ -85,7 +85,7 @@ def nordbank() -> Engagement:
         sponsor="Мартин Хаген, технический директор",
         phases=[
             Phase(name="тонкий срез", first_week=1, last_week=1, gate=Gate(
-                name="срез на синтетике", week=1, owner="Мартин Хаген",
+                name="срез на синтетических данных", week=1, owner="Мартин Хаген",
                 exit_criteria=["3 сквозных ответа на синтетических транскриптах",
                                "1 демонстрация спонсору в первую пятницу"])),
             Phase(name="доступ и discovery", first_week=2, last_week=3, gate=Gate(
@@ -95,25 +95,25 @@ def nordbank() -> Engagement:
             Phase(name="интеграция", first_week=4, last_week=5, gate=Gate(
                 name="пилот", week=5, owner="Пер Ульсен",
                 exit_criteria=["20 операторов работают в пилоте",
-                               "p95 ответа ниже 4 секунд"])),
-            Phase(name="оценка", first_week=6, last_week=7, gate=Gate(
-                name="ворота оценки", week=7, owner="Сив Берг",
-                exit_criteria=["набор из 200 размеченных обращений",
-                               "доля верных ссылок на источник не ниже 0.9"])),
+                               "p95 времени ответа ниже 4 секунд"])),
+            Phase(name="оценка качества", first_week=6, last_week=7, gate=Gate(
+                name="ворота оценки качества", week=7, owner="Сив Берг",
+                exit_criteria=["оценочный набор из 200 размеченных обращений",
+                               "доля ответов с верной ссылкой на источник не ниже 0.9"])),
             Phase(name="production", first_week=8, last_week=9, gate=Gate(
                 name="production", week=8, owner="Мартин Хаген",
                 exit_criteria=["1 очередь обслуживается в production",
-                               "дежурство принято на 2 инженеров банка"])),
+                               "дежурство приняли 2 инженера банка"])),
             Phase(name="передача", first_week=10, last_week=12, gate=Gate(
                 name="передача", week=12, owner="Пер Ульсен",
-                exit_criteria=["2 инженера банка ведут выкладку сами",
-                               "0 открытых пунктов в журнале решений"])),
+                exit_criteria=["2 инженера банка выполняют выкладку самостоятельно",
+                               "0 открытых рисков в реестре"])),
         ],
         risks=[
-            RiskEntry(risk="ревью DLP затягивается", probability=0.5, delay_weeks=3,
-                      owner="Ева Ланн", mitigation="заявка в день 1, работа на синтетике"),
-            RiskEntry(risk="ночное окно mainframe закрывает выгрузку", probability=0.3,
-                      delay_weeks=1, owner="Сив Берг", mitigation="зеркало за 30 дней"),
+            RiskEntry(risk="проверка в DLP затягивается", probability=0.5, delay_weeks=3,
+                      owner="Ева Ланн", mitigation="заявка в день 1, синтетические данные"),
+            RiskEntry(risk="ночное окно mainframe блокирует выгрузку", probability=0.3,
+                      delay_weeks=1, owner="Сив Берг", mitigation="зеркало данных за 30 дней"),
             RiskEntry(risk="спонсор меняет очередь пилота", probability=0.2, delay_weeks=2,
                       owner="Мартин Хаген", mitigation="журнал решений, пересмотр на неделе 2"),
         ],
@@ -122,17 +122,17 @@ def nordbank() -> Engagement:
 
 if __name__ == "__main__":
     plan = nordbank()
-    assert plan.gate("production").week == 8          # production наступает раньше конца
+    assert plan.gate("production").week == 8          # выход в production раньше конца срока
     assert [p.gate.week for p in plan.phases if p.gate is not None] == [1, 3, 5, 7, 8, 12]
     assert round(plan.expected_delay(), 2) == 2.2     # ожидаемая задержка в неделях
     try:
         Phase(name="демонстрации", first_week=4, last_week=9)
-        raise AssertionError("фаза без ворот обязана быть отвергнута")
+        raise AssertionError("фаза без ворот должна быть отвергнута")
     except ValidationError as err:
         assert "не имеет ворот" in str(err)
     try:
         Gate(name="успех", week=5, owner="Пер Ульсен", exit_criteria=["агент работает хорошо"])
-        raise AssertionError("условие без числа обязано быть отвергнуто")
+        raise AssertionError("условие без числа должно быть отвергнуто")
     except ValidationError as err:
         assert "непроверяемо" in str(err)
     print(len(plan.phases), "фаз, у каждой свои ворота; ожидаемая задержка",

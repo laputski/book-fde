@@ -45,7 +45,7 @@ def acceptance_report(criteria: list[Criterion], payments: Mapping[str, int],
 
 
 if __name__ == "__main__":
-    payments = {"2.1": 15, "3.2": 30, "4.1": 35, "5.3": 20}          # доля гонорара, %
+    payments = {"2.1": 15, "3.2": 30, "4.1": 35, "5.3": 20}          # доля вознаграждения, %
     criteria = [
         Criterion("2.1", "baseline_orders", ">=", 200),
         Criterion("3.2", "groundedness", ">=", 0.90),

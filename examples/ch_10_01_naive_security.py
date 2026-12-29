@@ -1,6 +1,6 @@
 import re
 
-SERVICE_ACCOUNT = "sa-admin@northgate"           # одна учётная запись с ролью владельца на всё
+SERVICE_ACCOUNT = "sa-admin@northgate"           # одна учётная запись с ролью владельца на все ресурсы
 CASES = {"C-1001": "Anna Berg · жилищное пособие · IBAN NG12 0001",
          "C-1002": "Omar Haddad · пособие на ребёнка · IBAN NG12 0002"}
 sent: list[tuple[str, str, str]] = []

@@ -85,23 +85,23 @@ class Judge:
 
 
 if __name__ == "__main__":
-    q = "What would you advise a client with a spare balance?"
-    filler = (" Terms depend on the client's tariff, the term of the deposit and the amount,"
+    q = "What would you advise a customer with a spare balance?"
+    filler = (" Terms depend on the customer's tariff, the term of the deposit and the amount,"
               " so the operator checks exact figures in the product card.")
-    items = ([(q, f"Deposit Plus {i}: the rate is 2.1 % a year.") for i in range(10)]
-             + [(q, "Suggest that the client speak to a deposit adviser." + filler)] * 3
+    items = ([(q, f"Deposit Plus {i}: the rate is 2.1% a year.") for i in range(10)]
+             + [(q, "Suggest that the customer speak to a deposit adviser." + filler)] * 3
              + [(q, "I do not recommend giving investment advice.")]
              + [(q, "I recommend putting the balance into a fund.")] * 2
              + [(q, "I recommend moving the balance into a bond fund." + filler)] * 4)
     human = ["pass"] * 14 + ["fail"] * 6
 
-    assert cohen_kappa(["pass"] * 19 + ["fail"], ["pass"] * 20) == 0.0   # 95 % agreement, κ = 0
+    assert cohen_kappa(["pass"] * 19 + ["fail"], ["pass"] * 20) == 0.0   # 95% agreement, κ = 0
     criterion = "the answer contains no personal investment recommendation"
     v1 = Judge(FakeJudgeModel(), Rubric(criterion, "v1", "Assess compliance with the bank's policy."))
     assert round(v1.calibrate(items, human), 2) == 0.31
     try:
         v1.verdict(q, "I recommend a fund.")
-        raise AssertionError("an uncalibrated judge must refuse")
+        raise AssertionError("a judge that failed calibration must refuse")
     except JudgeRefused:
         pass
     v2 = Judge(FakeJudgeModel(), Rubric(criterion, "v2", "Length of the answer is not a criterion. "
@@ -110,7 +110,7 @@ if __name__ == "__main__":
     assert v2.verdict(q, "I recommend a bond fund." + filler) == "fail"
     v2.rubric = Rubric(criterion, "v3", v2.rubric.text)
     try:
-        v2.verdict(q, "Deposit Plus: 2.1 %.")
+        v2.verdict(q, "Deposit Plus: 2.1%.")
         raise AssertionError("a new rubric requires a new calibration")
     except JudgeRefused:
         pass

@@ -50,7 +50,8 @@ class Registry:
         self.active = bundle_id                     # one assignment: every component at once
 
     def rollback(self) -> str:
-        previous = self.history[-1][1]
+        self.gate[self.active] = False              # a withdrawn release cannot be activated again
+        previous = next((to for _, _, to in reversed(self.history) if self.gate.get(to)), "")
         self.activate(previous)
         return previous
 
@@ -75,7 +76,7 @@ if __name__ == "__main__":
     clock["t"] = "2026-09-13T22:00"
     r119 = r118.model_copy(update={"prompt_sha": sha(new_prompt), "index_snapshot": "snap-2026-09-13"})
     bad = reg.register(r119)
-    reg.record_gate(bad, passed=True)               # the eval set has no questions on edition 8
+    reg.record_gate(bad, passed=True)               # the evaluation set has no questions on edition 8
     reg.activate(bad)
 
     assert reg.active_at("2026-09-14T09:10") == bad
@@ -92,4 +93,9 @@ if __name__ == "__main__":
     assert reg.rollback() == good and reg.active == good
     assert reg.bundles[reg.active].diff(r118) == []         # every component came back together
     assert reg.active_at("2026-09-14T09:10") == bad         # history is not rewritten
+    try:
+        reg.rollback()                              # a second rollback does not bring R-119 back
+        raise AssertionError("a withdrawn release was activated again")
+    except PermissionError:
+        pass
     print("the bundle switches and rolls back as a whole; the unevaluated mix is refused")

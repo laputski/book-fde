@@ -6,8 +6,8 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class Evidence:
     engagement: str                   # код досье затронутого заказчика
-    workaround_hours: int             # измерено по журналу времени
-    links: tuple[str, ...]            # трассы, прогоны оценки, записи журнала решений
+    workaround_hours: int             # измерено по журналу учёта времени
+    links: tuple[str, ...]            # трассы, прогоны оценки качества, записи журнала решений
 
 
 @dataclass(frozen=True)
@@ -41,16 +41,16 @@ class FeatureRequest:
             f"Стоимость обхода: {hours} ч, {hours * hourly_cost} EUR",
             "Доказательства:", *rows,
             f"Предлагаемый интерфейс: {self.proposed_interface}",
-            f"Если не строить: {self.if_not_built}",
+            f"Если не реализовать: {self.if_not_built}",
         ])
 
 
 if __name__ == "__main__":
     request = FeatureRequest(
         title="Одобрение, привязанное к аргументам, как примитив платформы",
-        problem="прерывание одобрения содержит имя действия, но не его аргументы и срок",
+        problem="запрос одобрения содержит имя действия, но не его аргументы и срок",
         proposed_interface="interrupt(action, args_hash, approver_role, ttl_s) -> ApprovalToken",
-        if_not_built="каждое engagement пишет свою обёртку; дефект обёртки исправляется N раз",
+        if_not_built="каждый engagement без модуля пишет свою обёртку; её дефект исправляют N раз",
         evidence=(Evidence("CF4", 96, ("trace:or-0412", "eval:or-approvals@3")),
                   Evidence("CF1", 140, ("decision:D-31", "eval:nb-approvals@5")),
                   Evidence("CF5", 120, ("trace:ng-0907", "decision:D-12"))),

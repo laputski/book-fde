@@ -33,7 +33,7 @@ if __name__ == "__main__":
     assert worker.advance("C-104233") == "wait_for_customer" and len(crm.letters) == 1
 
     worker = Worker(crm)                               # a deploy: a new process
-    assert worker.runs == {}                           # files in progress are forgotten
+    assert worker.runs == {}                           # the files in progress are forgotten
     worker.advance("C-104233")
     worker.advance("C-104233")
     assert len(crm.letters) == 2                       # the customer got a second request

@@ -80,6 +80,7 @@ class Screen:
     """The client: applies events strictly in order and remembers the last number."""
     last_seq: int = 0
     text: str = ""
+    started: set[str] = field(default_factory=set)
     tool_log: list[str] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
     pending: dict[str, ApprovalRequest] = field(default_factory=dict)
@@ -94,8 +95,11 @@ class Screen:
             case Token(text=text):
                 self.text += text
             case ToolStart(call_id=call_id, tool=tool):
+                self.started.add(call_id)
                 self.tool_log.append(f"{call_id} {tool}: running")
             case ToolResult(call_id=call_id, ok=ok, summary=summary, sources=sources):
+                if call_id not in self.started:
+                    raise ValueError(f"{call_id}: the result arrived before the call started")
                 self.tool_log.append(f"{call_id}: {'done' if ok else 'error'}, {summary}")
                 self.sources.extend(sources)
             case ApprovalRequest() as request:
@@ -109,11 +113,12 @@ if __name__ == "__main__":
     log = EventLog("run-12")
     log.emit(Token(text="Per the sepsis protocol "))
     log.emit(ToolStart(call_id="c1", tool="get_allergies", args={"patient": "P-12"}))
-    log.emit(ToolResult(call_id="c1", ok=True, summary="no allergies found",
+    log.emit(ToolResult(call_id="c1", ok=True, summary="no allergy records found",
                         sources=["ehr:AllergyIntolerance?patient=P-12"]))
     log.emit(Token(text="ceftriaxone is indicated."))
     log.emit(ApprovalRequest(request_id="a1", tool="place_order",
-                             args={"drug": "ceftriaxone", "dose": "2 g", "route": "iv"}, expires_at=900.0))
+                             args={"patient": "P-12", "drug": "ceftriaxone", "dose": "2 g", "route": "iv"},
+                             expires_at=900.0))
     log.emit(Final(status="waiting_for_approval"))
 
     screen = Screen()
@@ -124,10 +129,12 @@ if __name__ == "__main__":
     assert screen.text == "Per the sepsis protocol ceftriaxone is indicated."
     assert len(screen.tool_log) == 2 and screen.sources == ["ehr:AllergyIntolerance?patient=P-12"]
     assert list(screen.pending) == ["a1"] and screen.status == "waiting_for_approval"
-    try:
-        Screen().apply(parse_sse(to_sse(log.events[1])))
-        raise AssertionError("a missing first event must be noticed")
-    except ValueError:
-        pass
+    orphan = EventLog("run-13").emit(ToolResult(call_id="c9", ok=True, summary="the call never started"))
+    for broken in (log.events[1], orphan):      # the first event is missing; a result without tool_start
+        try:
+            Screen().apply(parse_sse(to_sse(broken)))
+            raise AssertionError("a defect in the stream must be noticed")
+        except ValueError:
+            pass
     assert to_sse(log.events[4]).startswith("id: 5\nevent: approval_request\n")
     print("the interface builds the screen from the event log and resumes the stream without loss")

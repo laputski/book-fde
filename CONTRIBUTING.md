@@ -95,14 +95,129 @@ at level 1 may open with a reference to a hidden passage. Naive tabs,
 
 ## Prose
 
-- No em dashes outside code listings, including headings, table cells and
-  diagram labels: `tools/style_lint.py` fails on them. Use a verb instead.
+- English files contain no em dashes outside code listings, including
+  headings, table cells and diagram labels: use a verb instead. Russian
+  files use a dash where grammar requires it: between a nominal subject and
+  a nominal predicate, and in place of an omitted verb. A pair of dashes
+  around a parenthesis is not used in either language: use commas, brackets
+  or a separate sentence. `tools/style_lint.py` enforces all three rules.
+- `tools/style_lint.py` also reports, in Russian chapters, words that the
+  glossary below translates. The original may stand in brackets, in code and
+  in the title of a source. When a term joins the glossary, add its unwanted
+  forms to `UNTRANSLATED` and a bait to `tests/test_style_lint.py`.
 - Scientific register, precise terms, definitions for every term the
   chapter introduces (`dl.def`; in Russian the `dt` ends with
-  `<span class="en">(original term)</span>`). No em-dashes as connectors;
-  use verbs. Paragraphs of three to five sentences.
+  `<span class="en">(original term)</span>`). Paragraphs of three to five
+  sentences.
 - Internal links carry `data-secref`: `<a href="#s-9-4" data-secref="9.4">`.
   Only ids that `data/spec.json` promises.
+
+### Complete and natural sentences
+
+These rules apply to every string a reader sees: paragraphs, table cells,
+captions, diagram labels, `aria-label`, annotations and the comments and
+messages inside listings.
+
+1. **No omitted words.** A noun keeps the words that identify it: «ворота
+   выхода в production», not «ворота production»; "the production-access
+   gate", not "the access gate" when the chapter has several. A reader who
+   opens one paragraph out of context knows which object it is about.
+2. **Full sentences.** Verbless enumerations («Первая часть: интеграция, то
+   есть…») become sentences with a subject and a verb. A sentence with a
+   semicolon usually reads better as two; a colon introduces a list.
+   In Russian prose an explanation follows a connective that names the relation
+   («поскольку», «поэтому», «например», «то есть») or starts a new sentence.
+3. **Russian grammar, not a translation from English.** A dash joins a nominal
+   subject and predicate where a translation would say «является»; active
+   voice when the actor is known; no chains of three genitives; no calques («офицер
+   комплаенса», «утилизация инженеров»).
+4. **English written for native readers.** British spelling, correct
+   articles, no chains of "of the". A gate is passed, not crossed. The
+   English text states the same claims in the same paragraphs as the Russian
+   one, but it is not a word-for-word translation.
+5. **The author speaks in the first person plural** («мы различаем», "we
+   distinguish"). The text does not describe itself: no «Глава строит», "This
+   section shows".
+6. **The first sentence of a paragraph is its claim.** A number is followed
+   by what it implies.
+7. **Abbreviations and terms are expanded at first mention in a chapter**,
+   except those every engineer knows (API, HTTP, JSON, SQL, GPU).
+
+### Terminology of the Russian text
+
+An English term that has an established Russian equivalent is translated; the
+original is given in brackets once, at the first mention in a chapter.
+Product, API, field, file and protocol names are not translated. The words
+engagement (masculine, indeclinable), production, discovery and checkpoint
+stay in English because the book defines them.
+
+| English term | Russian form in the text |
+|---|---|
+| engagement | engagement, несклоняемое, **мужской род** («один длинный engagement», «три engagement», не «engagements») |
+| production | production, несклоняемое; при возможности «среда production», «выход в production» |
+| discovery | discovery (определён в главе 2); «интервью в ходе discovery» вместо «discovery-интервью» |
+| scoping | определение объёма работ (scoping) |
+| scope (работ / прав) | объём работ / область прав |
+| SOW | описание объёма работ (SOW) |
+| gate | ворота: ворота выхода в production, ворота оценки качества, ворота релиза, ворота передачи системы |
+| eval set, evals | оценочный набор; оценка качества |
+| pipeline | конвейер |
+| data engineering, context engineering | инженерия данных, инженерия контекста |
+| retrieval / chunk / chunking / embeddings / ingestion | поиск (retrieval) / фрагмент / разбиение на фрагменты / эмбеддинги / загрузка и разбор документов |
+| reranker, reranking | переранжировщик, переранжирование |
+| tool calling | вызов инструментов |
+| agent-assist | ассистент оператора |
+| alias (модели) | псевдоним модели (alias) |
+| legacy | унаследованные системы |
+| silo | изолированное хранилище данных (silo) |
+| confused deputy | обманутый посредник (confused deputy) |
+| principal | субъект доступа (principal) |
+| allow-list | список разрешённых … (инструментов, адресов) |
+| governance | управление рисками и контроль (governance) |
+| red-teaming | состязательное тестирование (red teaming) |
+| replay / resume | воспроизведение / возобновление |
+| checkpoint | checkpoint (определён в главе 9), несклоняемое, мужской род |
+| barge-in | перебивание (barge-in) |
+| streaming | потоковая передача |
+| automation bias | предвзятость автоматизации (automation bias) |
+| golden probe | контрольный запрос (golden probe) |
+| release bundle, bundle | пакет выпуска (release bundle) |
+| kill switch | выключатель (kill switch) |
+| LLM-native metrics | метрики, специфичные для языковых моделей |
+| cost-per-request, tokens/sec | стоимость запроса, токены в секунду |
+| granular tracing | детальная трассировка |
+| provisioned throughput | выделенная пропускная способность (provisioned throughput) |
+| batch / online | пакетная обработка / онлайн-обработка |
+| sizing, serving | расчёт аппаратуры, обслуживание модели |
+| rate limiter | ограничитель частоты запросов |
+| endpoint | конечная точка (endpoint) |
+| business case | бизнес-обоснование |
+| burst / token bucket | всплеск / ведро токенов (token bucket) |
+| edge case | граничный случай |
+| lock-in | зависимость от поставщика |
+| lower / upper tier (модели) | модель младшего / старшего уровня |
+| self-hosting / on-prem / in-tenancy | собственное размещение модели / на площадке заказчика / в облачном контуре заказчика |
+| edge | edge, то есть исполнение на площадке завода (определить при первом упоминании) |
+| open-weights | модель с открытыми весами |
+| frontier model | передовая модель |
+| self-reflection | самопроверка (self-reflection) |
+| chargeback | внутренний перерасчёт затрат (chargeback) |
+| feature request | заявка на функцию продукта (feature request) |
+| roadmap | дорожная карта продукта |
+| multi-client deployment | развёртывание у нескольких заказчиков |
+| change management | управление изменениями |
+| reference architecture | эталонная архитектура |
+| build / buy / partner | разработать самим / купить / привлечь партнёра |
+| vendor | поставщик («поставщик облака», «поставщик модели»); «вендор» только если нужно отличить работодателя FDE |
+| squad | команда FDE (squad), далее «команда FDE» |
+| staffing | распределение инженеров по заказчикам (staffing) |
+| utilisation | загрузка (utilisation) |
+| presales, Sales | предпродажный этап, отдел продаж |
+| hiring loop | процесс найма |
+| benchmark | сравнительный тест (benchmark) |
+| co-building | совместная разработка |
+| stakeholder | стейкхолдер (допустимо), лучше «заинтересованная сторона» или конкретная роль |
+| CISO, DPO | директор по информационной безопасности (CISO), ответственный за защиту персональных данных (DPO) |
 
 ### Direct statements
 

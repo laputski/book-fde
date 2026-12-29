@@ -70,7 +70,7 @@ class GroundedAssistant:
 
 
 def compatibility_test(config: ClientConfig) -> list[str]:
-    """One contract for all; runs on every configuration at every release."""
+    """One shared contract: runs on every configuration at every release."""
     bot, ns = GroundedAssistant(config), config.namespace
     failures: list[str] = []
     leaked = bot.prompt("question", [Passage("other/doc-1", "foreign document", 0.99)]) or ""
@@ -100,7 +100,7 @@ if __name__ == "__main__":
                      public_users=True, actions={"submit_request": ApprovalPolicy(approver_role="resident")}),
         ClientConfig(schema_version=4, client="helix", prompt_id="hx-maint@1", min_score=0.60,
                      offline=True, model_host="on_site",
-                     actions={"order_part": ApprovalPolicy(approver_role="site_engineer", ttl_s=3600)}),
+                     actions={"order_part": ApprovalPolicy(approver_role="plant_engineer", ttl_s=3600)}),
     ]
     assert {c.client: compatibility_test(c) for c in configs} == {c.client: [] for c in configs}
     base = {"schema_version": 4, "client": "helix", "prompt_id": "hx-maint@1", "min_score": 0.6}

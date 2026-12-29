@@ -62,20 +62,20 @@ def due(decisions: list[Decision], today: date) -> list[int]:
 
 if __name__ == "__main__":
     adr = Decision(
-        number=7, title="Эндпоинт модели для дел жителей", status="accepted",
+        number=7, title="Конечная точка модели для дел жителей", status="accepted",
         decided_on=date(2026, 9, 14), point=2,
-        context="Объём растёт на 12 % в месяц; команда эксплуатации города составляет 1.5 ставки.",
+        context="Объём растёт на 12 % в месяц; на эксплуатацию у города 1.5 ставки.",
         drivers=("стабильность объёма", "резидентность", "эксплуатация"),
-        decision="Региональный эндпоинт с оплатой за токены внутри сервисного периметра.",
-        alternatives=(Alternative(name="provisioned", rejected_because="стабильной базы объёма ещё нет, "
+        decision="Региональная конечная точка с оплатой за токены внутри сервисного периметра.",
+        alternatives=(Alternative(name="provisioned", rejected_because="стабильного объёма ещё нет, "
                                   "пересечение ожидается на десятом месяце"),
-                      Alternative(name="open_weights", rejected_because="требует 1.5 ставки дежурств, "
-                                  "которых у города нет")),
+                      Alternative(name="open_weights", rejected_because="вместе с MCP-серверами требует 2.0 ставки, "
+                                  "а у города 1.5")),
         consequences=("счёт растёт вместе с объёмом до пересмотра", "промпты настраиваются под одну модель"),
         reversal_weeks=6, reversal_usd=60_000, review_on=date(2027, 5, 14))
     text = render(adr)
     assert text.startswith("# ADR-007:") and "точка вариации 2" in text
-    assert text.count("отвергнута, потому что") == 2
+    assert text.count("отвергнута, потому что") == 2 and "2.0 ставки" in text
     assert due([adr], date(2027, 5, 1)) == [] and due([adr], date(2027, 5, 14)) == [7]
     try:
         Decision.model_validate(adr.model_dump() | {"alternatives": (), "review_on": date(2026, 9, 1)})

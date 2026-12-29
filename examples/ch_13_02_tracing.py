@@ -7,6 +7,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import quote, unquote
 
 type Attr = str | int | float | bool
 
@@ -69,14 +70,14 @@ def inject() -> dict[str, str]:
     ctx = CURRENT.get()
     assert ctx is not None, "inject вне спана"
     return {"traceparent": f"00-{ctx.trace_id}-{ctx.span_id}-01",
-            "baggage": ",".join(f"{k}={v}" for k, v in BAGGAGE.get())}
+            "baggage": ",".join(f"{k}={quote(v, safe='')}" for k, v in BAGGAGE.get())}
 
 
 @contextmanager
 def extracted(carrier: dict[str, str]) -> Iterator[None]:
     """Принимающая сторона: удалённый родитель и baggage из заголовков."""
     _, trace_id, span_id, _ = carrier["traceparent"].split("-")
-    pairs = tuple((k, v) for k, v in (p.split("=", 1) for p in carrier["baggage"].split(",") if p))
+    pairs = tuple((k, unquote(v)) for k, v in (p.split("=", 1) for p in carrier["baggage"].split(",") if p))
     parent, bag = CURRENT.set(SpanContext(trace_id, span_id)), BAGGAGE.set(pairs)
     try:
         yield
@@ -164,7 +165,7 @@ if __name__ == "__main__":
     def backend(headers: dict[str, str]) -> int:
         with extracted(headers), billing.span("SELECT charges", {"db.system.name": "postgresql"}):
             clock.advance(0.2)
-        return 300
+        return 30
 
     outcomes: Iterator[TimeoutError | None] = iter([TimeoutError("billing: нет ответа за 2 с"), None])
 
@@ -180,7 +181,7 @@ if __name__ == "__main__":
     with (baggage(request), gateway.span("POST /assist"),
           gateway.span("invoke_agent assist", {"gen_ai.operation.name": "invoke_agent"})):
         with gateway.span("step 1", {"orion.agent.step": 1}):
-            search("почему списали 300 рублей")
+            search("почему списали 30 евро")
             chat("план", 1.1, (5_000, 4_200, 60))
         with gateway.span("step 2", {"orion.agent.step": 2}):
             try:
@@ -206,4 +207,8 @@ if __name__ == "__main__":
     step_2 = next(s for s in spans if s.name == "step 2")
     assert root.duration == 6.2 and step_2.duration == 4.8
     assert slowest.name == "chat model-flash" and slowest.parent_id == step_2.context.span_id
+    with baggage({"orion.tenant": "дом, интернет"}), gateway.span("encoding"):
+        carrier = inject()                             # запятая и кириллица кодируются процентами, как требует W3C Baggage
+    with extracted(carrier):
+        assert dict(BAGGAGE.get()) == {"orion.tenant": "дом, интернет"}
     print(f"трасса {root.context.trace_id[:8]}: {len(spans)} спанов, дольше всех {slowest.name} в шаге 2")

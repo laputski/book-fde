@@ -10,7 +10,7 @@ Tool = Callable[[str], str]
 
 
 class TaskContract(BaseModel):
-    """Всё, что работник узнаёт о задаче. Полей сверх объявленных нет."""
+    """Всё, что работник узнаёт о задаче. Необъявленные поля запрещены."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     goal: str
@@ -25,7 +25,7 @@ class Diagnosis(BaseModel):
     model_config = ConfigDict(extra="forbid")
     cause: str
     elements: list[str]
-    evidence: list[str]                     # только идентификаторы алармов
+    evidence: list[str]                     # только идентификаторы сигналов
 
 
 class Impact(BaseModel):
@@ -93,7 +93,7 @@ def triage(sup: Supervisor, alarm: str, now: float, sla_s: float = 180.0) -> dic
     impact = sup.delegate("impact", TaskContract(
         goal="затронутые абоненты по бизнес-единицам", inputs=ask, max_steps=4,
         allowed_tools=frozenset({"count_subscribers"}),
-        deadline_at=phase_one, output_schema="Impact"), started_at=now)
+        deadline_at=now + 60.0, output_schema="Impact"), started_at=now)
     facts = {
         "cause": diagnosis.cause if isinstance(diagnosis, Diagnosis) else "причина уточняется",
         "subscribers": str(impact.subscribers) if isinstance(impact, Impact) else "оценивается",
@@ -111,7 +111,7 @@ def diagnose(ctx: Context, tools: Mapping[str, Tool]) -> dict[str, Any]:
     ctx.messages.append(raw)                # сырой вывод остаётся в этом контексте
     node = raw.split()[1]
     ctx.messages.append(tools["read_topology"](node))
-    return {"cause": "обрыв магистрального линка", "elements": [node, "agg-12"],
+    return {"cause": "обрыв магистральной линии", "elements": [node, "agg-12"],
             "evidence": [ctx.contract.inputs["alarm"]]}
 
 
@@ -136,7 +136,8 @@ if __name__ == "__main__":
         "draft_status": lambda text: text,
         "restart_node": lambda n: f"{n} перезагружен",
     }
-    workers = {"diagnostics": Worker("diagnostics", frozenset(TOOLS) - {"draft_status"}, 70, diagnose),
+    network = frozenset({"read_alarms", "read_topology", "restart_node"})
+    workers = {"diagnostics": Worker("diagnostics", network, 70, diagnose),
                "impact": Worker("impact", frozenset({"count_subscribers"}), 50, assess),
                "communications": Worker("communications", frozenset({"draft_status"}), 20, announce)}
     sup = Supervisor(workers, TOOLS)
@@ -152,7 +153,10 @@ if __name__ == "__main__":
     assert sup.contexts["communications"].tools == ("draft_status",)
 
     workers["impact"] = Worker("impact", frozenset({"count_subscribers"}), 120, assess)
-    slow = Supervisor(workers, TOOLS)                   # оценка влияния не успевает к сроку фазы
+    slow = Supervisor(workers, TOOLS)                   # оценка влияния не успевает к своему сроку
     late = triage(slow, "A-1071", now=0.0)
     assert late["subscribers"] == "оценивается" and "оценивается" in late["draft"]
+    workers["impact"] = Worker("impact", frozenset({"count_subscribers"}), 65, assess)
+    after_60 = triage(Supervisor(workers, TOOLS), "A-1071", now=0.0)    # у оценки влияния свой срок, 60 с
+    assert after_60["subscribers"] == "оценивается"
     print("контракты, изолированные контексты, срок и слияние: сводка готова к сроку")

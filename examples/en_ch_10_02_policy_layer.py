@@ -11,7 +11,7 @@ OWNERS = {"A-2291": "cit-4471", "A-2292": "cit-9013"}   # application -> citizen
 
 @dataclass(frozen=True)
 class Principal:
-    agent: str                  # this agent's service account, one per agent
+    agent: str                  # the service account, separate for every agent
     on_behalf_of: str           # the citizen on whose behalf the session runs
     roles: frozenset[str]
 
@@ -68,8 +68,11 @@ class PolicyEngine:
         for name, check in rule.args.items():
             if not check(call.args[name], who):
                 return Decision(False, f"argument {name} violates a constraint")
-        if rule.write and approval_key(who, call) not in self.approvals:
-            return Decision(False, "a write needs the citizen's confirmation", needs_approval=True)
+        if rule.write:
+            key = approval_key(who, call)
+            if key not in self.approvals:
+                return Decision(False, "a write needs the citizen's confirmation", needs_approval=True)
+            self.approvals.remove(key)          # one confirmation permits one call
         return Decision(True, "allowed")
 
 
@@ -112,7 +115,8 @@ if __name__ == "__main__":
     confirmed = ToolCall("file_request", {"application_id": "A-2291", "kind": "address_change"})
     engine.approvals.add(approval_key(anna, confirmed))     # the citizen confirmed in the UI
     assert engine.decide(anna, confirmed).allowed
+    assert engine.decide(anna, confirmed).needs_approval    # a confirmation does not work twice
     changed = ToolCall("file_request", {"application_id": "A-2291", "kind": "document_upload"})
-    assert engine.decide(anna, changed).needs_approval      # a confirmation does not carry over
-    assert len(engine.log) == 5 and sum(allowed for _, _, allowed, _ in engine.log) == 1
+    assert engine.decide(anna, changed).needs_approval      # nor for another request
+    assert len(engine.log) == 6 and sum(allowed for _, _, allowed, _ in engine.log) == 1
     print("the injection proposed three calls, the policy engine let none of them through")

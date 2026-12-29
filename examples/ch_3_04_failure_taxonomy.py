@@ -4,11 +4,11 @@ from dataclasses import dataclass
 
 
 class ModelCallError(Exception):
-    """Отказ вызова модели, различённый по способу восстановления."""
+    """Отказ вызова модели; подклассы различаются способом восстановления."""
 
 
 class Transient(ModelCallError):
-    """429 и 5xx: обращение не выполнено, состояние не изменилось."""
+    """429 и 5xx: ответа нет, состояние не изменилось."""
 
     def __init__(self, message: str, retry_after_s: float = 1.0) -> None:
         super().__init__(message)
@@ -16,7 +16,7 @@ class Transient(ModelCallError):
 
 
 class Truncated(ModelCallError):
-    """Модель упёрлась в потолок выходных токенов: ответ оборван."""
+    """Ответ оборван: модель достигла потолка выходных токенов."""
 
 
 class SchemaViolation(ModelCallError):
@@ -24,7 +24,7 @@ class SchemaViolation(ModelCallError):
 
 
 class Refusal(ModelCallError):
-    """Модель отказалась отвечать: тот же промпт даст тот же результат."""
+    """Модель отказалась отвечать: повтор промпта обычно даёт тот же отказ."""
 
 
 @dataclass(frozen=True)
@@ -52,11 +52,11 @@ class RawResponse:
 
 
 def classify(resp: RawResponse, validates: bool) -> ModelCallError | None:
-    """Порядок проверок важен: усечение распознаётся до разбора JSON."""
+    """Порядок проверок важен: усечение распознаётся раньше нарушения схемы."""
     if resp.status == 429:
         return Transient("исчерпана квота токенов в минуту", resp.retry_after_s)
     if resp.status >= 500:
-        return Transient(f"сторона модели ответила {resp.status}")
+        return Transient(f"поставщик модели вернул код {resp.status}")
     if resp.finish_reason == "length":
         return Truncated("ответ оборван по потолку выходных токенов")
     if resp.finish_reason == "refusal":

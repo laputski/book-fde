@@ -35,7 +35,7 @@ def q(value: float, **dims: int) -> Q:
 
 
 DAY, MONTH = q(86_400, s=1), q(30 * 86_400, s=1)
-# Load by hour of day in tenths of the mean: a night dip and two shift peaks.
+# Load by hour of day in tenths of the mean: an overnight dip and two shift peaks.
 PROFILE = (3, 3, 3, 3, 3, 5, 15, 24, 22, 18, 15, 13, 10, 11, 19, 17, 14, 11, 8, 6, 5, 4, 5, 3)
 
 
@@ -48,10 +48,10 @@ class Workload:
 
 @dataclass(frozen=True)
 class Tariff:
-    """An illustrative price list and throughput conversion, not a vendor's prices."""
+    """An illustrative price list and conversion weights, not a vendor's prices."""
     input_usd: Q               # usd/tok
     output_usd: Q              # usd/tok
-    output_weight: float       # how many input tokens one output token costs
+    output_weight: float       # how many input tokens one output token counts as
     per_gsu: Q                 # tok/s per unit of provisioned capacity
     gsu_month_usd: Q           # usd per unit per month
 
@@ -68,7 +68,7 @@ def units_for(rate: Q, t: Tariff) -> int:
 
 
 def monthly_cost(w: Workload, t: Tariff, units: int) -> Q:
-    """A subscription of units plus the spillover above it at the per-token price."""
+    """A subscription to the given units plus per-token billing of the load above it."""
     capacity = t.per_gsu * q(units, gsu=1)
     load = [average_rate(w, t).value * p / 10 for p in PROFILE]
     spill = sum(max(0.0, x - capacity.value) for x in load) / sum(load)
@@ -84,7 +84,7 @@ if __name__ == "__main__":
     avg = average_rate(online, tariff)
     peak, floor = avg * (max(PROFILE) / 10), avg * (min(PROFILE) / 10)
     assert avg.dims == (("s", -1), ("tok", 1)) and round(avg.value) == 2_444
-    assert round((peak * q(60, s=1)).value) == 352_000      # tokens in the peak minute
+    assert round((peak * q(60, s=1)).value) == 352_000      # tokens per minute of the peak hour
     try:
         mixed = online.docs_per_day + online.input_per_doc
         raise AssertionError(f"documents were added to tokens: {mixed}")
@@ -95,5 +95,5 @@ if __name__ == "__main__":
     assert plans == {"paygo": 0, "floor": 2, "peak": 9}
     assert all(c.dims == (("usd", 1),) for c in cost.values())
     assert cost["floor"].value < cost["paygo"].value < cost["peak"].value
-    assert cost["peak"].value > 2 * cost["paygo"].value      # the peak guarantee outprices the tokens
+    assert cost["peak"].value > 2 * cost["paygo"].value      # guaranteeing the peak costs more than the tokens
     print("units:", plans, "dollars a month:", {k: round(c.value) for k, c in cost.items()})

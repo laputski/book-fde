@@ -9,7 +9,7 @@ class QuotaExceeded(Exception):
 
 @dataclass
 class FakeModel:
-    """Модель за квотой в скользящую минуту; часы в миллисекундах."""
+    """Модель с квотой на скользящую минуту; время в миллисекундах."""
     now_ms: int = 0
     window: list[tuple[int, int]] = field(default_factory=list)
 
@@ -31,7 +31,7 @@ def process_backlog(docs: list[int], model: FakeModel) -> tuple[int, int]:
             model.generate(tokens, max_output=100)
             done += 1
         except QuotaExceeded:
-            failed += 1                        # документ потерян, следующий идёт сразу
+            failed += 1                        # документ потерян, следующий отправляется сразу
     return done, failed
 
 
@@ -39,4 +39,4 @@ if __name__ == "__main__":
     backlog = [1_100] * 1_000                  # утренняя выгрузка нарядов одного завода
     done, failed = process_backlog(backlog, FakeModel())
     assert (done, failed) == (249, 751)         # три четверти выгрузки потеряны
-    print(f"обработано {done}, потеряно на квоте {failed}")
+    print(f"обработано {done}, потеряно из-за квоты {failed}")

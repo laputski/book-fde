@@ -4,17 +4,17 @@ from dataclasses import dataclass, field
 
 REQUIRED_SECTIONS = ("ROLE", "BOUNDARIES", "ANSWER FORMAT", "ESCALATION")
 PLACEHOLDER = re.compile(r"\{\{[^}]+\}\}")
-MAX_PREFIX_TOKENS = 4_000
+MAX_INSTRUCTION_TOKENS = 1_500
 
 
 class PromptInvalid(Exception):
-    """The text of the instruction fails a check and never enters the registry."""
+    """The instruction text fails a check and does not enter the registry."""
 
 
 @dataclass(frozen=True)
 class Prompt:
     name: str
-    version: str                  # a release, not "the latest"
+    version: str                  # a specific release, not "latest"
     body: str
 
     @property
@@ -30,11 +30,11 @@ def check(prompt: Prompt) -> list[str]:
     problems = []
     missing = [s for s in REQUIRED_SECTIONS if s not in prompt.sections()]
     if missing:
-        problems.append(f"required sections are absent: {missing}")
+        problems.append(f"required sections are missing: {missing}")
     if PLACEHOLDER.search(prompt.body):
-        problems.append("unresolved template braces remain")
-    if len(prompt.body) // 2 > MAX_PREFIX_TOKENS:
-        problems.append("the instruction is longer than the prefix budget")
+        problems.append("unfilled template placeholders remain")
+    if len(prompt.body) // 2 > MAX_INSTRUCTION_TOKENS:
+        problems.append("the instruction is longer than its own budget")
     return problems
 
 
@@ -51,7 +51,7 @@ class PromptRegistry:
         key = (prompt.name, prompt.version)
         earlier = self.released.get(key)
         if earlier is not None and earlier.digest != prompt.digest:
-            raise PromptInvalid(f"version {prompt.version} was released with another text")
+            raise PromptInvalid(f"version {prompt.version} has already been released with a different text")
         self.released[key] = prompt
         return prompt
 
@@ -60,7 +60,7 @@ class PromptRegistry:
 
 
 BODY_V1 = """## ROLE
-The assistant of an Orion Telecom chat operator.
+Assistant to an Orion Telecom chat operator.
 ## BOUNDARIES
 Never promise compensation: that decision belongs to the operator.
 ## ANSWER FORMAT
@@ -89,6 +89,7 @@ if __name__ == "__main__":
         pass
 
     v2 = registry.release(Prompt("agent_assist", "2026-03-11", BODY_V1 + "## LANGUAGE\nAnswer in the customer's language.\n"))
-    assert v2.digest != v1.digest                     # another prefix, another cache
+    assert v2.digest != v1.digest                     # a different prefix, a different cache
     assert check(Prompt("agent_assist", "x", BODY_V1 + "{{tenant}}")) != []
+    assert check(Prompt("agent_assist", "x", BODY_V1 + "a" * 3_200)) != []   # longer than its budget
     print(f"{len(registry.released)} versions released, current {v2.version} · {v2.digest}")

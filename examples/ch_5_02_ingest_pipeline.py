@@ -5,14 +5,14 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-MAX_CHUNK = 220         # символов в чанке до переноса остатка в следующий
-MIN_TEXT = 40           # меньше этого парсер считается не справившимся
+MAX_CHUNK = 220         # предел в символах для примера; в Meridian около 1000
+MIN_TEXT = 40           # если текста меньше, разбор считается неудачным
 HEADING = re.compile(r"^##\s+(.+)$")
 
 
 @dataclass(frozen=True)
 class RawDoc:
-    """То, что пришло из SharePoint: текст либо извлечён парсером, либо нет."""
+    """Документ из источника; если парсер не извлёк текста, поле text равно None."""
     id: str
     title: str
     department: str
@@ -32,7 +32,7 @@ class IndexedChunk:
 
 
 def sections(text: str) -> list[tuple[str, str]]:
-    """Разбор по заголовкам: чанк не пересекает границу раздела."""
+    """Разбор по заголовкам: фрагмент не пересекает границу раздела."""
     parts: list[tuple[str, list[str]]] = [("", [])]
     for line in text.splitlines():
         found = HEADING.match(line.strip())
@@ -87,7 +87,7 @@ def ingest(docs: Iterable[RawDoc], index: Index, quarantine: Quarantine) -> int:
     written = 0
     for doc in docs:
         if doc.text is None or len(doc.text.strip()) < MIN_TEXT:
-            quarantine.hold(doc, "парсер не извлёк текста")
+            quarantine.hold(doc, "парсер не извлёк текст")
             continue
         for heading, body in sections(doc.text):
             for piece in pack(heading, body):
@@ -101,7 +101,7 @@ def ingest(docs: Iterable[RawDoc], index: Index, quarantine: Quarantine) -> int:
 
 if __name__ == "__main__":
     body = ("## Показания\nЛактат выше 2 ммоль/л требует повторного измерения.\n"
-            "## Действия\nПосев крови берут до антибиотика. Дозу вводят за час.\n")
+            "## Действия\nПосев крови берут до антибиотика. Антибиотик вводят в течение часа.\n")
     docs = [RawDoc("gl-17", "Сепсис", "icu", 3, body),
             RawDoc("gl-18", "Скан 2009 года", "cardio", 1, None),
             RawDoc("gl-19", "Экспорт без текста", "cardio", 1, "   ")]
@@ -110,7 +110,7 @@ if __name__ == "__main__":
     assert {c.heading for c in index.rows.values()} == {"Показания", "Действия"}
     assert all(c.acl_groups == frozenset({"icu"}) for c in index.rows.values())
     assert [d for d, _ in quarantine.rows] == ["gl-18", "gl-19"]   # отложены в карантин
-    assert ingest(docs, index, quarantine) == 0                    # повтор ничего не пишет
+    assert ingest(docs, index, quarantine) == 0                    # повторная загрузка ничего не пишет
     assert ingest([RawDoc("gl-17", "Сепсис", "icu", 4, body)], index, quarantine) == 2
-    assert {c.doc_version for c in index.rows.values()} == {3, 4}  # старые чанки ещё в индексе
-    print("разделов в индексе:", len(index.rows), "· в карантине:", len(quarantine.rows))
+    assert {c.doc_version for c in index.rows.values()} == {3, 4}  # старые фрагменты ещё в индексе
+    print("фрагментов в индексе:", len(index.rows), "· в карантине:", len(quarantine.rows))

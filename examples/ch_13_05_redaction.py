@@ -9,16 +9,16 @@ type Attr = str | int | float | bool
 
 KEEP = frozenset({"orion.tenant", "orion.feature", "gen_ai.operation.name", "gen_ai.request.model",
                   "gen_ai.usage.input_tokens", "gen_ai.usage.cache_read.input_tokens",
-                  "gen_ai.usage.output_tokens", "orion.cost_usd", "orion.duration_s", "orion.ttft_s",
+                  "gen_ai.usage.cache_write.input_tokens", "gen_ai.usage.output_tokens", "orion.cost_usd", "orion.duration_s", "orion.ttft_s",
                   "error.type"})
 PSEUDONYMIZE = frozenset({"orion.user", "orion.msisdn"})
 REDACT = frozenset({"gen_ai.input.messages", "gen_ai.output.messages", "gen_ai.tool.call.arguments"})
 NEVER = frozenset({"http.request.header.authorization", "orion.cdr", "orion.intercept_ref"})
 
 PATTERNS = (
+    (re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b"), "<iban>"),   # до телефона: внутри IBAN длинный ряд цифр
     (re.compile(r"\+?\d[\d\s()-]{8,}\d"), "<phone>"),
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<email>"),
-    (re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b"), "<iban>"),
 )
 
 
@@ -30,7 +30,7 @@ def redact(text: str) -> str:
 
 @dataclass(frozen=True)
 class Policy:
-    key: bytes                      # из хранилища секретов; уничтожение ключа обезличивает архив
+    key: bytes                      # из хранилища секретов; без ключа номер по псевдониму не восстановить
     content_rate: float = 0.01      # доля трасс, чьё отредактированное содержимое сохраняется
 
     def pseudonym(self, value: str) -> str:
@@ -58,12 +58,14 @@ class Policy:
 
 if __name__ == "__main__":
     assert not NEVER & (KEEP | PSEUDONYMIZE | REDACT)
+    assert {f"gen_ai.usage.cache_{op}.input_tokens" for op in ("read", "write")} <= KEEP
+    assert redact("счёт GB82WEST12345698765432") == "счёт <iban>"
     policy = Policy(key=b"orion-logs-2026-09")
     span: dict[str, Attr] = {
         "orion.tenant": "consumer", "orion.feature": "agent_assist", "orion.cost_usd": 0.001307,
         "orion.duration_s": 2.3, "gen_ai.usage.output_tokens": 180,
         "orion.user": "u-5f2a", "orion.msisdn": "+44 7700 900461",
-        "gen_ai.input.messages": "Мой номер +44 7700 900461, почта ivan@mail.example. Почему списали 300 рублей?",
+        "gen_ai.input.messages": "Мой номер +44 7700 900461, почта ivan@mail.example. Почему списали 30 евро?",
         "http.request.header.authorization": "Bearer eyJhbGciOiJSUzI1NiJ9", "debug.prompt_dump": "…",
     }
     ids = [f"trace-{i:05d}" for i in range(20_000)]
@@ -76,7 +78,7 @@ if __name__ == "__main__":
     assert record["orion.msisdn"] != hashlib.sha256(b"+447700900461").hexdigest()[:16]   # и не подбирается
     assert "Bearer" not in str(record) and "debug.prompt_dump" not in record
     text = content["gen_ai.input.messages"]
-    assert "<phone>" in text and "<email>" in text and "300 рублей" in text
+    assert "<phone>" in text and "<email>" in text and "30 евро" in text
     assert policy.apply(unsampled, span)[1] == {} and "orion.cost_usd" in policy.apply(unsampled, span)[0]
     share = sum(map(policy.keeps_content, ids)) / len(ids)
     assert 0.008 < share < 0.012

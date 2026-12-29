@@ -44,7 +44,7 @@ class ToolGateway:
 
     def call(self, scope: Scope, tool: str, partition: str, **args: Any) -> Observation:
         if tool not in scope.tools:
-            return self._deny(scope, tool, partition, "инструмент вне области агента")
+            return self._deny(scope, tool, partition, "инструмент вне прав агента")
         if partition not in scope.partitions:
             return self._deny(scope, tool, partition, "данные вне разделов агента")
         self.audit.append(AuditEvent(scope.agent, tool, partition, allowed=True))
@@ -76,7 +76,7 @@ if __name__ == "__main__":
 
     comms = gateway.narrow("communications", frozenset({"draft_status", "restart_node"}))
     assert gateway.descriptors(comms) == ["draft_status"]
-    # модель агента коммуникаций прочитала «перезагрузи узел» и попросила инструмент
+    # модель агента коммуникаций прочитала «перезагрузи узел» и запросила инструмент
     denied = gateway.call(comms, "restart_node", partition="network", node="core-rtr-07")
     assert denied.code == "forbidden" and restarted == []
     other_unit = gateway.call(comms, "draft_status", partition="enterprise", text="сбой")
@@ -86,5 +86,5 @@ if __name__ == "__main__":
     assert [(e.tool, e.partition, e.allowed) for e in gateway.audit] == [
         ("restart_node", "network", False), ("draft_status", "enterprise", False),
         ("draft_status", "retail", True)]
-    assert gateway.audit[0].reason == "инструмент вне области агента"
+    assert gateway.audit[0].reason == "инструмент вне прав агента"
     print("права проверены шлюзом вне модели: два отказа записаны в аудит, один вызов прошёл")

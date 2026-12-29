@@ -32,7 +32,7 @@ class VoiceTurn:
 
     async def stage(self, name: str, cost: float) -> None:
         self.state = name
-        await asyncio.sleep(0)                  # точка, в которой barge-in отменяет ход
+        await asyncio.sleep(0)                  # точка, в которой перебивание отменяет ход
         self.clock.ms += cost
         self.spent.setdefault(name, cost)
 
@@ -89,7 +89,7 @@ async def main() -> None:
 
     ledger: list[str] = []
     early = VoiceTurn(Clock(), ledger)
-    assert await converse(early, plan, barge_in_ms=300.0) == "interrupted"
+    assert await converse(early, plan, barge_in_ms=330.0) == "interrupted"
     assert ledger == [] and early.spoken == []                  # перебили до записи: записи нет
 
     late = VoiceTurn(Clock(), ledger)

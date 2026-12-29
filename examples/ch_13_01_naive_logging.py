@@ -36,7 +36,7 @@ def serve(handlers: list[Iterator[float]]) -> None:
 if __name__ == "__main__":
     out = io.StringIO()
     with redirect_stdout(out):
-        serve([handle("consumer", "почему списали 300 рублей?", tool_s=2.5),
+        serve([handle("consumer", "почему списали 30 евро?", tool_s=2.5),
                handle("enterprise", "статус канала 4471", tool_s=0.3)])
     lines = out.getvalue().splitlines()
     starts = [float(x[1:5]) for x in lines if "запрос от" in x]
@@ -44,5 +44,5 @@ if __name__ == "__main__":
     assert len(starts) == len(tools) == 2
     assert all(s < t for s in starts for t in tools)      # любая строка подходит любому запросу
     assert sum("consumer" in x for x in lines) == 1          # арендатор только в первой строке
-    assert "300 рублей" in out.getvalue()                     # при этом вопрос абонента записан в журнал
+    assert "30 евро" in out.getvalue()                        # при этом вопрос абонента записан в журнал
     print("по журналу не понять, чей инструмент был медленным и кто за что платит")

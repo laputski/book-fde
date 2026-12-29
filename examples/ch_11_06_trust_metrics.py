@@ -22,7 +22,7 @@ class ClassStats:
     n: int
     acceptance: float
     override: float
-    override_upper: float                       # верхняя граница 95 % по Уилсону
+    override_upper: float                       # верхняя граница 95 % интервала Уилсона
     median_decision_s: float
     reverted: int
 
@@ -53,7 +53,7 @@ def by_class(decisions: list[Decision]) -> dict[str, ClassStats]:
 class WideningRule:
     min_decisions: int = 300
     max_override_upper: float = 0.02
-    min_median_s: float = 4.0                   # быстрее: решения не читаются
+    min_median_s: float = 4.0                   # быстрее: карточки не читают
     never: frozenset[str] = frozenset({"order.medication"})
 
     def propose(self, s: ClassStats) -> tuple[bool, str]:
@@ -62,9 +62,9 @@ class WideningRule:
         if s.n < self.min_decisions:
             return False, f"мало решений: {s.n}"
         if s.median_decision_s < self.min_median_s:
-            return False, "решения слишком быстрые: признак усталости, а не доверия"
+            return False, "решения слишком быстрые: признак усталости, а не надёжности"
         if s.override_upper > self.max_override_upper:
-            return False, f"верхняя граница override {s.override_upper:.3f}"
+            return False, f"верхняя граница доли исправлений {s.override_upper:.3f}"
         if s.reverted:
             return False, "есть действия, отменённые позже"
         return True, "вынести предавторизацию класса на решение клинического комитета"

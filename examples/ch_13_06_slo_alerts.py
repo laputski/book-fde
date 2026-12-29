@@ -65,25 +65,25 @@ def run(alerts: BurnRateAlerts, minutes: int, per_minute: int, bad_share: float)
 
 if __name__ == "__main__":
     day = BurnRateAlerts(ManualClock(), objective=0.99)
-    run(day, 6 * 60, per_minute=500, bad_share=0.002)
-    assert day.firing() == []                                  # фон: 0.2 % отказов, бюджет почти цел
+    run(day, 3 * 24 * 60, per_minute=500, bad_share=0.002)
+    assert day.firing() == []                                  # фон: 0.2 % неудач, скорость расхода 0.2
 
     detected = 0
     while "page" not in day.firing():                          # MCP-сервер биллинга недоступен: все запуски завершаются ошибкой
         run(day, 1, per_minute=500, bad_share=1.0)
         detected += 1
-    assert detected == 9 and day.firing() == ["page", "ticket"]
+    assert detected == 9 and day.firing() == ["page"]
     run(day, 3, per_minute=500, bad_share=1.0)
     run(day, 6, per_minute=500, bad_share=0.002)               # сбой устранён
-    assert day.firing() == ["ticket"] and day.burn_rate(HOUR) > 14.4   # вызов снят, тикет остался
+    assert day.firing() == [] and day.burn_rate(HOUR) > 14.4   # вызов снят, хотя скорость за час ещё выше порога
 
     slow = BurnRateAlerts(ManualClock(), objective=0.99)
-    run(slow, 3 * 24 * 60, per_minute=300, bad_share=0.015)   # тихая деградация после смены промпта
+    run(slow, 3 * 24 * 60, per_minute=300, bad_share=0.013)   # тихая деградация после смены промпта
     assert slow.firing() == ["ticket"]
 
     night = BurnRateAlerts(ManualClock(), objective=0.99)
     run(night, 60, per_minute=2, bad_share=0.0)
     night.record(1, 1)                                         # одна неудача из одиннадцати за 5 минут
-    assert night.error_ratio(5 * MINUTE) > 0.05                # порог «5 % за 5 минут» разбудил бы дежурного
+    assert night.error_ratio(5 * MINUTE) > 0.05                # порог «5 % за пять минут» вызвал бы дежурного
     assert night.firing() == []                                # правило по бюджету не срабатывает
-    print(f"сбой: вызов на {detected}-й минуте; деградация: тикет; ночной шум: тишина")
+    print(f"сбой: вызов на {detected}-й минуте; деградация: тикет; ночная неудача: без алерта")

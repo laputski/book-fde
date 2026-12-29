@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from functools import partial
 
 
-class LegacyDown(Exception):
-    """The adapter refused on its own, without waiting for the system."""
+class LegacyDown(TimeoutError):
+    """The adapter refused the call itself; the MCP server handles this as a timeout."""
 
 
 @dataclass
@@ -50,7 +50,7 @@ class CircuitBreaker:
 
 @dataclass
 class SoapAccounts:
-    """A stand-in for the SOAP layer: pages of 50 rows, sometimes silent."""
+    """A stand-in for the SOAP layer: pages of 50 rows, sometimes no reply."""
     rows: list[dict[str, str]]
     fail_next: int = 0
     calls: int = 0
@@ -88,7 +88,7 @@ if __name__ == "__main__":
     soap = SoapAccounts(rows=[{"id": str(i)} for i in range(320)])
     adapter = TransactionsAdapter(soap, CircuitBreaker(clock))
     got = list(adapter.transactions(started_at=clock.now()))
-    assert len(got) == 200 and soap.calls == 4         # pagination with a ceiling
+    assert len(got) == 200 and soap.calls == 4         # four pages at most
 
     soap.fail_next = 3
     for _ in range(3):
@@ -100,11 +100,11 @@ if __name__ == "__main__":
     try:
         list(adapter.transactions(clock.now()))
         raise AssertionError("an open circuit must refuse at once")
-    except LegacyDown:
-        pass
-    assert soap.calls == 7                              # the system was not touched
+    except LegacyDown as err:
+        assert isinstance(err, TimeoutError)            # the server returns upstream_timeout
+    assert soap.calls == 7                              # no call reached the system
     clock.t += 31
     assert adapter.breaker.state == "half_open"
     assert len(list(adapter.transactions(clock.now()))) == 200
     assert adapter.breaker.state == "closed"
-    print("the adapter paginates, keeps its budget and opens the circuit")
+    print("the adapter reads page by page, limits the volume and opens the circuit")

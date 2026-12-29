@@ -16,7 +16,7 @@ def tokens(text: str) -> list[str]:
 
 @dataclass
 class LexicalStore:
-    """BM25 over the same chunks: the rare codes and acronyms a vector blurs."""
+    """BM25 over the same chunks: finds the rare codes that an embedding averages out."""
     chunks: list[Chunk] = field(default_factory=list)
     k1: float = 1.2
     b: float = 0.75
@@ -45,7 +45,7 @@ class LexicalStore:
 
 
 def rrf(rankings: Sequence[Sequence[str]], k: int = RRF_K) -> list[tuple[str, float]]:
-    """Fusion by reciprocal ranks: places are added, incomparable scores are not."""
+    """Reciprocal rank fusion: 1/(k + rank) is summed, the scores are not used."""
     scores: dict[str, float] = {}
     for ranking in rankings:
         for place, cid in enumerate(ranking, 1):
@@ -67,7 +67,7 @@ if __name__ == "__main__":
 
     corpus = [
         make("gl-17#1", "icu", "sepsis under code R65.2 requires a lactate measurement"),
-        make("gl-17#2", "icu", "a lactate above two millimoles is repeated within the hour"),
+        make("gl-17#2", "icu", "a lactate above two millimoles per litre is measured again"),
         make("gl-31#1", "cardio", "troponin in coronary syndrome is measured twice"),
         make("gl-44#1", "psych", "code R65.2 is not used in a psychiatric discharge letter"),
     ]
@@ -76,10 +76,10 @@ if __name__ == "__main__":
     vectors.upsert(corpus)
     doctor = Principal("u-7", frozenset({"icu", "cardio"}))
 
-    assert lexical.search("R65.2", doctor, 5) == ["gl-17#1"]     # only the lexical arm finds a code
+    assert lexical.search("R65.2", doctor, 5) == ["gl-17#1"]     # the lexical arm finds the code
     assert "gl-44#1" not in hybrid("R65.2", doctor, lexical, vectors)
     merged = rrf([["lexical-only", "both"], ["both"]])
-    assert merged[0][0] == "both"    # found by both arms beats found by one
+    assert merged[0][0] == "both"    # found by both arms ranks above found by one
     top = hybrid("lactate R65.2", doctor, lexical, vectors)
     assert "gl-17#1" in top and "gl-44#1" not in top
     print("the fusion returned:", top)

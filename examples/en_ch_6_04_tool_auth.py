@@ -19,7 +19,7 @@ class ServiceAccount:
 @dataclass
 class AuthDecision:
     allowed: bool
-    identity: str               # whose name lands in the target system's log
+    identity: str               # whose name goes into the MCP server's log
     reason: str = ""
 
 
@@ -27,7 +27,7 @@ class AuthDecision:
 class ToolAuth:
     """Reads on behalf of the operator, writes on behalf of the server with approval."""
     service: ServiceAccount
-    approvals: set[str] = field(default_factory=set)   # keys of approved writes
+    approvals: set[str] = field(default_factory=set)   # keys of approved actions
 
     def authorize(self, tool: str, side_effect: bool, token: UserToken,
                   now: float, approval_key: str = "") -> AuthDecision:

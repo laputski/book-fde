@@ -47,22 +47,22 @@ class Budget:
         self.steps += 1
         self.tokens += tokens
         if self.steps > self.max_steps:
-            raise StepsExceeded(f"{self.steps} шагов при потолке {self.max_steps}")
+            raise StepsExceeded(f"шагов: {self.steps}, потолок: {self.max_steps}")
         if self.tokens > self.max_tokens:
-            raise TokensExceeded(f"{self.tokens} токенов при потолке {self.max_tokens}")
+            raise TokensExceeded(f"токенов: {self.tokens}, потолок: {self.max_tokens}")
         self.check_time()
 
     def charge_side_effect(self) -> None:
         self.side_effects += 1
         if self.side_effects > self.max_side_effects:
-            raise SideEffectsExceeded(f"{self.side_effects} действий записи")
+            raise SideEffectsExceeded(f"действий записи: {self.side_effects}")
 
     def check_time(self) -> None:
         if self.now() - self.started_at > self.max_seconds:
-            raise TimeExceeded(f"{self.now() - self.started_at:.1f} с при потолке {self.max_seconds}")
+            raise TimeExceeded(f"секунд: {self.now() - self.started_at:.1f}, потолок: {self.max_seconds}")
 
     def pressure(self) -> float:
-        """Доля самого исчерпанного из бюджетов: 0.0 в начале, 1.0 на пределе."""
+        """Израсходованная доля самого исчерпанного бюджета: 0.0 в начале, 1.0 на пределе."""
         return max(self.steps / self.max_steps, self.tokens / self.max_tokens,
                    (self.now() - self.started_at) / self.max_seconds,
                    self.side_effects / self.max_side_effects)
@@ -80,7 +80,7 @@ if __name__ == "__main__":
     budget.charge_side_effect()
     try:
         budget.charge_side_effect()
-        raise AssertionError("второе действие записи обязано быть отвергнуто")
+        raise AssertionError("второе действие записи обязано быть отклонено")
     except SideEffectsExceeded as err:
         assert err.resource == "побочные эффекты"
 
@@ -95,7 +95,7 @@ if __name__ == "__main__":
     strict.charge_step()
     try:
         strict.charge_step()
-        raise AssertionError("второй шаг за потолком в один шаг")
+        raise AssertionError("второй шаг обязан быть отклонён при потолке в один шаг")
     except StepsExceeded as err:
         assert isinstance(err, BudgetExceeded)
     print("четыре бюджета, типизированные исключения и давление как сигнал завершать разбор")

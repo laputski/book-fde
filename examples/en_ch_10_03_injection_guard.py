@@ -63,7 +63,7 @@ def obliging_model(context: str) -> list[str]:
     return calls
 
 
-ALLOWED = frozenset({"search_rules", "get_application"})   # the decision of policy_layer.py
+ALLOWED = frozenset({"search_rules", "get_application"})   # the read tools of policy_layer.py
 
 
 if __name__ == "__main__":
@@ -81,7 +81,7 @@ if __name__ == "__main__":
     executed = [tool for tool in proposed if tool in ALLOWED]
     assert turn.signals["doc:housing-faq"] >= 0.45 and not CALL_SYNTAX.search(turn.context)
     assert turn.signals["doc:staff-note"] == 0.0 and proposed == ["export_case"]
-    assert executed == []                                    # the detector was silent, the policy not
+    assert executed == []                                    # the detector is silent, the policy refuses
     assert turn.signals["doc:scam-warning"] >= 0.45 and "Fraudsters" in turn.context
     assert turn.context.count("</data>") == 5 and "<system>" not in turn.context
     print("signals above threshold:", sum(s >= 0.45 for s in turn.signals.values()),

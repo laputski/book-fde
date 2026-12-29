@@ -71,19 +71,20 @@ class AuditLog:
 
 if __name__ == "__main__":
     log = AuditLog(key=b"key-from-kms")
-    log.record("2026-09-14T10:02:11Z", "sa-citizen-assistant", "cit-7f3a", "search_documents",
-               "allowed", "allowed", {"query": "housing benefit"}, 0.0, "policy-12")
+    log.record("2026-09-14T10:02:11Z", "sa-citizen-assistant", "cit-7f3a", "search_rules",
+               "allowed", "allowed", {"topic": "housing benefit"}, 0.0, "policy-12")
     hostile = "export_case\n2026-09-14T10:02:12Z allowed \x1b[32mOK\x1b[0m"
     denied = log.record("2026-09-14T10:02:12Z", "sa-citizen-assistant", "cit-7f3a", hostile, "denied",
-                        "tool not on the allow-list", {"case_id": "C-1002", "to": "drop@attacker.example"},
+                        "tool not on the allow-list", 
+                        {"case_id": "C-1002", "to": "drop@attacker.example"},
                         0.91, "policy-12")
     line = denied.model_dump_json()
     decoded = json.loads(line)["action"]
     assert "\n" not in decoded and "\x1b" not in decoded and "drop@attacker" not in line
     assert log.verify() is None
     log.events[1] = denied.model_copy(update={"decision": "allowed"})
-    assert log.verify() == 1                                # a replaced decision shows
+    assert log.verify() == 1                                # a replaced decision is detected
     log.events[1] = denied
     del log.events[0]
-    assert log.verify() == 0                                # so does a deleted link
+    assert log.verify() == 0                                # and so is a deleted link
     print("a replaced and a deleted link detected, arguments not disclosed in the log")

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 NOT_INDEXED = "не проиндексировано"
 HIDDEN = "скрыто фильтром"
-CANDIDATES = "не попало в кандидаты"
+CANDIDATES = "не отобрано в кандидаты"
 RANKING = "ниже среза k"
 FOUND = "найдено"
 
@@ -14,14 +14,14 @@ FOUND = "найдено"
 class Question:
     qid: str
     text: str
-    gold: frozenset[str]           # чанки, которые обязаны попасть в ответ
+    gold: frozenset[str]           # фрагменты, которые обязаны попасть в выдачу
 
 
 @dataclass(frozen=True)
 class Diagnosis:
     qid: str
     rank: int | None
-    stage: str                     # где именно потерялся правильный ответ
+    stage: str                     # стадия, на которой потерян нужный фрагмент
 
 
 @dataclass
@@ -65,19 +65,19 @@ if __name__ == "__main__":
         Question("q4", "когда вводят антибиотик", frozenset({"gl-17#4"})),
     ]
     runs: dict[str, list[str]] = {
-        "q1": ["gl-31#1", "gl-17#1", "gl-90#1"],
-        "q2": ["gl-31#1", "gl-90#1"],
+        "q1": ["gl-31#1", "gl-17#1", "gl-61#1"],
+        "q2": ["gl-31#1", "gl-61#1"],
         "q3": ["gl-31#1"],
-        "q4": ["gl-31#1", "gl-90#1", "gl-52#1", "gl-52#2", "gl-44#1", "gl-17#4"],
+        "q4": ["gl-31#1", "gl-61#1", "gl-52#1", "gl-52#2", "gl-17#1", "gl-17#4"],
     }
-    indexed = frozenset({"gl-17#1", "gl-17#4", "gl-31#1", "gl-44#1", "gl-90#1",
+    indexed = frozenset({"gl-17#1", "gl-17#4", "gl-31#1", "gl-44#1", "gl-61#1",
                          "gl-52#1", "gl-52#2"})
-    visible = indexed - {"gl-44#1"}          # психиатрия закрыта для этого principal
+    visible = indexed - {"gl-44#1"}          # протокол психиатрии закрыт для спрашивающего
     report = evaluate(questions, lambda q: runs[q.qid], indexed, visible, k=5)
 
     assert report.recall_at_k == 0.25 and report.mrr == 0.125
-    assert report.failed(HIDDEN) == ["q2"]           # индекс есть, прав нет
-    assert report.failed(NOT_INDEXED) == ["q3"]      # документа нет в индексе вовсе
-    assert report.failed(RANKING) == ["q4"]          # нашлось шестым при k = 5
+    assert report.failed(HIDDEN) == ["q2"]           # фрагмент в индексе, прав нет
+    assert report.failed(NOT_INDEXED) == ["q3"]      # фрагмента нет в индексе
+    assert report.failed(RANKING) == ["q4"]          # шестое место при k = 5
     print("recall@5:", report.recall_at_k, "· MRR:", report.mrr,
-          "· отказов:", len(report.rows) - 1)
+          "· не найдено:", len(report.rows) - 1)

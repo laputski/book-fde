@@ -18,7 +18,7 @@ class Occurrence:
     engagement: str               # код досье: "CF1"
     kind: Kind
     evidence: str                 # запись журнала, коммит, трасса или прогон оценки
-    workaround_hours: int = 0     # часы на обход ограничения продукта, по журналу времени
+    workaround_hours: int = 0     # часы обхода ограничения продукта по журналу учёта времени
 
 
 @dataclass
@@ -62,7 +62,7 @@ class PatternRegistry:
 
 if __name__ == "__main__":
     reg = PatternRegistry()
-    approval, residency = "одобрение, привязанное к аргументам", "данные только в регионе"
+    approval, residency = "одобрение, привязанное к аргументам", "данные не покидают регион"
     for cf, action, hours in (("CF1", "create_dispute", 140), ("CF4", "publish_status", 96),
                               ("CF5", "submit_request", 120)):
         reg.record("approval", approval, Occurrence(cf, Kind.PROBLEM, f"decision:{cf}-{action}"))

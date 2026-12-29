@@ -38,5 +38,5 @@ def run(question: str) -> tuple[str, list[str]]:
 if __name__ == "__main__":
     answer, history = run("what is happening with shipment SHP-8842?")
     assert answer.startswith("delay")
-    assert len(history) == 4                     # the question and three identical calls
-    print("answer obtained after 3 calls; the scenario stopped the loop, not a budget")
+    assert len(history) == 4                     # the question and three identical results
+    print("answer obtained after 3 calls; the scenario ended the loop, no budget did")

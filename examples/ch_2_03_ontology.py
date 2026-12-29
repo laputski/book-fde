@@ -4,23 +4,23 @@ from dataclasses import dataclass, field
 
 
 class OntologyError(ValueError):
-    """Онтология не готова к тому, чтобы выводить из неё инструменты."""
+    """Онтология не готова: выводить из неё инструменты рано."""
 
 
 @dataclass(frozen=True)
 class System:
     id: str
     name: str
-    access: str                       # протокол, идентичность, лимиты
+    access: str                       # протокол, способ аутентификации, лимиты
 
 
 @dataclass(frozen=True)
 class Entity:
     name: str
-    key: str                          # чем сущность склеивается между системами
-    systems: tuple[str, ...]          # кандидаты, названные на discovery
-    freshness: str                    # задержка от события до чтения
-    copies: tuple[str, ...] = ()      # где лежит ещё, но откуда читать нельзя
+    key: str                          # по чему сущность сопоставляется между системами
+    systems: tuple[str, ...]          # кандидаты, названные в ходе discovery
+    freshness: str                    # задержка между событием и его появлением в данных
+    copies: tuple[str, ...] = ()      # где ещё хранится, но откуда читать нельзя
 
 
 @dataclass(frozen=True)
@@ -52,7 +52,7 @@ class Ontology:
         return found
 
     def integrations(self) -> list[Integration]:
-        """Каждая стрелка от системы записи к сущности является интеграцией."""
+        """По одной интеграции на каждую стрелку от системы записи к сущности."""
         found = self.problems()
         if found:
             raise OntologyError("; ".join(found))
@@ -66,13 +66,13 @@ def nordbank() -> Ontology:
         System("core", "core banking", "mainframe, SOAP, 40 запросов в секунду"),
         System("crm", "CRM", "REST, OAuth, лимит на пользователя"),
         System("kb", "база знаний", "REST, ACL по группам"),
-        System("tel", "телефония", "транскрипты пакетами"),
+        System("tel", "телефония", "расшифровки звонков пакетами"),
     ]
     entities = [
         Entity("Клиент", "customer_id", ("core",), "секунды", copies=("crm",)),
         Entity("Счёт", "iban", ("core",), "секунды"),
         Entity("Обращение", "case_id", ("crm",), "секунды"),
-        Entity("Оператор", "agent_id", ("crm",), "сутки"),
+        Entity("Оператор", "operator_id", ("crm",), "сутки"),
         Entity("Документ политики", "doc_id", ("kb",), "недели"),
         Entity("Взаимодействие", "call_id", ("tel",), "15 минут"),
     ]
@@ -89,7 +89,7 @@ if __name__ == "__main__":
     onto.entities[0] = Entity("Клиент", "customer_id", ("core", "crm"), "секунды")
     try:
         onto.integrations()
-        raise AssertionError("две системы записи у одной сущности обязаны быть ошибкой")
+        raise AssertionError("две системы записи у одной сущности должны считаться ошибкой")
     except OntologyError as err:
         assert "систем записи 2" in str(err)
     print(len(arrows), "интеграций из", len(onto.systems), "систем записи")

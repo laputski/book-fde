@@ -55,14 +55,14 @@ class Budget:
     def charge_side_effect(self) -> None:
         self.side_effects += 1
         if self.side_effects > self.max_side_effects:
-            raise SideEffectsExceeded(f"{self.side_effects} write actions")
+            raise SideEffectsExceeded(f"write actions: {self.side_effects}")
 
     def check_time(self) -> None:
         if self.now() - self.started_at > self.max_seconds:
             raise TimeExceeded(f"{self.now() - self.started_at:.1f} s against a ceiling of {self.max_seconds}")
 
     def pressure(self) -> float:
-        """The share of the most exhausted budget: 0.0 at the start, 1.0 at the limit."""
+        """The spent fraction of the most exhausted budget: 0.0 at the start, 1.0 at the limit."""
         return max(self.steps / self.max_steps, self.tokens / self.max_tokens,
                    (self.now() - self.started_at) / self.max_seconds,
                    self.side_effects / self.max_side_effects)
@@ -95,7 +95,7 @@ if __name__ == "__main__":
     strict.charge_step()
     try:
         strict.charge_step()
-        raise AssertionError("a second step beyond a ceiling of one step")
+        raise AssertionError("a second step must be rejected under a ceiling of one step")
     except StepsExceeded as err:
         assert isinstance(err, BudgetExceeded)
-    print("four budgets, typed exceptions and pressure as a signal to conclude")
+    print("four budgets, typed exceptions and pressure as a signal to wrap up")

@@ -23,7 +23,7 @@ class Placement(IntEnum):
 
 class Keys(StrEnum):
     PROVIDER = "provider_managed"
-    CUSTOMER = "customer_managed"       # key in the customer's KMS: revoking it makes data unreadable
+    CUSTOMER = "customer_managed"       # the customer manages the key: revoking it makes data unreadable
     EXTERNAL = "external_manager"       # key outside the provider's cloud
 
 
@@ -31,11 +31,11 @@ class Endpoint(BaseModel):
     model_config = ConfigDict(frozen=True)
     region: str
     self_hosted: bool = False
-    retains_prompts: bool = False       # request logs or caches on the provider's side
+    retains_prompts: bool               # does the provider keep requests (logs, cache); no default
 
 
 def required_placement(data: DataClass, exclusive_control: bool, offline: bool) -> Placement:
-    """The decision tree of the diagram: data class, control, link to the provider."""
+    """The decision tree from the diagram: data class, control, link to the provider."""
     if data is DataClass.PUBLIC:
         return Placement.REGIONAL_ENDPOINT
     if not exclusive_control:
@@ -48,7 +48,7 @@ class Deployment(BaseModel):
     name: str
     data: DataClass
     jurisdiction: str
-    exclusive_control: bool             # keys and operations with the customer only
+    exclusive_control: bool             # keys and operations beyond the cloud provider's reach
     offline: bool
     placement: Placement
     storage_region: str
@@ -74,7 +74,7 @@ class Deployment(BaseModel):
         if self.placement >= Placement.SOVEREIGN_CLOUD and self.keys is not Keys.EXTERNAL:
             out.append("sovereign placement requires keys outside the provider's cloud")
         if self.placement is Placement.CUSTOMER_GPUS and not self.endpoint.self_hosted:
-            out.append("without a provider link the model runs on site")
+            out.append("without a provider link the model must run on site")
         return out
 
     @model_validator(mode="after")
@@ -93,10 +93,11 @@ if __name__ == "__main__":
     cases = Deployment(name="citizen-cases", data=DataClass.PERSONAL, jurisdiction="eu",
                        exclusive_control=False, offline=False, placement=Placement.PERIMETER,
                        storage_region="eu-north", keys=Keys.CUSTOMER, perimeter=True,
-                       endpoint=Endpoint(region="eu-west"))
+                       endpoint=Endpoint(region="eu-west", retains_prompts=False))
     rules = variant(cases, name="benefit-rules", data=DataClass.PUBLIC,
                     placement=Placement.REGIONAL_ENDPOINT, keys=Keys.PROVIDER, perimeter=False)
     assert cases.problems() == [] and rules.problems() == []
+    assert Endpoint.model_fields["retains_prompts"].is_required()    # retention must be stated
     try:
         variant(cases, keys=Keys.PROVIDER, endpoint=Endpoint(region="global", retains_prompts=True))
     except ValidationError as err:

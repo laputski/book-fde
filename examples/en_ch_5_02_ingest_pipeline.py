@@ -5,14 +5,14 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-MAX_CHUNK = 220         # characters per chunk before the rest moves to the next one
-MIN_TEXT = 40           # below this the parser counts as having failed
+MAX_CHUNK = 220         # limit in characters for the example; about 1,000 at Meridian
+MIN_TEXT = 40           # with less text than this, parsing counts as failed
 HEADING = re.compile(r"^##\s+(.+)$")
 
 
 @dataclass(frozen=True)
 class RawDoc:
-    """What arrived from SharePoint: the text was either extracted or it was not."""
+    """A document from a source; text is None if the parser extracted nothing."""
     id: str
     title: str
     department: str
@@ -32,7 +32,7 @@ class IndexedChunk:
 
 
 def sections(text: str) -> list[tuple[str, str]]:
-    """Splitting on headings: a chunk never crosses a section boundary."""
+    """Split at headings: a chunk never crosses a section boundary."""
     parts: list[tuple[str, list[str]]] = [("", [])]
     for line in text.splitlines():
         found = HEADING.match(line.strip())
@@ -44,7 +44,7 @@ def sections(text: str) -> list[tuple[str, str]]:
 
 
 def pack(heading: str, body: str, limit: int = MAX_CHUNK) -> list[str]:
-    """A long section is cut on sentence boundaries, a short one stays whole."""
+    """A long section is split at sentence boundaries, a short one stays whole."""
     pieces: list[str] = []
     current = ""
     for sentence in re.split(r"(?<=[.!?])\s+", body):
@@ -101,7 +101,7 @@ def ingest(docs: Iterable[RawDoc], index: Index, quarantine: Quarantine) -> int:
 
 if __name__ == "__main__":
     body = ("## Indications\nA lactate above 2 mmol/l calls for a second measurement.\n"
-            "## Actions\nBlood cultures precede the antibiotic. The dose follows within an hour.\n")
+            "## Actions\nBlood cultures precede the antibiotic. The antibiotic is given within an hour.\n")
     docs = [RawDoc("gl-17", "Sepsis", "icu", 3, body),
             RawDoc("gl-18", "A scan from 2009", "cardio", 1, None),
             RawDoc("gl-19", "An export with no text", "cardio", 1, "   ")]
@@ -112,5 +112,5 @@ if __name__ == "__main__":
     assert [d for d, _ in quarantine.rows] == ["gl-18", "gl-19"]   # held in quarantine
     assert ingest(docs, index, quarantine) == 0                    # a rerun writes nothing
     assert ingest([RawDoc("gl-17", "Sepsis", "icu", 4, body)], index, quarantine) == 2
-    assert {c.doc_version for c in index.rows.values()} == {3, 4}  # the old chunks are still there
-    print("sections indexed:", len(index.rows), "· quarantined:", len(quarantine.rows))
+    assert {c.doc_version for c in index.rows.values()} == {3, 4}  # the old chunks are still indexed
+    print("chunks indexed:", len(index.rows), "· quarantined:", len(quarantine.rows))

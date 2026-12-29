@@ -20,7 +20,7 @@ class Principal:
 class ToolResult:
     content: str
     is_error: bool = False
-    code: str = ""              # машинно-читаемый код ошибки для модели
+    code: str = ""              # машиночитаемый код ошибки для модели
 
 
 class ProtocolError(Exception):
@@ -42,7 +42,8 @@ class Tool:
 
     def descriptor(self) -> dict[str, Any]:
         return {"name": self.name, "description": self.description,
-                "inputSchema": self.args.model_json_schema()}
+                "inputSchema": self.args.model_json_schema(),
+                "annotations": {"readOnlyHint": not self.side_effect}}
 
 
 class McpServer:
@@ -69,11 +70,12 @@ class McpServer:
             args = tool.args.model_validate(arguments)
         except ValidationError as err:
             return ToolResult(err.json(), True, "invalid_arguments")
+        # запись до вызова: таймаут тоже виден
+        self.audit.append({"tool": name, "user": principal.user_id, "args": arguments})
         try:
             raw = tool.handler(args, principal)
         except TimeoutError:
             return ToolResult("система не ответила вовремя", True, "upstream_timeout")
-        self.audit.append({"tool": name, "user": principal.user_id, "args": arguments})
         text = json.dumps(raw, ensure_ascii=False, default=str)
         if len(text.encode("utf-8")) > MAX_RESULT_BYTES:
             return ToolResult("результат слишком велик: сузьте запрос", True, "result_too_large")
@@ -85,7 +87,7 @@ class SearchAccounts(BaseModel):
     limit: int = Field(default=5, ge=1, le=20)
 
 
-ACCOUNTS = [{"id": str(i), "name": f"client {i}", "iban": f"NB00{i:04d}", "owner_group": "retail"}
+ACCOUNTS = [{"id": str(i), "name": f"customer {i}", "iban": f"NB00{i:04d}", "owner_group": "retail"}
             for i in range(2000)]
 
 
@@ -100,10 +102,10 @@ if __name__ == "__main__":
     server.register(Tool(
         name="search_accounts",
         description=("Найти счета клиента по фамилии или фрагменту IBAN. Используйте, когда "
-                     "оператор называет клиента, но не номер счёта. Не для истории операций."),
+                     "оператор называет клиента, но не номер счёта. Не подходит для истории операций."),
         args=SearchAccounts, handler=search_accounts, allowed_groups=frozenset({"retail"})))
     operator = Principal("op-17", frozenset({"retail"}))
-    ok = server.call("search_accounts", {"query": "client 1"}, operator)
+    ok = server.call("search_accounts", {"query": "customer 1"}, operator)
     assert not ok.is_error and len(json.loads(ok.content)) == 5
     bad = server.call("search_accounts", {"query": "cl"}, operator)
     assert bad.is_error and bad.code == "invalid_arguments"
@@ -114,6 +116,7 @@ if __name__ == "__main__":
     else:
         raise AssertionError("неизвестный инструмент должен давать ошибку протокола")
     outsider = Principal("op-99", frozenset({"cards"}))
-    assert server.call("search_accounts", {"query": "client 1"}, outsider).code == "forbidden"
+    assert server.call("search_accounts", {"query": "customer 1"}, outsider).code == "forbidden"
     assert server.list_tools()[0]["inputSchema"]["properties"]["query"]["minLength"] == 3
+    assert server.list_tools()[0]["annotations"] == {"readOnlyHint": True}
     print("инструмент описан, ограничен и проверен")

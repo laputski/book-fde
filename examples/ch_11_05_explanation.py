@@ -16,7 +16,7 @@ class Span(BaseModel):
 
 class Claim(BaseModel):
     text: str
-    evidence: list[str]                         # идентификаторы span из трассы
+    evidence: list[str]                         # идентификаторы спанов из трассы
 
 
 class Explanation(BaseModel):
@@ -59,7 +59,7 @@ if __name__ == "__main__":
     trace = [
         Span(span_id="s1", seq=1, kind="retrieval", name="Протокол «Сепсис у взрослых»",
              detail="ред. 2026-03, раздел 3.2"),
-        Span(span_id="s2", seq=2, kind="tool", name="get_allergies", detail="аллергий не найдено"),
+        Span(span_id="s2", seq=2, kind="tool", name="get_allergies", detail="записей об аллергиях нет"),
         Span(span_id="s3", seq=3, kind="retrieval", name="Заключение психиатра", detail="2025-11",
              user_may_open=False),
         Span(span_id="s4", seq=4, kind="policy", name="order.medication",
@@ -68,12 +68,12 @@ if __name__ == "__main__":
     ]
     claims = [
         Claim(text="Показана антибактериальная терапия в первый час", evidence=["s1"]),
-        Claim(text="Противопоказаний по аллергиям нет", evidence=["s2", "s3"]),
+        Claim(text="Аллергии в карте не записаны", evidence=["s2", "s3"]),
         Claim(text="Назначение ждёт вашего одобрения", evidence=["s4"]),
     ]
     exp = explain("run-12", trace, decided_at=5, claims=claims)
     assert exp.sources == ["Протокол «Сепсис у взрослых»: ред. 2026-03, раздел 3.2"]
-    assert exp.tools == ["get_allergies: аллергий не найдено"] and exp.withheld == 1
+    assert exp.tools == ["get_allergies: записей об аллергиях нет"] and exp.withheld == 1
     assert all(any(s.detail in line for s in trace) for line in exp.sources + exp.tools + exp.policies)
 
     for bad in (Claim(text="Пациентка не беременна", evidence=[]),

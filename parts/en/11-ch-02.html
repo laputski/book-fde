@@ -13,66 +13,66 @@
 <div class="goals">
 <p class="eyebrow">After reading this chapter you will be able to</p>
 <ul>
-<li>turn a customer's sentence into requirements that each carry a metric, a threshold and a dataset;</li>
-<li>build a customer ontology and derive from it the list of integrations you will have to maintain;</li>
-<li>extract constraints of five kinds, hardware and regulatory included, and tell a blocking one from a narrowing one;</li>
+<li>turn a customer's sentence into requirements, each with a metric, a threshold and a dataset;</li>
+<li>build a customer ontology and derive from it the list of integrations that will have to be maintained;</li>
+<li>identify constraints of five kinds, including hardware and regulatory ones, and tell a blocking constraint from a narrowing one;</li>
 <li>choose a pilot by value, feasibility and blast radius;</li>
-<li>assemble an ROI hypothesis with a baseline and a break-even month and fit the decision onto a one-page memo.</li>
+<li>formulate a return-on-investment (ROI) hypothesis with a baseline and a break-even month, and set out the decision in a one-page memo.</li>
 </ul>
 </div>
 
-<h3 id="s-2-1"><span class="num">2.1</span>The task: "an assistant for 400 agents"</h3>
+<h3 id="s-2-1"><span class="num">2.1</span>The task: "an assistant for 400 operators"</h3>
 
 <div class="rec">
   <span class="name"><a href="#s-g-1" data-secref="G.1">Case file CF1 · Nordbank Regional</a></span>
-  <span class="tag">400 agents</span>
-  <span class="tag">GDPR, PSD2</span>
+  <span class="tag">400 operators</span>
+  <span class="tag">GDPR, PSD2, DORA</span>
   <span class="tag">approval: chief information security officer</span>
   <span>a regional bank</span>
 </div>
 
-<p>On the fourth of March the chief technology officer of Nordbank Regional states the task in one sentence: "we need a smart AI assistant for our four hundred contact-centre agents". The sentence contains no measurable quantity, no boundary and no name other than the chief technology officer's own. Behind the sentence stands a problem that the bank's staff meet daily and whose cost the bank has already estimated in money. The engineer's work begins by separating that problem from its first formulation.</p>
+<p>On the fourth of March the chief technology officer of Nordbank Regional states the task in one sentence: "we need a smart AI assistant for our four hundred contact-centre operators". The sentence gives the number of operators, but no success criterion, no boundary for the work and no name of anyone accountable for the result. Behind it is a problem that the bank's staff face every day and whose cost the bank has already estimated in money. The engineer's work begins with separating that problem from its first formulation.</p>
 
-<p>The task holds more unknowns than knowns. It is unknown whether all four hundred agents work alike: the cards, card-block, mortgage and business queues differ in scenarios, in the length of a call and in the cost of a mistake. It is unknown what an agent does by hand and how much of the time goes into finding an answer. It is unknown who may authorise the processing of personal data by a language model, and how many weeks that takes.</p>
+<p>The task contains more unknowns than knowns. We do not know whether all four hundred operators work alike: the queues for cards, card blocks, mortgages and business customers differ in their scenarios, in call length and in the cost of a mistake. We do not know what an operator does by hand or how much time goes into finding an answer. Nor do we know who may authorise a language model to process personal data, or how many weeks that authorisation takes.</p>
 
-<p>This chapter carries the chief technology officer's sentence across five conversations to a pilot with a boundary, a price, a date and a way of being checked. Five artefacts come out of it: the ontology, a register of requirements, a register of constraints, a thin slice of work, and an ROI hypothesis inside a one-page memo. The artefacts are reused later: the MCP server's tool set in <a href="#ch-6" data-secref="6">Chapter 6</a> is derived from the ontology, and the business case of <a href="#s-16-6" data-secref="16.6">Section 16.6</a> follows the same scheme: from a baseline measured during discovery to a break-even month.</p>
+<p>In this chapter we use five conversations to turn the chief technology officer's sentence into a pilot with a boundary, a price, a schedule and a way to verify the result. The work produces five artefacts: the ontology, a requirements register, a constraint register, a thin slice of the work, and an ROI hypothesis in a one-page memo. Later chapters reuse them: the MCP server's tool set in <a href="#ch-6" data-secref="6">Chapter 6</a> is derived from the ontology, and the business case in <a href="#s-16-6" data-secref="16.6">Section 16.6</a> follows the same scheme, from a baseline measured during discovery to a break-even month.</p>
 
 <h3 id="s-2-2"><span class="num">2.2</span>Why projects stall at scoping</h3>
 
-<p>A project stalling at scoping is hard to notice: meetings continue, decks are updated, and only three months later does it emerge that work on the project never started. Analysis of such cases identifies three mechanisms of stalling, and all three concern the layer of people and process.</p>
+<p>It is hard to notice that a project has stalled at scoping: meetings continue, slide decks are updated, and only three months later does it become clear that nobody has started the actual work. We distinguish three ways in which this happens, and all three belong to the layer of people and process.</p>
 
 <dl class="def">
 <dt>Discovery</dt>
-<dd>The engineering phase of an engagement in which the customer's formulation is turned into testable artefacts: an ontology of systems and data, a register of requirements with metrics and thresholds, a register of constraints, the boundary of the pilot and an ROI hypothesis. The result of discovery is a set of claims, each of which a measurement can refute.</dd>
+<dd>The engineering phase of an engagement in which the customer's formulation is turned into testable artefacts: an ontology of systems and data, a requirements register with metrics and thresholds, a constraint register, the boundary of the pilot and an ROI hypothesis. The result of discovery is a set of claims, each of which can be refuted by a measurement.</dd>
 </dl>
 
-<p>The first mechanism is a requirement worded so that its fulfilment can be neither confirmed nor refuted. "The assistant must be accurate" carries no metric, no threshold and no dataset, so acceptance becomes an argument about impressions. A requirement becomes testable when all three parts are named: what we measure, at which value we call it met, and on which data. A requirement missing any of the three parts goes back to a conversation with the customer for clarification and is not included in the SOW.</p>
+<p>The first is a requirement worded so that nobody can confirm or refute that it has been met. "The assistant must be accurate" has no metric, no threshold and no dataset, so acceptance turns into an argument about impressions. A requirement becomes testable when all three parts are named: what we measure, at what value we consider the requirement met, and on which data we measure it. A requirement that lacks any of the three goes back to the customer for clarification and is not included in the statement of work (SOW).</p>
 
-<p>The second mechanism is the absence of a baseline. If nobody measured the handling time of a call before the pilot, then after the pilot any change in the number can be explained by other causes: seasonality, agent training, a change of scripts, a different mix of shifts. The baseline is measured before the customer has seen the first prototype, because expectation can change the agents' behaviour before the system starts working.</p>
+<p>The second is a missing baseline, that is, a value of the metric measured before the work starts. If nobody measured call handling time before the pilot, any change after it can be explained by other causes: seasonality, operator training, edited scripts, a different mix of shifts. The baseline is measured before the customer sees the first prototype, because the mere expectation of a new system can change the operators' behaviour before the system starts working.</p>
 
-<p>The third mechanism is a signature obtained from a person who is not entitled to permit the launch. The sponsor commands the budget, but in a regulated organisation the sponsor is usually not entitled to authorise a new way of processing personal data. That permission is given by the chief information security officer, the data protection officer and the model risk management function, and their approval chain has a duration of its own, which is placed on the critical path of the project alongside the development.</p>
+<p>The third is a signature from someone who is not entitled to authorise the launch. The sponsor controls the budget, but in a regulated organisation the sponsor usually cannot authorise a new way of processing personal data alone. A launch needs the approval of the chief information security officer (CISO) and of the model risk management function, as well as the opinion of the data protection officer (DPO). If an external provider supplies the model, the bank must assess the related risks and the provider's suitability before signing the contract: the EU's Digital Operational Resilience Act (DORA) requires this for any information technology service.<a class="src" href="https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32022R2554" target="_blank" rel="noreferrer">eur-lex.europa.eu, DORA, Art. 28(4)</a> This approval chain takes time of its own, and it is placed on the critical path of the project alongside development.</p>
 
-<div class="warn"><b>Common mistake</b>Accepting into the SOW the wording "the system must give accurate and useful answers". Three months later the two sides will reach opposite conclusions about the outcome, and the argument will be settled on the basis of the relationship between them, because there are no data to settle it. A wording without a metric, a threshold and a dataset is only a requirement candidate.</div>
+<div class="warn"><b>Common mistake</b>Accepting the wording "the system must give accurate and useful answers" into the SOW. Three months later the two sides will reach opposite conclusions about the outcome, and the relationship between them will decide the argument, because there is no data to decide it. Wording without a metric, a threshold and a dataset remains only a requirement candidate.</div>
 
 <h3 id="s-2-3"><span class="num">2.3</span>The discovery interview protocol</h3>
 
-<p>A discovery conversation is built like a ladder: every next question rests on the answer to the previous one and narrows the space of solutions. The ladder runs from outcome to success, and the rungs are taken in this order: a question about data asked before the question about the outcome yields a list of tables from which no decision follows.</p>
+<p>A discovery conversation is structured as a ladder: each question builds on the answer to the previous one and narrows the solution space. The ladder leads from the desired outcome to the success criterion, and the order of the rungs matters: asking about data before asking about the outcome produces a list of tables from which no decision follows.</p>
 
 <div class="tw"><table>
 <thead><tr><th>Rung</th><th>Question to the customer</th><th>What appears in the record</th></tr></thead>
 <tbody>
-<tr><td>Outcome</td><td>Who will stop doing what if the system works?</td><td>a requirement candidate with a named beneficiary</td></tr>
-<tr><td>Workflow</td><td>What does the person do today, step by step, and where is time lost?</td><td>a map of steps with durations</td></tr>
-<tr><td>Data</td><td>Where does every fact needed at that step come from?</td><td>a row of the ontology: an entity and its system of record</td></tr>
-<tr><td>Constraints</td><td>What is forbidden, by whom, and on the strength of which document?</td><td>an entry in the constraint register with a kind and a source</td></tr>
-<tr><td>Success</td><td>By which number will you say in three months that this worked?</td><td>a metric with a baseline and a threshold</td></tr>
+<tr><td>Outcome</td><td>Who will stop doing what if the system works?</td><td>a requirement candidate that states who will benefit</td></tr>
+<tr><td>Workflow</td><td>What does the person do today, step by step, and where do they lose time?</td><td>a map of steps with durations</td></tr>
+<tr><td>Data</td><td>Where does each fact needed at that step come from?</td><td>a row of the ontology: an entity and its system of record</td></tr>
+<tr><td>Constraints</td><td>What is forbidden, by whom, and on the basis of which document?</td><td>an entry in the constraint register with a kind and a source</td></tr>
+<tr><td>Success</td><td>Which number will tell you in three months that this has worked?</td><td>a metric with a baseline and a threshold</td></tr>
 </tbody></table></div>
 
-<p>Every conversation ends in an artefact, otherwise only an impression remains. The artefact receives an identifier and a reference to the one it came from: a note refers to a conversation, a requirement to a note, a scope item to a requirement and to constraints, a metric to a scope item. A conversation record turned into an artefact is shown in <a href="#s-1-4" data-secref="1.4">Section 1.4</a> by the <code>conversation_to_artifact</code> listing; here the chain continues to the success metric. The chain is used on the backward pass: any item of the pilot boundary unfolds into a person's name and a date.</p>
+<p>Every conversation ends with an artefact; otherwise all that remains of it is an impression. The artefact receives an identifier and a reference to the record it was derived from: a note refers to a conversation, a requirement to a note, a scope item to a requirement and to constraints, and a metric to a scope item. <a href="#s-1-4" data-secref="1.4">Section 1.4</a> shows how a conversation record becomes an artefact, in the <code>conversation_to_artifact</code> listing; here we extend the chain to the success metric. It can also be followed backwards, from any item inside the pilot boundary to the name of the person who raised it and the date of the conversation.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
-<svg viewBox="0 0 880 330" role="img" aria-label="Three traceability lanes: a conversation with the head of the contact centre becomes a note, a requirement, a scope item and a success metric; a conversation with the chief information security officer yields a constraint that narrows the same scope item; a conversation with the chief technology officer yields a requirement without a threshold, which returns to the conversation instead of reaching scope" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 330" role="img" aria-label="Three traceability lanes: a conversation with the head of the contact centre becomes a note, a requirement, a scope item and a success metric; a conversation with the chief information security officer yields a constraint that narrows the same scope item; a conversation with the chief technology officer yields a requirement without a threshold, which returns to the conversation and does not enter the scope" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
@@ -134,18 +134,18 @@
   <path d="M615,260 V286 H265 V268" fill="none" stroke="var(--line-strong)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ar2a)"/>
   <text x="440" y="281" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">clarify and return to the conversation</text>
 
-  <text x="440" y="314" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">Any scope item unfolds back into a person's name and the date of a conversation.</text>
+  <text x="440" y="314" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">Any scope item can be traced back to a person's name and the date of a conversation.</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> With traceability the pilot boundary is derived from records: an item enters scope when a chain of identifiers leads to it from a conversation, and a requirement without a threshold returns to the conversation and does not enter scope.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> The pilot boundary is derived from records: an item enters the scope when a chain of identifiers leads to it from a conversation, whereas a requirement without a threshold returns to the conversation and stays out of the scope.</figcaption>
 </figure>
 
-<div class="note" data-level="2">A note is written verbatim where the customer names a number, a document or a person, and in your own words where the customer describes a process. A paraphrased number loses its unit and the condition of measurement, and a month later it turns out that "four minutes" referred not to the whole call but to the search for an answer.</div>
+<div class="note" data-level="2">Notes are taken verbatim where the customer names a number, a document or a person, and in the engineer's own words where the customer describes a process. A paraphrased number loses its unit and the conditions of measurement, and a month later it turns out that "four minutes" referred to the search for an answer, not to the whole call.</div>
 
-<p>What is recorded after three conversations exists in two forms. The first is a list of wishes: lines of natural language that can be neither sorted nor checked. The second is a structure in which a requirement has a source, a metric, a threshold, a dataset and a link to constraints, while a constraint has a kind and a way of being confirmed. The difference between them determines whether acceptance can take place.</p>
+<p>What we learn in the first three conversations can be recorded in two forms. The first is a wish list: lines of natural language that can be neither ranked nor checked. The second is a structure in which a requirement has a source, a metric, a threshold, a dataset and links to constraints, and a constraint has a kind and a means of confirmation. The choice of form determines whether acceptance is possible at all.</p>
 
 <div class="tabs" data-tabs>
-  <div role="tablist" aria-label="Ways to record requirements after discovery">
+  <div role="tablist" aria-label="Ways to record requirements during discovery">
     <button role="tab" aria-selected="false" data-level="2">Naive</button>
     <button role="tab" aria-selected="true">Considered</button>
     <button role="tab" aria-selected="false" data-level="2">The difference</button>
@@ -155,19 +155,19 @@
     <figure class="code" data-fold="0">
       <figcaption><span class="file">naive_requirements.py</span></figcaption>
       <pre><code>NOTES = """- the assistant must be accurate
-- answer fast
+- answer quickly
 - integrate with the CRM
 - bank-grade security
-- take load off the agents"""
+- take load off the operators"""
 
 BULLETS = [line.removeprefix("- ") for line in NOTES.splitlines()]
 
 if __name__ == "__main__":
     assert len(BULLETS) == 5
     assert not any(c.isdigit() for b in BULLETS for c in b)   # no threshold, volume or date
-    print(len(BULLETS), "bullets and not one testable requirement")</code></pre>
+    print(len(BULLETS), "bullets, none of them a testable requirement")</code></pre>
     </figure>
-    <p>Not one of the five lines can be confirmed or refuted by a measurement. There are no numbers, so any claim of completion rests on an impression; no author, so there is nobody to ask for a sharper wording; no links, so the order of work is chosen afresh at every meeting.</p>
+    <p>None of the five lines can be confirmed or refuted by a measurement. The list has no numbers, so any claim that an item is done rests on an impression. It has no author, so there is nobody to ask for a more precise wording. It has no links between items, so the order of work is chosen afresh at every meeting.</p>
   </div>
 
   <div role="tabpanel" data-title="Considered">
@@ -181,8 +181,8 @@ from pydantic import BaseModel, Field
 
 
 class ConstraintKind(StrEnum):
-    REGULATORY = "regulatory"            # law, supervision, internal policy
-    DATA = "data"                        # contents, quality, retention
+    REGULATORY = "regulatory"            # law, supervisory requirements, internal policy
+    DATA = "data"                        # contents, quality, retention period
     INFRASTRUCTURE = "infrastructure"    # networks, maintenance windows, quotas
     ORGANISATIONAL = "organisational"    # approval chain, calendar, budget
     HARDWARE = "hardware"                # where the model physically runs
@@ -196,8 +196,8 @@ class Constraint(BaseModel):
     kind: ConstraintKind
     statement: str
     source: str                          # role and date of the conversation
-    verified: bool = False               # confirmed by a document
-    mitigation: str = ""                 # how the requirement is met without breaking it
+    verified: bool = False               # confirmed by a document or the function owner
+    mitigation: str = ""                 # how to meet the requirement without breaking the constraint
 
     @property
     def negotiable(self) -&gt; bool:
@@ -237,7 +237,7 @@ class Requirement(BaseModel):
 
 
 def score(req: Requirement, limits: dict[str, Constraint]) -&gt; float:
-    """Value per unit of blast radius; untestable and blocked candidates are worth zero."""
+    """Value × feasibility / blast radius; untestable and blocked candidates score zero."""
     if not req.testable:
         return 0.0
     if any(limits[k].blocking for k in req.constrained_by if k in limits):
@@ -254,9 +254,9 @@ if __name__ == "__main__":
     limits = [
         Constraint(id="K-1", kind=ConstraintKind.HARDWARE, verified=True,
                    source="chief information security officer, 6 March",
-                   statement="personal data is processed inside the region only",
-                   mitigation="a regional model endpoint inside the VPC perimeter"),
-        Constraint(id="K-2", kind=ConstraintKind.REGULATORY, source="compliance, 7 March", verified=True,
+                   statement="personal data is processed only inside the region",
+                   mitigation="a regional model endpoint inside a VPC Service Controls perimeter"),
+        Constraint(id="K-2", kind=ConstraintKind.REGULATORY, source="compliance function, 7 March", verified=True,
                    statement="a decision visible to the customer is confirmed by a human"),
         Constraint(id="K-3", kind=ConstraintKind.INFRASTRUCTURE, source="platform owner, 6 March",
                    statement="core banking is unavailable from 02:00 to 04:00",
@@ -264,64 +264,64 @@ if __name__ == "__main__":
     ]
     candidates = [
         Requirement(id="R-7", source="head of the contact centre, 5 March",
-                    statement="suggest an answer to the agent from the knowledge base",
+                    statement="suggest an answer to the operator from the knowledge base",
                     metric="average handling time, s", threshold=335.0,
-                    dataset="400 calls of the cards queue in March",
-                    value=5, feasibility=4, blast_radius=1, constrained_by=("K-1", "K-3")),
+                    dataset="400 calls from the cards queue in March",
+                    value=4, feasibility=4, blast_radius=1, constrained_by=("K-1", "K-3")),
         Requirement(id="R-9", source="chief technology officer, 4 March",
                     statement="the assistant must be accurate",
                     value=5, feasibility=3, blast_radius=2),
         Requirement(id="R-12", source="chief technology officer, 4 March",
-                    statement="answer the customer without an agent",
-                    metric="share of cases closed without an agent", threshold=0.25,
+                    statement="answer the customer without an operator",
+                    metric="share of cases closed without an operator", threshold=0.25,
                     dataset="30 days of inbound cases",
-                    value=5, feasibility=2, blast_radius=5, constrained_by=("K-2",)),
-        Requirement(id="R-15", source="agent, 6 March",
+                    value=4, feasibility=2, blast_radius=5, constrained_by=("K-2",)),
+        Requirement(id="R-15", source="operator, contact-centre meeting, 5 March",
                     statement="store the call summary in the CRM",
-                    metric="share of summaries accepted unedited", threshold=0.8,
+                    metric="share of summaries accepted without edits", threshold=0.8,
                     dataset="200 calls labelled by a supervisor",
-                    value=3, feasibility=5, blast_radius=2, constrained_by=("K-1",)),
+                    value=3, feasibility=4, blast_radius=3, constrained_by=("K-1",)),
     ]
     index = {c.id: c for c in limits}
     assert candidates[1].missing == ("metric", "threshold", "dataset")
     assert score(candidates[1], index) == 0.0             # an untestable wish
     assert candidates[2].testable and score(candidates[2], index) == 0.0
-    assert score(candidates[3], index) == 7.5             # the constraint is named and designed around
+    assert score(candidates[3], index) == 4.0             # the constraint is named and there is a way to satisfy it
     assert [c.id for c in limits if not c.negotiable] == ["K-1", "K-2"]
     order = [r.id for r in rank(candidates, limits)]
     assert order == ["R-7", "R-15", "R-12", "R-9"]
     print("ranked:", order, "· the pilot takes", order[0])</code></pre>
       <div class="gloss" data-level="2">
-        <div><span class="at" data-anchor="HARDWARE = ">line 13</span><p>The hardware constraint is a kind of its own because it determines where the model runs and, through that, the whole architecture. "Data does not leave the country" is satisfied by a choice of placement: a regional endpoint, a perimeter, deployment at the customer's site or the customer's own accelerators, as described in <a href="#s-2-10" data-secref="2.10">Section 2.10</a>.</p></div>
-        <div><span class="at" data-anchor="verified: bool = False">line 24</span><p>A constraint counts as confirmed only when a document has been shown or the owner of the corresponding function has stated it. Retold constraints make up a noticeable share of the register, and on checking some of them are not backed by a document and reflect established practice.</p></div>
-        <div><span class="at" data-anchor="def blocking(self)">line 32</span><p>What makes a constraint blocking is the absence of a way to satisfy it. The kind of the constraint does not affect this property: the hardware constraint K-1, which has a named way of being satisfied, does not block its candidate. A constraint with a named way of being satisfied costs work and time; a constraint without one zeroes the candidate's score regardless of its value.</p></div>
-        <div><span class="at" data-anchor="gaps: list[str] = []">line 50</span><p>The property returns the list of the missing parts. That list serves as the agenda of the next conversation: the questions concern the missing metric, threshold or dataset.</p></div>
-        <div><span class="at" data-anchor="req.value * req.feasibility">line 70</span><p>Dividing by the blast radius makes the formula asymmetric on purpose. A candidate whose error is visible to the bank's customer (radius 5) enters the pilot ahead of a candidate whose error is visible to one agent (radius 1) only if the product of its value and feasibility is more than five times larger.</p></div>
+        <div><span class="at" data-anchor="HARDWARE = ">line 13</span><p>The hardware constraint is a kind of its own because it determines where the model runs and therefore the whole architecture. The requirement "data does not leave the country" is met by choosing a placement: a regional endpoint, a protected perimeter, deployment on the customer's premises, or open models on the customer's own accelerators. <a href="#s-2-10" data-secref="2.10">Section 2.10</a> examines these options.</p></div>
+        <div><span class="at" data-anchor="verified: bool = False">line 24</span><p>A constraint counts as confirmed only when a document has been produced or the owner of the relevant function has confirmed it. Second-hand constraints usually make up a noticeable share of the register, and on checking, some of them turn out to be established practice with no document behind it.</p></div>
+        <div><span class="at" data-anchor="def blocking(self)">line 32</span><p>A constraint is blocking when no way to satisfy it is known; its kind has no bearing on this. The hardware constraint K-1, for which a way has been named, costs work and time but does not block its candidate. A constraint with no named way to satisfy it reduces the candidate's score to zero, whatever the candidate's value.</p></div>
+        <div><span class="at" data-anchor="gaps: list[str] = []">line 50</span><p>The property returns the list of missing parts. That list becomes the agenda for the next conversation: we ask about the missing metric, threshold or dataset.</p></div>
+        <div><span class="at" data-anchor="req.value * req.feasibility">line 70</span><p>Dividing by the blast radius makes the formula asymmetric on purpose. A candidate whose mistake would be seen by the bank's customer (radius 5) enters the pilot ahead of a candidate whose mistake would be seen by one operator (radius 1) only if the product of its value and feasibility is more than five times as large.</p></div>
       </div>
     </figure>
   </div>
 
   <div role="tabpanel" data-title="The difference" data-level="2">
-    <p>The first difference is testability. A naive line carries no metric, no threshold and no dataset, so the question "is it done" has no answer. The structure returns the list of missing parts, and an unfinished requirement stays in the register as the agenda of the next conversation.</p>
-    <p>The second difference is the source. The naive list has no author, so there is nobody to ask for a sharper wording, and a month later the authorship of the wording cannot be established. In the structure the source is recorded for requirements and for constraints, and a constraint additionally carries a flag for confirmation by a document.</p>
-    <p>The third difference is order. The order of items in a naive list is set by the participants' intuition afresh at every meeting. The structure yields a ranking in which the untestable and the blocked are worth zero, and the rest is ordered by value, feasibility and blast radius.</p>
+    <p>The first difference is testability. A naive line has no metric, threshold or dataset, so the question "has this been met?" has no answer. The structure returns the list of missing parts, and an incomplete requirement stays in the register as the agenda for the next conversation.</p>
+    <p>The second difference is the source. The naive list does not name its author, so there is nobody to ask for a more precise wording, and a month later it is impossible to establish who proposed it. The structure records the source of both requirements and constraints, and each constraint also has a flag that shows whether it has been confirmed.</p>
+    <p>The third difference is the order of work. Participants order a naive list by intuition, afresh at every meeting. The structure makes it possible to rank the candidates: untestable and blocked ones score zero, and the rest are ordered by a score that combines value, feasibility and blast radius.</p>
   </div>
 </div>
 
-<h3 id="s-2-4"><span class="num">2.4</span>Customer ontology before the model</h3>
+<h3 id="s-2-4"><span class="num">2.4</span>The customer ontology comes before the model</h3>
 
-<p>After three conversations the choice of a model is postponed, because the choice of model usually changes the cost of the project far less than the set of integrations does. The ontology is built before the model: the entities in which the customer describes the work, and the systems in which those entities are stored. The ontology shows where every fact the assistant will put in front of an agent comes from.</p>
+<p>After three conversations we still do not choose a model, because that choice usually affects the cost of the project far less than the set of integrations does. We first build the ontology: a list of the entities in which the customer describes its work and of the systems that store them. The ontology shows the origin of every fact that the assistant will present to an operator.</p>
 
 <dl class="def">
 <dt>Customer ontology</dt>
-<dd>A description of the customer's domain in the customer's own terms: entities, the keys by which entities are matched across systems, the events that change them, and the systems that hold them. An ontology differs from a database schema in that it describes the concepts the customer's staff use, and only then is mapped onto tables.</dd>
+<dd>A description of the customer's domain in the customer's own terms: the entities, the keys that match them across systems, the events that change them, and the systems that store them. An ontology differs from a database schema in that it describes the concepts the customer's staff use and only then maps them to tables.</dd>
 <dt>System of record</dt>
-<dd>The single system whose value counts as true for a given entity. Copies of the same entity in other systems serve only as a cache: a disagreement between a copy and the system of record is resolved in favour of the system of record, and a read tool addresses the system of record.</dd>
+<dd>The single system whose value is treated as true for a given entity. Copies of the entity in other systems are not a source of truth: when values disagree, the one in the system of record is taken as correct, and read tools query that system.</dd>
 </dl>
 
 <figure class="dia">
 <div class="svg-wrap">
-<svg viewBox="0 0 880 412" role="img" aria-label="The Nordbank ontology: four systems of record on the left are joined by arrows to six entities in the centre, every arrow carries the freshness of the data, a dashed arrow marks the copy of the customer in the CRM, and the frame on the right shows the assistant's tools derived from the same entities" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 412" role="img" aria-label="The Nordbank ontology: four systems of record on the left are connected by arrows to six entities in the centre, each arrow is labelled with the freshness of the data, a dashed arrow marks the copy of the customer record in the CRM, and the frame on the right shows the assistant's tools derived from the ontology" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar2b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
@@ -351,8 +351,8 @@ if __name__ == "__main__":
   <text x="480" y="178" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="currentColor">Case</text>
   <text x="480" y="193" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">key: case_id</text>
   <rect x="390" y="218" width="180" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
-  <text x="480" y="236" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="currentColor">Agent</text>
-  <text x="480" y="251" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">key: agent_id</text>
+  <text x="480" y="236" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="currentColor">Operator</text>
+  <text x="480" y="251" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">key: operator_id</text>
   <rect x="390" y="276" width="180" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
   <text x="480" y="294" text-anchor="middle" font-family="Inter,sans-serif" font-size="12.5" font-weight="600" fill="currentColor">PolicyDocument</text>
   <text x="480" y="309" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">key: doc_id</text>
@@ -369,12 +369,12 @@ if __name__ == "__main__":
   <text x="378" y="58" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">seconds</text>
   <text x="378" y="116" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">seconds</text>
   <text x="378" y="174" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">seconds</text>
-  <text x="378" y="232" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">a day</text>
+  <text x="378" y="232" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">one day</text>
   <text x="378" y="290" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">weeks</text>
   <text x="378" y="348" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">15 minutes</text>
 
   <path d="M20,168 H10 V22 H480 V36" fill="none" stroke="var(--line-strong)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ar2b)"/>
-  <text x="500" y="26" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">a copy: reading forbidden</text>
+  <text x="500" y="26" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">a copy: do not read</text>
 
   <rect x="660" y="44" width="200" height="330" rx="8" fill="none" stroke="var(--sC)" stroke-width="1.5" stroke-dasharray="6 5"/>
   <text x="760" y="36" text-anchor="middle" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="var(--sC)">the assistant's tools</text>
@@ -388,16 +388,16 @@ if __name__ == "__main__":
   <text x="760" y="183" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="currentColor">search_documents</text>
   <rect x="680" y="208" width="160" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
   <text x="760" y="227" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="currentColor">create_dispute</text>
-  <text x="760" y="272" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">a tool's description carries</text>
-  <text x="760" y="290" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">freshness and the system of record</text>
+  <text x="760" y="272" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">a tool description states</text>
+  <text x="760" y="290" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">freshness and system of record</text>
 
-  <text x="440" y="398" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">A solid arrow is an integration that must be built and maintained; a dashed arrow is a copy that must not be read from.</text>
+  <text x="440" y="398" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">A solid arrow from a system to an entity is an integration to build and maintain; the dashed arrow leads to a copy that must not be read.</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> Every solid arrow is an integration that the engagement team builds and maintains: the ontology turns a conversation about access to the data into a list of work items, each with a protocol, an owner and a freshness.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> Every solid arrow from a system to an entity is an integration that the FDE team builds and maintains. The ontology turns a conversation about "access to the data" into a list of work items, each with a known system of record, access protocol and data freshness.</figcaption>
 </figure>
 
-<p>During discovery the rule "one system of record per entity" is checked for every entity. Nordbank names both the CRM and core banking for the customer entity, because both hold a name and a phone number. Until that disagreement is resolved, a read tool will sometimes answer wrongly, and investigating such an error can take a week. The validator in the listing refuses to build the list of integrations while an entity has more than one source.</p>
+<p>During discovery we check the rule "one system of record per entity" for every entity. For the customer entity, Nordbank names two systems, the CRM and core banking, because both hold a name and a phone number. Until that conflict is resolved, a read tool will sometimes return a wrong answer, and investigating such an error can take a week. The validator in the listing refuses to build the list of integrations until every entity has exactly one source.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">ontology.py</span></figcaption>
@@ -407,23 +407,23 @@ from dataclasses import dataclass, field
 
 
 class OntologyError(ValueError):
-    """The ontology is not ready for tools to be derived from it."""
+    """The ontology is not ready: tools cannot be derived from it yet."""
 
 
 @dataclass(frozen=True)
 class System:
     id: str
     name: str
-    access: str                       # protocol, identity, quotas
+    access: str                       # protocol, authentication, rate limits
 
 
 @dataclass(frozen=True)
 class Entity:
     name: str
-    key: str                          # what glues the entity across systems
+    key: str                          # what matches the entity across systems
     systems: tuple[str, ...]          # candidates named during discovery
-    freshness: str                    # delay from the event to the read
-    copies: tuple[str, ...] = ()      # where it also lives but must not be read from
+    freshness: str                    # delay between an event and its appearance in the data
+    copies: tuple[str, ...] = ()      # where else it is stored but must not be read
 
 
 @dataclass(frozen=True)
@@ -455,7 +455,7 @@ class Ontology:
         return found
 
     def integrations(self) -&gt; list[Integration]:
-        """Every arrow from a system of record to an entity is an integration."""
+        """One integration for every arrow from a system of record to an entity."""
         found = self.problems()
         if found:
             raise OntologyError("; ".join(found))
@@ -467,15 +467,15 @@ class Ontology:
 def nordbank() -&gt; Ontology:
     systems = [
         System("core", "core banking", "mainframe, SOAP, 40 requests per second"),
-        System("crm", "CRM", "REST, OAuth, per-user quota"),
+        System("crm", "CRM", "REST, OAuth, per-user rate limit"),
         System("kb", "knowledge base", "REST, ACLs by group"),
-        System("tel", "telephony", "transcripts in batches"),
+        System("tel", "telephony", "call transcripts in batches"),
     ]
     entities = [
         Entity("Customer", "customer_id", ("core",), "seconds", copies=("crm",)),
         Entity("Account", "iban", ("core",), "seconds"),
         Entity("Case", "case_id", ("crm",), "seconds"),
-        Entity("Agent", "agent_id", ("crm",), "a day"),
+        Entity("Operator", "operator_id", ("crm",), "one day"),
         Entity("PolicyDocument", "doc_id", ("kb",), "weeks"),
         Entity("Interaction", "call_id", ("tel",), "15 minutes"),
     ]
@@ -497,52 +497,52 @@ if __name__ == "__main__":
         assert "2 systems of record" in str(err)
     print(len(arrows), "integrations from", len(onto.systems), "systems of record")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="systems: tuple[str, ...]">line 21</span><p>The field holds the candidates named during discovery. In the first conversation there are two or three of them, and the job of discovery is to leave one by the end of the survey while the others move into the copies field with an explicit decision by the customer.</p></div>
-  <div><span class="at" data-anchor="copies: tuple[str, ...] = ()">line 23</span><p>Copies are kept in the ontology: they explain why the agent sees a different value on the screen, and they are candidates for reconciliation. A read tool does not address them.</p></div>
-  <div><span class="at" data-anchor="len(e.systems) != 1">line 46</span><p>Two sources for one entity are recorded as an error, and deriving integrations from such an ontology stops. A warning would not be enough: no tool can be derived from an ontology with two sources for one entity, because it is unknown which answer counts as true.</p></div>
-  <div><span class="at" data-anchor="raise OntologyError(">line 58</span><p>The list of integrations is built only from a validated ontology, and it is the same list from which <a href="#s-6-3" data-secref="6.3">Section 6.3</a> derives the tools of the MCP server. A mistake found in the ontology is corrected before any tools are derived from it and therefore costs less.</p></div>
+  <div><span class="at" data-anchor="systems: tuple[str, ...]">line 21</span><p>The field holds the candidate systems named during discovery. After the first conversation there are usually two or three. By the end of discovery one should remain, and the others move to the copies field by an explicit decision of the customer.</p></div>
+  <div><span class="at" data-anchor="copies: tuple[str, ...] = ()">line 23</span><p>Copies are kept in the ontology: they explain why an operator sees a different value on the screen, and they show which data is worth reconciling. Read tools do not query them.</p></div>
+  <div><span class="at" data-anchor="len(e.systems) != 1">line 46</span><p>Two sources for one entity are treated as an error, and no integrations are derived from such an ontology. A warning would not be enough: a read tool for that entity cannot be built until it is known which of the two answers is correct.</p></div>
+  <div><span class="at" data-anchor="raise OntologyError(">line 58</span><p>The list of integrations is built only from a validated ontology, and <a href="#s-6-3" data-secref="6.3">Section 6.3</a> uses it to derive the tools of the MCP server. A mistake in the ontology is cheaper to correct before any tools have been derived from it.</p></div>
 </div>
 </figure>
 
-<p>The freshness of data is recorded in the ontology as a property of the arrow: one system delivers different entities with different delays, for example the CRM delivers a case within seconds and refreshes an agent's record by a nightly job once a day. At Nordbank a call transcript appears fifteen minutes after the call, and a policy document stays unchanged for weeks between publications. An assistant unaware of those delays will report that an action has not been performed and offer to perform it again. The tool description in <a href="#ch-6" data-secref="6">Chapter 6</a> contains the freshness stamp from this table.</p>
+<p>The ontology records data freshness as a property of the arrow, because the same system delivers different entities with different delays. The CRM, for example, delivers a case within seconds but refreshes an operator's record once a day in a nightly job. At Nordbank a call transcript appears fifteen minutes after the call ends, and a policy document may stay unchanged for weeks. An assistant that is unaware of these delays will report that an action has not been performed and offer to perform it again. The tool descriptions in <a href="#ch-6" data-secref="6">Chapter 6</a> therefore include the data freshness recorded in the ontology.</p>
 
-<h3 id="s-2-5"><span class="num">2.5</span>Constraint extraction</h3>
+<h3 id="s-2-5"><span class="num">2.5</span>Identifying the customer's constraints</h3>
 
 <dl class="def">
 <dt>Constraint</dt>
-<dd>A statement that some solution is inadmissible, together with its source, its kind and the way it can be checked. A constraint differs from a requirement in direction: a requirement says what the system must do, a constraint says what it may not do under any circumstances.</dd>
+<dd>A statement that some solution is not acceptable, together with its source, its kind and the way it can be checked. A requirement says what the system must do; a constraint says which ways of doing it are ruled out.</dd>
 </dl>
 
-<p>Constraints fall into five kinds, and the kind determines whom to ask for confirmation and what happens when the constraint is broken. A regulatory constraint may not be broken; a data constraint determines which datasets are available; an organisational one can be discussed; an infrastructure one can often be removed at additional cost; a hardware one determines the architecture.</p>
+<p>We divide constraints into five kinds. The kind determines who can confirm the constraint and what happens if it is broken. A regulatory constraint must not be broken. A data constraint determines which datasets are available. An organisational constraint is open to discussion, an infrastructure constraint can often be removed at extra cost, and a hardware constraint determines the architecture.</p>
 
 <div class="tw"><table>
 <thead><tr><th>Kind</th><th>Example at Nordbank</th><th>Who confirms it</th><th>What it changes</th></tr></thead>
 <tbody>
-<tr><td>Regulatory</td><td>a decision visible to the customer is confirmed by a human</td><td>compliance, the legal department</td><td>a mandatory approval step in the scenario</td></tr>
-<tr><td>Data</td><td>transcripts older than 90 days are deleted</td><td>the data protection officer</td><td>the size of the evaluation and training sets</td></tr>
-<tr><td>Infrastructure</td><td>core banking is unavailable from 02:00 to 04:00</td><td>the platform owner</td><td>the behaviour of a tool and the agent's wording</td></tr>
-<tr><td>Organisational</td><td>a change to the agent desktop is agreed with the works council</td><td>the head of the contact centre</td><td>release dates and the training plan</td></tr>
-<tr><td>Hardware</td><td>personal data is processed inside the region only</td><td>the chief information security officer</td><td>where the model runs and the whole deployment design</td></tr>
+<tr><td>Regulatory</td><td>a decision visible to the customer is confirmed by a human</td><td>the compliance function, the legal department</td><td>a mandatory approval step in the scenario</td></tr>
+<tr><td>Data</td><td>transcripts older than 90 days are deleted</td><td>the data protection officer</td><td>the size of the evaluation set and the training set</td></tr>
+<tr><td>Infrastructure</td><td>core banking is unavailable from 02:00 to 04:00</td><td>the platform owner</td><td>the behaviour of the tool and the wording of the assistant's answer</td></tr>
+<tr><td>Organisational</td><td>changes to the operator desktop are agreed with the works council, the elected body that represents employees</td><td>the head of the contact centre</td><td>release dates and the training plan</td></tr>
+<tr><td>Hardware</td><td>personal data is processed only inside the region</td><td>the chief information security officer</td><td>where the model runs and the entire deployment design</td></tr>
 </tbody></table></div>
 
-<p>Constraints are also divided into blocking and narrowing ones. A blocking one zeroes a candidate until a way to satisfy it is found: answering the customer without an agent stays at zero while no scenario with human confirmation exists. A narrowing one costs work and time but does not cancel the candidate: processing data inside the region is answered by the choice of where the model runs. In the <code>requirements.py</code> listing this difference is expressed by the mitigation field; the kind of the constraint does not affect it.</p>
+<p>Constraints are also either blocking or narrowing. A blocking constraint keeps a candidate's score at zero until a way to satisfy it is found: the requirement to answer the customer without an operator scores zero until there is a scenario in which a human confirms the answer. A narrowing constraint costs work and time but does not rule the candidate out: processing data inside the region is achieved by choosing where the model runs. In the <code>requirements.py</code> listing this difference is expressed by the mitigation field, which records how to satisfy the constraint; the kind of the constraint does not affect it.</p>
 
-<div class="warn"><b>Common mistake</b>Recording a constraint from the words of whoever retold it. "Security forbids the cloud" often means "a specific project was rejected two years ago for a specific reason". A constraint without a named document or a named owner of the function remains a hypothesis, and it is checked before the architecture is chosen on its basis.</div>
+<div class="warn"><b>Common mistake</b>Recording a constraint on the word of someone who heard it second-hand. "Security forbids the cloud" often means that a specific project was rejected two years ago for a specific reason. A constraint with neither a named document nor a named function owner remains a hypothesis, and it is checked before an architecture is chosen on the basis of it.</div>
 
 <h3 id="s-2-6"><span class="num">2.6</span>The scoping workshop</h3>
 
 <dl class="def">
 <dt>Blast radius</dt>
-<dd>The largest harm an error or a compromise of a component can cause, and the circle of those it reaches. At scoping the radius of a candidate is judged by who will see the mistake: one agent, a whole queue or the bank's customer; for a deployed assistant the same term denotes the harm from a full compromise of the model or a tool.</dd>
+<dd>The greatest harm that an error in a component or its compromise can cause, and the set of people that harm reaches. During scoping the blast radius of a candidate is judged by who will see a mistake: one operator, a whole queue or the bank's customer. For an assistant in production the same term denotes the harm from a full compromise of the model or of a tool.</dd>
 </dl>
 
-<p>By the fourth conversation there are more candidates than fit into a pilot, and the choice between them is made in a workshop with the customer. Value measures how much the solved task is worth in units the customer already uses. Feasibility measures how much remains unknown after discovery. Blast radius states who suffers from a mistake: one agent, a whole queue, or the bank's customer.</p>
+<p>By the fourth conversation there are more candidates than fit into a pilot, and we choose between them together with the customer in a scoping workshop. Value measures how much solving the task is worth, in units the customer already uses. Feasibility is higher the less remains unknown after discovery. Blast radius shows who is harmed by a mistake: one operator, a whole queue or the bank's customer.</p>
 
-<p>Value and feasibility are usually discussed at every meeting, while the question of blast radius, "what happens when the system is wrong, and who will see it", is asked less often. It is answered by the head of the contact centre, because the consequences of errors appear in the processes that role manages. The answer separates a pilot you can switch off on a Friday evening from a pilot whose switching off becomes an incident.</p>
+<p>Value and feasibility come up at almost every meeting, while the question of blast radius ("what happens when the system is wrong, and who will see it?") is asked less often. The head of the contact centre answers it, because the consequences of mistakes appear in the processes that this role manages. The answer separates a pilot that can be switched off on a Friday evening from a pilot whose shutdown would be an incident.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
-<svg viewBox="0 0 880 362" role="img" aria-label="The scoping matrix: seven Nordbank candidates are placed on axes of value and feasibility, the size of a circle stands for the blast radius, and the dashed frame in the top right corner marks the pilot zone, which only the small-radius reply suggestion enters" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 362" role="img" aria-label="The pilot selection matrix: seven Nordbank candidates are placed on axes of value and feasibility, the size of each circle represents the blast radius, and the dashed frame in the top right corner marks the pilot zone, which contains only the reply suggestion with its small blast radius" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar2c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
@@ -562,7 +562,7 @@ if __name__ == "__main__":
   <line x1="120" y1="300" x2="700" y2="300" stroke="var(--line-strong)" stroke-width="1.3"/>
 
   <rect x="526" y="40" width="174" height="78" rx="8" fill="none" stroke="var(--sF)" stroke-width="1.5" stroke-dasharray="6 5"/>
-  <text x="613" y="56" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="var(--sF)">the pilot zone</text>
+  <text x="613" y="56" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" font-weight="600" fill="var(--sF)">pilot zone</text>
 
   <circle cx="248" cy="66" r="20" fill="none" stroke="currentColor" stroke-width="1.5"/>
   <text x="248" y="100" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">loan scoring</text>
@@ -576,7 +576,7 @@ if __name__ == "__main__":
   <text x="514" y="222" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">case classification</text>
   <circle cx="653" cy="165" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
   <text x="653" y="188" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">knowledge search</text>
-  <circle cx="607" cy="92" r="8" fill="none" stroke="var(--sF)" stroke-width="1.8"/>
+  <circle cx="607" cy="92" r="6" fill="none" stroke="var(--sF)" stroke-width="1.8"/>
   <circle cx="607" cy="92" r="3" fill="var(--sF)" opacity="0.85"/>
   <text x="607" y="76" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="currentColor">reply suggestion</text>
 
@@ -600,26 +600,26 @@ if __name__ == "__main__":
   <text x="790" y="256" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="var(--muted)">high feasibility,</text>
   <text x="790" y="274" text-anchor="middle" font-family="Inter,sans-serif" font-size="10.5" fill="var(--muted)">small blast radius.</text>
 
-  <text x="440" y="348" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">A large circle in the top right corner means a programme, started once the small circle has passed acceptance.</text>
+  <text x="440" y="348" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">A large circle in the top right corner would mean a whole programme of work, started only after a small pilot has passed acceptance.</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> The pilot is chosen at the intersection of three conditions: high value, high feasibility, a small blast radius. At Nordbank the candidates with the highest value also carry the largest radius, and starting with any of them turns the pilot into a programme with a quarter of approvals.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> The pilot is chosen where three conditions meet: high value, high feasibility and a small blast radius. At Nordbank the candidates with the highest value also have the largest blast radius, so a pilot that began with either of them would become a programme whose approvals take a quarter.</figcaption>
 </figure>
 
-<p>The chosen candidate becomes a thin slice: a scenario that passes through every layer of the system yet covers a narrow part of the work. For Nordbank that is a suggested answer for an agent in one cards queue, with reads of accounts and case history and a call summary the agent edits by hand. The slice passes through the interface, the assistant, the tools, the systems of record and the log, and therefore integration problems are found in the first weeks.</p>
+<p>The chosen candidate becomes a thin slice, that is, a scenario that passes through every layer of the system but covers a narrow part of the work. At Nordbank the assistant suggests answers to the operators of one queue, cards, reads accounts and case history, and drafts a call summary that the operator edits by hand. The slice passes through the interface, the assistant, the tools, the systems of record and the log, so integration problems surface in the first weeks.</p>
 
-<div class="warn"><b>Common mistake</b>Choosing as the pilot the most visible scenario because it impressed the board. A visible scenario, as a rule, also has a larger blast radius: the more visible the scenario, the more approvals, the longer the feedback loop and the higher the price of the first mistake. A pilot is chosen by how fast it produces evidence.</div>
+<div class="warn"><b>Common mistake</b>Choosing the most visible scenario for the pilot because it impressed the board. As a rule, the more visible the scenario, the larger its blast radius, the more approvals it needs, the longer its feedback loop and the higher the price of the first mistake. A pilot is chosen by how quickly it will produce evidence of the effect.</div>
 
 <h3 id="s-2-7"><span class="num">2.7</span>Success metrics and the ROI hypothesis</h3>
 
 <dl class="def">
 <dt>ROI hypothesis</dt>
-<dd>A claim of the form "under these assumptions the investment pays back by this month", written so that every assumption can be checked separately. The hypothesis consists of a baseline measured before the work starts, the expected change of each quantity, the cost of building and of running, and a measurement plan that separates the effect of the system from other causes.</dd>
+<dd>A claim of the form "under these assumptions the investment will pay back by this month", written so that each assumption can be checked separately. The hypothesis consists of a baseline measured before the work starts, the expected change in each quantity, the cost of development and operation, and a measurement plan that separates the effect of the system from other causes.</dd>
 </dl>
 
-<p>The head of the contact centre tracks average handling time, which measures the speed of the work. The second quantity, the share of repeat contacts avoided, measures how often an agent's answer settles the customer's question at the first contact. The third, the cost per case, ties the first two to money and at the same time caps the spending on the system itself. Three quantities are enough for a pilot, and each of them is measured on a named dataset.</p>
+<p>The head of the contact centre tracks average handling time (AHT), which measures the speed of the work. The second quantity is the share of contacts avoided because the customer did not have to call again. It shows how often an operator's answer settles the question at the first contact. The third quantity, the cost per case, links the first two to money and at the same time caps spending on the system itself. These three quantities are enough for the ROI hypothesis, and each is measured on a named dataset.</p>
 
-<p>The ROI hypothesis is written as code for the same reason requirements are written as a structure: in that form it can be refuted. The model below counts the saving from the shorter handling time and from the repeat contacts avoided, subtracts the cost of requests and of running, accounts for the speed of reaching coverage, and computes the quantity the sponsor presents to the board: the month in which the accumulated benefit overtakes the cost of building.</p>
+<p>We write the ROI hypothesis as code for the same reason that we write requirements as a structure: in that form it can be refuted. The model below adds up the savings from shorter handling time and from avoided repeat contacts, subtracts the cost of requests and of operation, and takes into account how fast coverage grows. The result is the figure that the sponsor will show the board: the month in which the accumulated benefit exceeds the development cost.</p>
 
 <figure class="code" data-fold="22">
 <figcaption><span class="file">roi_model.py</span></figcaption>
@@ -631,15 +631,15 @@ from dataclasses import dataclass, replace
 @dataclass(frozen=True)
 class Baseline:
     """Measured before the pilot: every number has a named source."""
-    agents: int = 400
-    calls_per_agent_day: int = 38
+    operators: int = 400
+    calls_per_operator_day: int = 38
     aht_s: float = 372.0                 # average handling time
-    loaded_cost_per_hour: float = 31.0   # fully loaded cost of an agent hour
+    loaded_cost_per_hour: float = 31.0   # fully loaded cost of an operator hour
     working_days: int = 21
 
     @property
     def calls_per_month(self) -&gt; int:
-        return self.agents * self.calls_per_agent_day * self.working_days
+        return self.operators * self.calls_per_operator_day * self.working_days
 
     @property
     def cost_per_call(self) -&gt; float:
@@ -648,12 +648,12 @@ class Baseline:
 
 @dataclass(frozen=True)
 class Hypothesis:
-    aht_reduction: float = 0.12          # share by which handling time falls
-    deflection: float = 0.05             # share of repeat contacts avoided
+    aht_reduction: float = 0.12          # fraction by which handling time falls
+    deflection: float = 0.05             # avoided repeat contacts as a share of all covered ones
     cost_per_request: float = 0.014      # model, retrieval, infrastructure
     build_cost: float = 240_000.0
     run_cost_month: float = 11_000.0
-    ramp: tuple[float, ...] = (0.15, 0.40, 0.70, 1.0)   # coverage by month
+    ramp: tuple[float, ...] = (0.15, 0.40, 0.70, 1.0)   # share of calls covered, by month
 
 
 def net_month(base: Baseline, hyp: Hypothesis, month: int) -&gt; float:
@@ -676,7 +676,7 @@ def break_even(base: Baseline, hyp: Hypothesis, horizon: int = 24) -&gt; int | N
 
 
 def sensitivity(base: Baseline, hyp: Hypothesis, factor: float) -&gt; dict[str, int | None]:
-    """What happens to break-even if each assumption turns out weaker by factor."""
+    """Break-even with one assumption weakened: shares are multiplied by factor, costs divided by it."""
     return {
         "aht_reduction": break_even(base, replace(hyp, aht_reduction=hyp.aht_reduction * factor)),
         "deflection": break_even(base, replace(hyp, deflection=hyp.deflection * factor)),
@@ -692,24 +692,24 @@ if __name__ == "__main__":
     weak = sensitivity(base, hyp, factor=0.5)
     assert weak["aht_reduction"] == 5 and weak["deflection"] == 4
     assert break_even(base, replace(hyp, aht_reduction=0.0, deflection=0.0)) is None
-    print("break-even in month", break_even(base, hyp), "· with halved assumptions", weak)</code></pre>
+    print("break-even in month", break_even(base, hyp), "· with one assumption weakened by half:", weak)</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="def cost_per_call">line 20</span><p>The cost per call is derived from the measured handling time and the fully loaded cost of an agent hour at the bank itself. The loaded cost includes taxes, the workplace and training and exceeds the salary by a margin that depends on the country and the employer; for that reason a figure from an industry report does not fit, and the source of the number is named in the memo.</p></div>
-  <div><span class="at" data-anchor="ramp: tuple[float, ...]">line 31</span><p>The adoption ramp separates technical readiness from organisational readiness. In the Nordbank hypothesis a system available to every agent from day one covers 15% of calls in the first month, and in the model that gap moves break-even from the second month to the fourth.</p></div>
-  <div><span class="at" data-anchor="deflected * base.cost_per_call + handled">line 39</span><p>The two sources of saving add up but do not overlap: a contact that was avoided yields no saving on handling time, because no agent handled it. Adding them without that subtraction overstates the handling-time saving by roughly the share of contacts avoided.</p></div>
-  <div><span class="at" data-anchor="def sensitivity">line 53</span><p>Sensitivity analysis shows which assumption is able to change the conclusion. If halving one assumption moves break-even by a month, the hypothesis is robust; if it moves it by a year, that assumption becomes the first thing the pilot checks.</p></div>
+  <div><span class="at" data-anchor="def cost_per_call">line 20</span><p>The cost per call is derived from the measured handling time and the fully loaded cost of an operator hour at the bank itself. The loaded cost includes taxes, the workplace and training, and it exceeds the salary by an amount that depends on the country and the employer. A figure from an industry report is therefore unsuitable, and the memo names the source of the figure used.</p></div>
+  <div><span class="at" data-anchor="ramp: tuple[float, ...]">line 31</span><p>The coverage curve separates the technical readiness of the system from the readiness of the organisation. In the Nordbank hypothesis the system is available to every operator from day one but covers only 15% of calls in the first month. With full coverage from day one the model would break even in the second month; with this curve it breaks even in the fourth.</p></div>
+  <div><span class="at" data-anchor="deflected * base.cost_per_call + handled">line 39</span><p>The two sources of savings add up but do not overlap: an avoided contact saves no handling time, because nobody handled it. If such contacts were not subtracted, the handling-time savings would be overstated by roughly their share, that is, by 5%.</p></div>
+  <div><span class="at" data-anchor="def sensitivity">line 53</span><p>Sensitivity analysis shows which assumption could change the conclusion. If halving one assumption moves break-even by a month, the hypothesis is robust. If the shift reaches a year, that assumption is the first thing the pilot tests.</p></div>
 </div>
 </figure>
 
-<p>The numbers of the hypothesis can be attributed to the system only after the counterfactual is named: what would have happened without the system. At Nordbank average handling time falls in March because of the seasonal mix of cases, rises in September after hiring, and moves with any change of scripts. The measurement plan therefore also fixes the way of comparing: a control group of agents, a stepped roll-out of queues in random order, or a comparison with the same period of the previous year. The sources of bias in that comparison are described in <a href="#s-2-10" data-secref="2.10">Section 2.10</a>.</p>
+<p>A measured change can be attributed to the system only once the counterfactual has been stated, that is, what would have happened without the system. At Nordbank average handling time falls in March because of the seasonal mix of cases, rises in September after new operators are hired, and moves with every change to the scripts. The measurement plan therefore also specifies the method of comparison: a control group of operators, a stepped roll-out of the queues in random order, or a comparison with the same period of the previous year. <a href="#s-2-10" data-secref="2.10">Section 2.10</a> examines the sources of bias in such a comparison.</p>
 
-<div class="note" data-level="2">The cost per request appears in the model as a single number, although it is composed of the model call, retrieval and infrastructure. At the scoping stage that precision is enough: in the Nordbank model request costs come to less than three per cent of the saving. Breaking the cost into its parts and measuring it in production are covered in <a href="#ch-13" data-secref="13">Chapter 13</a>.</div>
+<div class="note" data-level="2">The model gives the cost per request as a single number, although it is made up of the model call, retrieval and infrastructure. That precision is sufficient for scoping: in the Nordbank model requests cost less than 3% of the savings. <a href="#ch-13" data-secref="13">Chapter 13</a> shows how to break the cost down and measure it in production.</div>
 
 <h3 id="s-2-8"><span class="num">2.8</span>The one-page scope memo</h3>
 
-<p>Everything gathered across five conversations fits onto one page the sponsor reads to the end. The memo presents a decision so that it can be approved or rejected in ten minutes. It answers seven questions: what we are deciding, what is in, what is out, how we will check, what constrains us, what it costs and who signs.</p>
+<p>Everything gathered in the five conversations fits on one page, which the sponsor will read to the end. The memo sets out the decision so that it can be approved or rejected in ten minutes. It answers seven questions: what we are deciding, what is in the pilot, what is not, how we will check the result, what constrains us, what it costs and who signs.</p>
 
-<p>The section on what is out prevents the boundary creep by which a pilot quietly becomes a programme and the date slips by a quarter. It is therefore filled in as thoroughly as the section on what is in. Exclusions named there are not cancelled verbally later: the return of an excluded item goes through the same procedure as any new requirement.</p>
+<p>The "Not in the pilot" section prevents scope creep, in which a pilot quietly turns into a programme and the schedule slips by a quarter. It is therefore filled in as thoroughly as the "In the pilot" section. The exclusions it names cannot be reversed verbally: an excluded item is brought back by the same procedure that applies to any new requirement.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">scope_memo.py</span></figcaption>
@@ -725,7 +725,7 @@ class Metric:
     name: str
     baseline: str         # the value measured before the pilot
     target: str           # the acceptance threshold
-    dataset: str          # what we measure on, so the result is reproducible
+    dataset: str          # what we measure on, so that the result can be reproduced
 
     def line(self) -&gt; str:
         return f"{self.name}: {self.baseline} → {self.target}; dataset: {self.dataset}"
@@ -766,26 +766,26 @@ def words(text: str) -&gt; int:
 if __name__ == "__main__":
     memo = Memo(
         customer="Nordbank Regional",
-        decision="a 10-week pilot of agent suggestions in the cards queue",
-        in_scope=("an answer suggested from the knowledge base inside the agent desktop",
-                  "reading accounts and case history on behalf of the agent",
-                  "a call summary the agent edits and stores in the CRM"),
-        out_of_scope=("answering the customer without an agent", "writing to core banking",
+        decision="a pilot of answer suggestions in the cards queue: 20 operators from week 5, the whole queue from week 8",
+        in_scope=("an answer suggested from the knowledge base inside the operator desktop",
+                  "reading accounts and case history on behalf of the operator",
+                  "a call summary the operator edits and stores in the CRM"),
+        out_of_scope=("answering the customer without an operator", "writing to core banking",
                       "the card-block, mortgage and business queues"),
         metrics=(
             Metric("average handling time", "372 s", "at most 335 s",
-                   "400 calls of the cards queue in March"),
-            Metric("share of summaries unedited", "0", "at least 0.80",
+                   "400 calls from the cards queue in March"),
+            Metric("share of summaries accepted without edits", "0", "at least 0.80",
                    "200 calls labelled by a supervisor"),
             Metric("cost per case", "3.20 EUR", "at most 3.00 EUR",
-                   "pilot billing for the fourth month"),
+                   "billing and call log for the fourth month of the roll-out"),
         ),
-        constraints=("personal data is processed inside the region only "
+        constraints=("personal data is processed only inside the region "
                      "(chief information security officer)",
-                     "a decision visible to the customer is confirmed by a human (compliance)",
+                     "a decision visible to the customer is confirmed by a human (compliance function)",
                      "core banking is unavailable from 02:00 to 04:00 (platform owner)"),
-        money=("240,000 EUR to build, 11,000 EUR per month to run",
-               "break-even in month four at 70 per cent coverage by month three"),
+        money=("development 240,000 EUR, operation 11,000 EUR per month",
+               "break-even in month four of the roll-out, with 70% coverage in month three"),
         approvers=("the chief technology officer as sponsor",
                    "the chief information security officer as owner of the perimeter",
                    "the head of the contact centre as owner of the metric"),
@@ -793,20 +793,20 @@ if __name__ == "__main__":
     text = render(memo)
     assert words(text) &lt;= WORD_LIMIT, words(text)
     for m in memo.metrics:
-        assert m.name in text and m.baseline in text and m.target in text and m.dataset in text
+        assert all(v and v in text for v in (m.name, m.baseline, m.target, m.dataset))
     assert text.count("→") == len(memo.metrics)          # a baseline and a threshold for each metric
     assert all(memo.in_scope) and all(memo.out_of_scope)
-    print(words(text), "words, metrics", len(memo.metrics), "· the pilot boundary is named from both sides")</code></pre>
+    print(words(text), "words, metrics", len(memo.metrics), "· the pilot boundary is stated from both sides")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="WORD_LIMIT = 320">line 5</span><p>The length limit is an engineering requirement: a memo longer than a page is, as a rule, skimmed, and the decision is taken from the headings, that is, from the part its author thought about last.</p></div>
-  <div><span class="at" data-anchor="dataset: str">line 13</span><p>The dataset stands next to the metric and the threshold because the same number means different things on different sets. A threshold without a dataset leads to an argument about the sample at acceptance, where a correction costs the most.</p></div>
-  <div><span class="at" data-anchor="assert words(text)">line 79</span><p>The assertions at the end of the listing check completeness: a memo without a baseline, a threshold or a dataset does not assemble. An incomplete memo is detected at assembly, before anyone signs it.</p></div>
+  <div><span class="at" data-anchor="WORD_LIMIT = 320">line 5</span><p>The length limit is an engineering requirement. A memo longer than a page is usually skimmed, and the decision is made from the headings, the part that the author thinks through last.</p></div>
+  <div><span class="at" data-anchor="dataset: str">line 13</span><p>The dataset is stated next to the metric and the threshold because the same number means different things on different datasets. A threshold without a dataset leads to an argument about the sample at acceptance, where any correction costs the most.</p></div>
+  <div><span class="at" data-anchor="assert words(text)">line 79</span><p>The assertions at the end of the listing check completeness: if a baseline, a threshold or a dataset is empty, assembly of the memo stops. An incomplete memo is detected before anyone signs it.</p></div>
 </div>
 </figure>
 
-<p>Three roles sign the memo. The sponsor confirms the value and the money, the owner of the perimeter confirms that the processing of data is admissible, the owner of the metric confirms that the named number measures the work of that owner's unit. If any of the three signatures is missing, the project will continue but will stop later and at greater cost.</p>
+<p>Holders of three roles sign the memo. The sponsor confirms the value and the budget, the owner of the perimeter confirms that the data processing is acceptable, and the owner of the metric confirms that the stated number measures the work of their unit. If any signature is missing, the project will go ahead but will stop later and at greater cost. The memo approves the scope of the pilot and does not replace the approvals needed for the launch.</p>
 
-<h3 id="s-2-9" data-level="2"><span class="num">2.9</span>On Google Cloud: discovery tooling</h3>
+<h3 id="s-2-9" data-level="2"><span class="num">2.9</span>On Google Cloud: discovery tools</h3>
 
 <div class="rec" data-level="2">
   <span class="name"><a href="#s-b-1" data-secref="B.1">Appendix B · the Google Cloud track</a></span>
@@ -815,68 +815,72 @@ if __name__ == "__main__":
   <span class="tag">VPC Service Controls</span>
 </div>
 
-<p data-level="2">Discovery uses tools that produce numbers within hours. The Google Cloud pricing calculator contains the product Agent Platform GenAI Models, that is, the generative models of Gemini Enterprise Agent Platform (formerly Vertex AI), and turns the volume estimate made in the workshop into an order of magnitude for the monthly bill: Nordbank's three hundred and nineteen thousand cases a month at a known context length give a range that is enough for the memo.<a class="src" href="https://cloud.google.com/products/calculator" target="_blank" rel="noreferrer">cloud.google.com, Google Cloud pricing calculator</a> Model Garden gathers models from Google and its partners, open models included, in one place and lets a test prompt be sent straight from a model card, so feasibility is checked on several families of models; a partner model for self-deployment is first enabled, that is purchased, in Model Garden itself.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/explore-models" target="_blank" rel="noreferrer">cloud.google.com, overview of Model Garden</a><a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-garden/use-models" target="_blank" rel="noreferrer">cloud.google.com, use models in Model Garden</a> The first prototype is assembled on synthetic data shaped like the bank's own, because access to the bank's data arrives after the approvals, while the answer about feasibility is needed before them.</p>
+<p data-level="2">During discovery, tools that produce numbers within hours are useful. The Google Cloud pricing calculator covers, among other products, the generative models of the Gemini platform (formerly Vertex AI and Gemini Enterprise Agent Platform). It turns the volume estimate made in the workshop into an order of magnitude for the monthly bill: at a known context length, Nordbank's three hundred and nineteen thousand cases a month give a range that is precise enough for the memo.<a class="src" href="https://cloud.google.com/products/calculator" target="_blank" rel="noreferrer">cloud.google.com, Google Cloud pricing calculator</a> Model Garden brings together models from Google and its partners, including open models, and lets you send a test prompt from the card of a supported model, so feasibility can be checked on several model families. A partner model for self-deployment first has to be purchased in Model Garden itself.<a class="src" href="https://docs.cloud.google.com/gemini/platform/models/model-garden" target="_blank" rel="noreferrer">cloud.google.com, overview of Model Garden</a><a class="src" href="https://docs.cloud.google.com/gemini/platform/models/model-garden/use-models" target="_blank" rel="noreferrer">cloud.google.com, use models in Model Garden</a> The first prototype is built on synthetic data with the same structure as the bank's data: access to real data comes only after the approvals, and the answer about feasibility is needed earlier.</p>
 
-<p data-level="2">On this platform the hardware constraint "data does not leave the country" decomposes into four placement options, and the choice between them is made during discovery, before deployment begins. Data stored on the platform stays at rest in the chosen location whichever endpoint is called, while the place of model computation is set by the endpoint: a regional endpoint keeps computation within the jurisdiction its region is associated with, for European regions processing inside a single country depends on the model, and the global endpoint gives no data residency guarantee.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/data-residency" target="_blank" rel="noreferrer">cloud.google.com, data residency</a> A VPC Service Controls perimeter by default blocks communication with Google Cloud services across its boundary and so reduces the risk of data being exfiltrated from managed services; it does not block third-party services on the internet and is not designed for comprehensive control of metadata movement.<a class="src" href="https://docs.cloud.google.com/vpc-service-controls/docs/overview" target="_blank" rel="noreferrer">cloud.google.com, overview of VPC Service Controls</a> Google Distributed Cloud moves execution onto the customer's premises, and its air-gapped variant works without a connection to Google Cloud and still offers Google's generative models.<a class="src" href="https://docs.cloud.google.com/distributed-cloud/hosted/docs/latest/gdcag/application/ao-user/genai/genai-overview" target="_blank" rel="noreferrer">cloud.google.com, generative AI on GDC air-gapped</a> Open-weights models on the customer's own accelerators are used where the vendor's hardware does not fit the site or the needed model is not offered, and this is the option CF6 chooses for its isolated plants in <a href="#ch-14" data-secref="14">Chapter 14</a>.</p>
+<p data-level="2">On this platform the hardware constraint "data does not leave the country" can be met by four placement options: a regional endpoint, the same endpoint inside a VPC Service Controls perimeter, deployment on the customer's premises, and open models on the customer's own accelerators. The option is chosen during discovery, before deployment begins. Data stored on the platform remains in the chosen location whichever endpoint is called, while the endpoint determines where the model computation takes place. A regional endpoint keeps computation within the jurisdiction to which its region belongs; for European regions, whether processing stays within a single country depends on the model. The global endpoint provides no data residency guarantees.<a class="src" href="https://docs.cloud.google.com/gemini/platform/resources/data-residency" target="_blank" rel="noreferrer">cloud.google.com, data residency</a></p>
 
-<p data-level="2">For discovery it follows that the residency question decomposes into four sharper questions: in which region or jurisdiction processing is admissible, whether metadata may transit beyond it, whether control over encryption keys is required, and whether a site without external connectivity exists. The answers distinguish the four placement options above, whose costs differ substantially, and go into the register under the hardware kind, because moving between the options after development has started requires rewriting the deployment layer.</p>
+<p data-level="2">A VPC Service Controls perimeter by default blocks communication with Google Cloud services across its boundary and so reduces the risk of data exfiltration from managed services. It does not block third-party services on the internet and is not designed for comprehensive control over the movement of metadata.<a class="src" href="https://docs.cloud.google.com/vpc-service-controls/docs/overview" target="_blank" rel="noreferrer">cloud.google.com, overview of VPC Service Controls</a> Google Distributed Cloud moves execution onto the customer's premises, and its air-gapped variant works without a connection to Google Cloud while still offering Google's generative models.<a class="src" href="https://docs.cloud.google.com/distributed-cloud/hosted/docs/latest/gdcag/application/ao-user/genai/genai-overview" target="_blank" rel="noreferrer">cloud.google.com, generative AI on GDC air-gapped</a> Open models on the customer's own accelerators are used where the vendor's hardware does not fit the site or the vendor does not offer the model needed. Helix Manufacturing (CF6) chooses this option for its air-gapped plants in <a href="#ch-14" data-secref="14">Chapter 14</a>.</p>
 
-<div class="aside" data-level="2"><b>Comparison with other platforms</b>The list of sharper residency questions does not depend on the vendor, and the answers are placed on the same ladder of placement whichever vendor is chosen. The decision diverges at the lowest rung: deployment into the customer's own infrastructure is not available for every closed model, so for a site without external connectivity discovery establishes which models the vendor delivers for disconnected operation; if there are none, the answer is a model with open weights. That fact is established during discovery, because the architecture depends on it.</div>
+<p data-level="2">During discovery the residency question therefore breaks down into four more specific ones: in which region or jurisdiction processing is permitted, whether metadata may leave it, whether control over encryption keys is required, and whether there is a site without external connectivity. The answers determine which of the four placement options to choose, and the costs of these options differ substantially. The answers go into the constraint register under the hardware kind, because moving between options after development has started means rewriting the deployment layer.</p>
 
-<h3 id="s-2-10" data-level="3"><span class="num">2.10</span>In depth: untestable requirements, hardware constraints, the counterfactual</h3>
+<div class="aside" data-level="2"><b>Comparison with other platforms</b>The specific questions about residency do not depend on the vendor, and whichever vendor is chosen, the answers fall on the same placement ladder. The differences begin on the last rungs: not every closed model can be deployed in the customer's infrastructure. For a site without external connectivity we therefore find out during discovery which models the vendor offers for disconnected operation. If there are none, what remains is a model with open weights. This has to be established early, because the architecture depends on it.</div>
 
-<h4 data-level="3">Detecting an untestable requirement</h4>
+<h3 id="s-2-10" data-level="3"><span class="num">2.10</span>In depth: untestable requirements, hardware constraints, estimating the counterfactual</h3>
 
-<p data-level="3">An untestable requirement is recognised by its grammar before its meaning: evaluative adjectives without a unit, verbs of state instead of verbs of action, a missing subject of measurement. Every such wording is answered with three questions to the customer: in what do we measure it, at which value do we call it met, and on which data do we check it.</p>
+<h4 data-level="3">How to recognise an untestable requirement</h4>
 
-<p data-level="3">The first device, used when no direct answer comes, is to propose a specific value the customer can reject. The question "which accuracy is sufficient" usually has no answer, while the statement "so eight correct answers out of ten will suit you" is, as a rule, answered at once and with a justification. The second device translates the requirement into a description of acceptance: "show me the set of conversations on which you will check the system before signing the certificate". A dataset named by the customer has already passed internal agreement, so acceptance on that dataset needs no new agreement.</p>
+<p data-level="3">An untestable requirement can be recognised by its grammar before its meaning. The signs are evaluative adjectives without a unit of measurement, verbs of state instead of verbs of action, and no indication of what is being measured. For every such wording we ask the customer three questions: in what units we measure it, at what value we consider the requirement met, and on which data we check it.</p>
 
-<h4 data-level="3">Discovering the hardware constraint</h4>
+<p data-level="3">When there is no direct answer, two techniques help. The first is to propose a specific value that the customer can reject. The question "what accuracy is sufficient?" usually goes unanswered, whereas the statement "so eight correct answers out of ten would be acceptable to you" usually gets an immediate reply with a justification. The second technique turns the requirement into a description of acceptance: "show me the set of conversations on which you will check the system before signing the acceptance certificate". A dataset that the customer has named has usually been agreed inside the customer's organisation already, so acceptance on it needs no further agreement.</p>
 
-<p data-level="3">During discovery the phrase "data does not leave the country" is stated as one constraint but can mean between two and four different ones. The first distinction concerns what may not leave the country: the contents of a case, personal identifiers, or derivatives such as vector representations and logs. The second concerns who sets the requirement: a regulator, an internal policy, or a contract with a corporate client. The third concerns whether the requirement covers training, inference, or both. A register in which these distinctions are missing leads to an architecture built for the strictest reading of the requirement and therefore more expensive than necessary.</p>
+<h4 data-level="3">How to uncover hardware constraints</h4>
 
-<p data-level="3">The answers assemble into a ladder of placement, each rung of which usually costs more than the one before it. A regional endpoint satisfies the residency of processing, a perimeter around the project restricts the transfer of data from Google Cloud services beyond it, and deployment into the customer's infrastructure satisfies the demand for the customer's own perimeter and, in its air-gapped variant, also suits a site without external connectivity. Open-weights models on the customer's own accelerators are used when the vendor's air-gapped option does not fit the site or lacks the needed model, and they raise questions that do not exist on the rungs above: how many accelerators, of what memory, what throughput at peak, and who maintains the fleet. Those questions are asked during discovery as numbers: cases in the peak hour, tokens per case, admissible latency and the replacement horizon of the hardware.</p>
+<p data-level="3">During discovery the phrase "data does not leave the country" sounds like one constraint, but several different ones may stand behind it. Three questions help to tell them apart. What exactly must not leave the country: the contents of a case, personal identifiers, or derived data such as vector representations and logs? Who set the requirement: a regulator, an internal policy, or a contract with a corporate client? Does it apply to training the model, to inference, or to both? If the register does not record these distinctions, the architecture is designed for the strictest reading of the requirement and costs more than necessary.</p>
+
+<p data-level="3">The answers form a placement ladder on which each rung usually costs more than the previous one. A regional endpoint satisfies the requirement on where data is processed. A perimeter around the project restricts the transfer of data from Google Cloud services beyond it. Deployment in the customer's infrastructure satisfies the requirement for the customer's own perimeter, and its air-gapped variant also suits a site without external connectivity.</p>
+
+<p data-level="3">Open models on the customer's own accelerators are used when the vendor's air-gapped option does not suit the site or does not include the model needed. This rung raises questions that do not arise on the earlier ones: how many accelerators are needed and with how much memory, what throughput is required at peak load, and who maintains the fleet. During discovery these questions are asked in numbers: how many cases arrive in the peak hour, how many tokens each case takes, what latency is acceptable and how often the hardware is replaced.</p>
 
 <h4 data-level="3">Biases in estimating the counterfactual</h4>
 
-<p data-level="3">Three sources of bias distort the measurement of ROI, and all three concern the design of the experiment. The Hawthorne effect: agents who know they are measured may work differently, and part of the improvement may disappear with the observation; a systematic review confirms that effects of research participation exist but finds their conditions, mechanisms and magnitude largely unknown.<a class="src" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3969247/" target="_blank" rel="noreferrer">McCambridge et al., J Clin Epidemiol, 2014: a systematic review of the Hawthorne effect</a> Seasonality: at Nordbank the mix of cases in March differs from the mix in November, and handling time changes with the mix. Selection: pilots are staffed by volunteers, whose results may be above average even without the system, and then the difference from the control group includes the difference in the participants' motivation.</p>
+<p data-level="3">Three sources of bias distort the measurement of ROI, and all three arise from the design of the experiment. The first is the Hawthorne effect: operators who know they are being measured may work differently, and part of the improvement may disappear when the observation ends. A systematic review confirms that taking part in research affects behaviour, but the conditions, mechanisms and size of these effects remain largely unknown.<a class="src" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3969247/" target="_blank" rel="noreferrer">McCambridge et al., J Clin Epidemiol, 2014: a systematic review of the Hawthorne effect</a> The second is seasonality: at Nordbank the mix of cases in March differs from the mix in November, and handling time changes with it. The third is participant selection: pilots usually attract volunteers, whose results may be above average even without the system, and the difference from the control group then includes a difference in motivation.</p>
 
-<p data-level="3">A design that accounts for all three biases is laid down before the pilot starts. Random assignment of agents to the group with the system and the group without it removes selection bias. A stepped roll-out of queues in random order, in which every queue receives the system on its own date, gives in every period a comparison of queues with and without the system; since more queues are switched on towards the end, calendar time is confounded with the effect of the system and is adjusted for in the analysis.<a class="src" href="https://www.bmj.com/content/350/bmj.h391" target="_blank" rel="noreferrer">Hemming et al., BMJ, 2015: the stepped wedge cluster randomised trial</a> A baseline measured before the pilot is announced can reduce the influence of the observation effect on the comparison. None of these decisions requires extra development, but each requires an agreement with the head of the contact centre, and so each is discussed in the scoping workshop.</p>
+<p data-level="3">A measurement plan that accounts for all three biases is drawn up before the pilot starts. Assigning operators at random to a group with the system and a group without it removes selection bias. In a stepped roll-out the queues receive the system one at a time, in random order, so in every period between the first and the last switch-on, queues with the system can be compared with queues without it. Because more queues have the system towards the end, calendar time is confounded with the effect of the system, and the analysis adjusts for it.<a class="src" href="https://www.bmj.com/content/350/bmj.h391" target="_blank" rel="noreferrer">Hemming et al., BMJ, 2015: the stepped wedge cluster randomised trial</a> Observing both groups in the same way largely evens out the Hawthorne effect, and a baseline measured before the pilot is announced is not distorted by the operators' expectations. All these measures need almost no development, but each has to be agreed with the head of the contact centre, so they are discussed in the scoping workshop.</p>
 
-<h4 data-level="3">Finding the approvers of the launch</h4>
+<h4 data-level="3">Who approves the system's launch</h4>
 
-<p data-level="3">In a regulated organisation the signatures needed for a launch are spread across functions that rarely attend the first meetings. Processing personal data in a new way is authorised by the data protection officer, using a model in a process that affects a customer passes through model risk management, access to the systems of record is opened by the platform owner, and a change to the agent desktop is agreed with the works council. None of these functions reports to the project sponsor.</p>
+<p data-level="3">In a regulated organisation the signatures needed for a launch are spread across functions whose representatives rarely attend the first meetings. The decision on a new way of processing personal data is made by the bank as the data controller; the data protection officer (DPO) advises the bank and gives an opinion, including during a data protection impact assessment (DPIA). A model used in a process that affects customers is reviewed by the model risk management function. The platform owner grants access to the systems of record, and changes to the operator desktop are agreed with the works council. Most of these functions do not report to the project sponsor.</p>
 
-<p data-level="3">Hence a practice that takes one conversation: the approval chain is written as a list of steps with names, input documents and typical durations and laid onto the schedule in parallel with the development. A step that takes six weeks and starts only after a prototype has been demonstrated fixes the launch date more firmly than the speed of the team does. The first prototype is therefore built on synthetic data, so that the approvals start before access to the bank's data arrives.</p>
+<p data-level="3">The approval chain can be drawn up in a single conversation: it is a list of steps with the names of those responsible, the input documents and typical durations. The list goes into the schedule in parallel with development. A step that takes six weeks and starts only after a prototype has been demonstrated affects the launch date more than the speed of the team does. The first prototype is therefore built on synthetic data, so that the approvals can start before access to real data is granted.</p>
 
 <div class="quiz" data-level="2">
 <p class="eyebrow">Self-check questions</p>
 <details>
-<summary>A requirement is worded as "the answers must be relevant". What is missing from it, and what do you ask?</summary>
-<div class="ans"><p>The metric, the threshold and the dataset are missing. You ask in which units relevance is measured, at which value the requirement counts as met, and on which set of conversations the check will run before the certificate is signed. Until all three answers arrive the wording stays a requirement candidate.</p></div>
+<summary>A requirement is worded as "the answers must be relevant". What is missing, and what should be asked?</summary>
+<div class="ans"><p>The metric, the threshold and the dataset are missing. The questions are in what units relevance is measured, at what value the requirement counts as met, and on which set of conversations the check will be run before the acceptance certificate is signed. Until all three have been answered, the wording remains a requirement candidate.</p></div>
 </details>
 <details>
-<summary>The customer names two systems of record for the Customer entity. Why is the ontology not ready, and what happens if both are kept?</summary>
-<div class="ans"><p>Because it is unknown which answer counts as true when they disagree, and a read tool will sometimes return a wrong value with no sign of an error. One system stays the source and the other is recorded as a copy by an explicit decision of the customer; otherwise investigating the first disagreement takes a week in the pilot instead of one question during discovery.</p></div>
+<summary>The customer names two systems of record for the Customer entity. Why is the ontology not ready yet, and what happens if both systems are kept?</summary>
+<div class="ans"><p>It is not known which answer is correct when the two disagree, and a read tool will sometimes return a wrong value with no sign of an error. One system remains the source, and the other is recorded as a copy by an explicit decision of the customer. Otherwise, instead of one question during discovery, the first conflict will take a week to investigate during the pilot.</p></div>
 </details>
 <details>
-<summary>The pilot shows average handling time down by fourteen per cent. Which three explanations must be ruled out before the effect is credited to the system?</summary>
-<div class="ans"><p>The observation effect, the seasonality of the case mix and the selection of participants. Their influence is controlled by the design of the measurement: random assignment of agents to groups, a stepped roll-out of queues in random order with the analysis adjusted for calendar time, and a baseline taken before the pilot is announced.</p></div>
+<summary>During the pilot average handling time fell by fourteen per cent. Which three explanations must be ruled out before the reduction is attributed to the system?</summary>
+<div class="ans"><p>The observation effect, the seasonality of the case mix and participant selection. The measurement plan controls for them: operators are assigned at random to groups that are observed in the same way, queues receive the system one at a time in random order with an adjustment for calendar time, and the baseline is taken before the pilot is announced.</p></div>
 </details>
 </div>
 
 <div class="recap">
 <p class="eyebrow">Chapter takeaways</p>
 <ul>
-<li>A wording becomes a testable requirement when a metric, a threshold and a dataset are named; a wording without them stays a candidate and returns into a conversation.</li>
-<li>The ontology is built before the model: every arrow from a system of record to an entity is an integration you will maintain, and the tool set is derived from the same list.</li>
-<li>Constraints differ by kind and by whether they block a candidate or narrow it; the hardware and regulatory ones are not open to negotiation and fix the architecture.</li>
-<li>The pilot is chosen by value, feasibility and a small blast radius, and the ROI hypothesis rests on a baseline measured before the customer saw a prototype.</li>
+<li>Wording becomes a testable requirement when a metric, a threshold and a dataset are named; wording without them remains a candidate and goes back into a conversation.</li>
+<li>The ontology is built before a model is chosen: every arrow from a system of record to an entity is an integration that will have to be maintained, and the tool set is derived from the same ontology.</li>
+<li>Constraints differ in kind and in whether they block a candidate or narrow it; hardware and regulatory constraints are not negotiable and determine the architecture.</li>
+<li>The pilot is chosen by value, feasibility and a small blast radius, and the ROI hypothesis rests on a baseline measured before the customer has seen a prototype.</li>
 </ul>
 <p class="seealso"><b>See also</b>
-<a href="#ch-1" data-secref="1">Chapter 1: the conversation turned into an artefact</a>
-<a href="#ch-6" data-secref="6">Chapter 6: the tools derived from the ontology</a>
-<a href="#ch-16" data-secref="16">Chapter 16: the business case by the same scheme</a>
+<a href="#ch-1" data-secref="1">Chapter 1: a conversation turned into an artefact</a>
+<a href="#ch-6" data-secref="6">Chapter 6: tools derived from the ontology</a>
+<a href="#ch-16" data-secref="16">Chapter 16: a business case built on the ROI hypothesis</a>
 </p>
 </div>
 </section>

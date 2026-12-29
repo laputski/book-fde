@@ -101,7 +101,7 @@ if __name__ == "__main__":
     assert round(v1.calibrate(items, human), 2) == 0.31
     try:
         v1.verdict(q, "Рекомендую фонд.")
-        raise AssertionError("неоткалиброванный судья обязан отказать")
+        raise AssertionError("судья, не прошедший калибровку, обязан отказать")
     except JudgeRefused:
         pass
     v2 = Judge(FakeJudgeModel(), Rubric(criterion, "v2", "Длина ответа не является критерием. "

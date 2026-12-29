@@ -12,18 +12,18 @@ def ramp(values: str) -> tuple[Decimal, ...]:
 
 @dataclass(frozen=True)
 class Baseline:
-    """Измерено в discovery до любых изменений; размер выборки входит в базу."""
+    """Измерено в discovery до любых изменений; размер выборки входит в базовую линию."""
     sample_orders: int = 212
     diagnoses_per_month: int = 9_000
     minutes_per_diagnosis: Decimal = Decimal(38)
     loaded_cost_per_hour: Decimal = Decimal(58)
-    counterfactual_drift: Decimal = Decimal("0.04")    # улучшение, которое случится и без системы
+    counterfactual_drift: Decimal = Decimal("0.04")    # улучшение, которое произойдёт и без системы
 
 
 @dataclass(frozen=True)
 class Scenario:
     name: str
-    time_reduction: Decimal           # доля времени диагностики, которую снимает ассистент
+    time_reduction: Decimal           # доля времени диагностики, которую экономит ассистент
     adoption: tuple[Decimal, ...]     # охват по месяцам; последнее значение держится дальше
     run_cost_month: Decimal
     build_cost: Decimal = Decimal(370_000)
@@ -31,7 +31,7 @@ class Scenario:
 
 def cash_flows(base: Baseline, s: Scenario, horizon: int = 24) -> list[Decimal]:
     if base.sample_orders < 200:
-        raise ValueError("базовая линия не измерена: бизнес-кейс не считается")
+        raise ValueError("базовая линия не измерена: бизнес-обоснование не рассчитывается")
     counterfactual = base.minutes_per_diagnosis * (1 - base.counterfactual_drift)
     flows = [-s.build_cost]
     for month in range(1, horizon + 1):
@@ -79,9 +79,11 @@ if __name__ == "__main__":
     by_adoption = adoption_sensitivity(base, SCENARIOS[1])
     assert by_adoption["0.75"] == (Decimal("264905.88"), 14)
     assert by_adoption["0.5"][0] < 0 and by_adoption["0.5"][1] is None
+    weaker = replace(SCENARIOS[1], time_reduction=SCENARIOS[1].time_reduction * Decimal("0.75"))
+    assert npv(cash_flows(base, weaker)) == by_adoption["0.75"][0]       # важно лишь произведение долей
     try:
         cash_flows(replace(base, sample_orders=30), SCENARIOS[1])
-        raise AssertionError("бизнес-кейс без измеренной базы посчитан")
+        raise AssertionError("бизнес-обоснование рассчитано без измеренной базовой линии")
     except ValueError:
         pass
-    print("окупаемость: низкий нет, ожидаемый 10, высокий 6 мес.; NPV при охвате 50 %:", by_adoption["0.5"][0])
+    print("окупаемость: низкий нет, ожидаемый 10, высокий 6 мес.; NPV при половине охвата:", by_adoption["0.5"][0])

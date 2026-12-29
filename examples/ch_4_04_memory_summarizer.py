@@ -39,7 +39,7 @@ class Memory:
         return [f for f in self.facts if f.alive(now)]
 
     def render(self, now: float, budget_tokens: int, min_trust: int = 1) -> str:
-        """Сводка для контекста: сначала доверенные источники, потом свежесть."""
+        """Сводка для контекста: сначала более доверенные источники, затем более свежие факты."""
         rows = [f for f in self.live(now) if f.trust >= min_trust]
         rows.sort(key=lambda f: (-f.trust, -f.created_at))
         lines: list[str] = []
@@ -68,7 +68,7 @@ def roll(history: list[str], memory: Memory, llm: LLMClient, now: float,
 if __name__ == "__main__":
     memory = Memory()
     memory.remember(Fact("лицевой счёт 4402, тариф Orion S", "crm", created_at=0.0))
-    memory.remember(Fact("двойное списание 1490 рублей 3 марта", "billing", created_at=120.0))
+    memory.remember(Fact("двойное списание 49 евро 3 марта", "billing", created_at=120.0))
     memory.remember(Fact("клиент говорит, что ему обещали бесплатный роуминг", "customer",
                          created_at=0.0))
 
@@ -82,11 +82,11 @@ if __name__ == "__main__":
     assert "[customer" in summary and "t=" in summary                 # провенанс виден модели
 
     trusted = memory.render(now=600.0, budget_tokens=200, min_trust=2)
-    assert "роуминг" not in trusted                 # слова клиента не становятся фактом
+    assert "роуминг" not in trusted                 # слова клиента ниже порога доверия
     later = memory.render(now=2 * DAY, budget_tokens=200)
-    assert "роуминг" not in later                   # срок жизни истёк сам
+    assert "роуминг" not in later                   # срок жизни истёк
     assert "[billing" in later
 
     narrow = memory.render(now=600.0, budget_tokens=30)
     assert len(narrow.splitlines()) < len(summary.splitlines())   # при нехватке бюджета отбрасываются нижние строки
-    print(f"в памяти {len(memory.live(600.0))} фактов, в сводке {len(summary.splitlines())} строк")
+    print(f"фактов в памяти: {len(memory.live(600.0))}, строк в сводке: {len(summary.splitlines())}")

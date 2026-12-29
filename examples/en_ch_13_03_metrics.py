@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 SECONDS = (0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56, 5.12, 10.24, 20.48, 40.96, 81.92)
 TOKENS_PER_S = (5.0, 10.0, 20.0, 40.0, 80.0, 160.0, 320.0, 640.0)
 STEPS = (1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 128.0)
-LABELS = frozenset({"tenant", "feature", "model"})     # bounded cardinality: no user, no request_id
+LABELS = frozenset({"tenant", "feature", "model", "mode"})     # bounded cardinality: no user, no request_id
 
 
 @dataclass
@@ -54,7 +54,7 @@ class Metrics:
 
     def observe(self, name: str, bounds: tuple[float, ...], value: float, **labels: str) -> None:
         if extra := set(labels) - LABELS:
-            raise ValueError(f"label of unbounded cardinality: {sorted(extra)}")
+            raise ValueError(f"label with an unbounded number of values: {sorted(extra)}")
         key = (name, tuple(sorted(labels.items())))
         if key not in self.series:
             self.series[key] = Histogram(bounds)
@@ -68,7 +68,8 @@ class Metrics:
 
 def record_call(m: Metrics, *, stream: bool, ttft_s: float, total_s: float, output_tokens: int,
                 **labels: str) -> None:
-    m.observe("gen_ai.client.operation.duration", SECONDS, total_s, **labels)
+    labels["mode"] = "stream" if stream else "unary"
+    m.observe("gen_ai.client.inference.duration", SECONDS, total_s, **labels)
     if stream:                                         # no stream: neither a first token nor a speed
         m.observe("orion.ttft", SECONDS, ttft_s, **labels)
         m.observe("orion.output_tokens_per_s", TOKENS_PER_S, output_tokens / (total_s - ttft_s), **labels)
@@ -95,7 +96,8 @@ if __name__ == "__main__":
     assert fleet.quantile(0.95) - (a.quantile(0.95) + b.quantile(0.95)) / 2 > 0.5    # p95 values are not averaged
     tps = pods["pod-a"].query("orion.output_tokens_per_s")
     assert tps.n == 1_500 and 160 < tps.quantile(0.5) <= 320
-    assert pods["pod-b"].query("gen_ai.client.operation.duration", tenant="netops").n == 1
+    assert pods["pod-b"].query("gen_ai.client.inference.duration", tenant="netops").n == 1
+    assert pods["pod-b"].query("gen_ai.client.inference.duration", mode="stream").n == 500
 
     runs = Metrics()
     for steps in (2, 2, 3, 2, 4, 2, 9, 2, 3, 2, 2, 17):

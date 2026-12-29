@@ -11,7 +11,7 @@ def log(message: str) -> None:
 
 
 def handle(tenant: str, question: str, tool_s: float) -> Iterator[float]:
-    """The hint handler: yield hands control back for the duration of a wait."""
+    """The suggestion handler: yield hands control back for the duration of a wait."""
     log(f"request from {tenant}: {question}")
     yield 0.3
     log("retrieval: ok")
@@ -36,7 +36,7 @@ def serve(handlers: list[Iterator[float]]) -> None:
 if __name__ == "__main__":
     out = io.StringIO()
     with redirect_stdout(out):
-        serve([handle("consumer", "why were 300 roubles charged?", tool_s=2.5),
+        serve([handle("consumer", "why were 30 euros charged?", tool_s=2.5),
                handle("enterprise", "status of circuit 4471", tool_s=0.3)])
     lines = out.getvalue().splitlines()
     starts = [float(x[1:5]) for x in lines if "request from" in x]
@@ -44,5 +44,5 @@ if __name__ == "__main__":
     assert len(starts) == len(tools) == 2
     assert all(s < t for s in starts for t in tools)      # any line fits any request
     assert sum("consumer" in x for x in lines) == 1          # the tenant is only in the first line
-    assert "300 roubles" in out.getvalue()                    # the subscriber's question is written to the log
+    assert "30 euros" in out.getvalue()                       # the subscriber's question is written to the log
     print("the log cannot tell whose tool was slow or who pays for what")

@@ -4,23 +4,23 @@ from dataclasses import dataclass, field
 
 
 class OntologyError(ValueError):
-    """The ontology is not ready for tools to be derived from it."""
+    """The ontology is not ready: tools cannot be derived from it yet."""
 
 
 @dataclass(frozen=True)
 class System:
     id: str
     name: str
-    access: str                       # protocol, identity, quotas
+    access: str                       # protocol, authentication, rate limits
 
 
 @dataclass(frozen=True)
 class Entity:
     name: str
-    key: str                          # what glues the entity across systems
+    key: str                          # what matches the entity across systems
     systems: tuple[str, ...]          # candidates named during discovery
-    freshness: str                    # delay from the event to the read
-    copies: tuple[str, ...] = ()      # where it also lives but must not be read from
+    freshness: str                    # delay between an event and its appearance in the data
+    copies: tuple[str, ...] = ()      # where else it is stored but must not be read
 
 
 @dataclass(frozen=True)
@@ -52,7 +52,7 @@ class Ontology:
         return found
 
     def integrations(self) -> list[Integration]:
-        """Every arrow from a system of record to an entity is an integration."""
+        """One integration for every arrow from a system of record to an entity."""
         found = self.problems()
         if found:
             raise OntologyError("; ".join(found))
@@ -64,15 +64,15 @@ class Ontology:
 def nordbank() -> Ontology:
     systems = [
         System("core", "core banking", "mainframe, SOAP, 40 requests per second"),
-        System("crm", "CRM", "REST, OAuth, per-user quota"),
+        System("crm", "CRM", "REST, OAuth, per-user rate limit"),
         System("kb", "knowledge base", "REST, ACLs by group"),
-        System("tel", "telephony", "transcripts in batches"),
+        System("tel", "telephony", "call transcripts in batches"),
     ]
     entities = [
         Entity("Customer", "customer_id", ("core",), "seconds", copies=("crm",)),
         Entity("Account", "iban", ("core",), "seconds"),
         Entity("Case", "case_id", ("crm",), "seconds"),
-        Entity("Agent", "agent_id", ("crm",), "a day"),
+        Entity("Operator", "operator_id", ("crm",), "one day"),
         Entity("PolicyDocument", "doc_id", ("kb",), "weeks"),
         Entity("Interaction", "call_id", ("tel",), "15 minutes"),
     ]

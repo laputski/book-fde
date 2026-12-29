@@ -11,7 +11,7 @@ class Binding:
     option: str
     hosting: str                    # managed | in_tenancy | on_site
     adr: int | None = None          # номер ADR, обосновывающего выбор
-    exit_drill: date | None = None  # последнее учение по выходу
+    exit_drill: date | None = None  # дата последних учений по выходу
     portable: bool = False          # данные и оценки хранятся в собственном формате заказчика
 
 

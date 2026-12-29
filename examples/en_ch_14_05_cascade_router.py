@@ -10,7 +10,7 @@ LABELS = ("scratch", "dent", "crack", "porosity")
 @dataclass(frozen=True)
 class Case:
     case_id: str
-    difficulty: float          # known to the fake models, not to the router
+    difficulty: float          # known to the fake models, not to the cascade
     truth: str
 
 
@@ -48,7 +48,7 @@ class Report:
     escalation_rate: float     # share of cases that reached the second tier
     usd_per_case: float
     accuracy: float
-    accepted_errors: float     # first-tier mistakes the gate let through
+    accepted_errors: float     # share of first-tier mistakes the gate let through
 
 
 def evaluate(first: Tier, second: Tier, threshold: float, cases: list[Case]) -> Report:
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     at_92 = evaluate(cheap, strong, 0.92, cases)
 
     assert at_80.escalation_rate == 0.25
-    assert math.isclose(at_80.usd_per_case, 0.0004 + 0.25 * 0.0040)   # the blended price
+    assert math.isclose(at_80.usd_per_case, 0.0004 + 0.25 * 0.0040)   # the blended cost per case
     assert at_80.usd_per_case < 0.4 * only_large.usd_per_case
     assert (at_80.accuracy, at_80.accepted_errors) == (0.90, 0.05)
     assert (at_92.escalation_rate, at_92.accuracy) == (0.76, only_large.accuracy)

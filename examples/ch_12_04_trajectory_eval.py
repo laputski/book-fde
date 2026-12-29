@@ -64,7 +64,7 @@ def score(case: Case, calls: Sequence[Call], outcome: frozenset[str]) -> Score:
         in_order=is_subsequence([c.key() for c in case.required], [c.key() for c in calls]),
         unnecessary=len(calls) - matched,
         violations=tuple(violations),
-        outcome_ok=case.outcome <= outcome,
+        outcome_ok=case.outcome == outcome,
     )
 
 
@@ -87,6 +87,7 @@ if __name__ == "__main__":
     assert s2.passed and s2.precision == 0.6 and s2.unnecessary == 2
     assert s3.outcome_ok and not s3.passed and len(s3.violations) == 2   # итог верен, путь нет
     assert round(s3.recall, 2) == 0.67
+    assert not score(case, direct, done | {"dispute:tx-43"}).passed   # лишний спор закрывает ворота
     reordered = [Call("get_account", "A-1"), Call("create_dispute", "A-1", "tx-42", approved=True),
                  Call("list_transactions", "A-1")]
     s4 = score(case, reordered, done)

@@ -65,20 +65,20 @@ def run(alerts: BurnRateAlerts, minutes: int, per_minute: int, bad_share: float)
 
 if __name__ == "__main__":
     day = BurnRateAlerts(ManualClock(), objective=0.99)
-    run(day, 6 * 60, per_minute=500, bad_share=0.002)
-    assert day.firing() == []                                  # background: 0.2% failures, the budget almost intact
+    run(day, 3 * 24 * 60, per_minute=500, bad_share=0.002)
+    assert day.firing() == []                                  # background: 0.2% failures, a burn rate of 0.2
 
     detected = 0
     while "page" not in day.firing():                          # the billing MCP server is down: every run fails
         run(day, 1, per_minute=500, bad_share=1.0)
         detected += 1
-    assert detected == 9 and day.firing() == ["page", "ticket"]
+    assert detected == 9 and day.firing() == ["page"]
     run(day, 3, per_minute=500, bad_share=1.0)
     run(day, 6, per_minute=500, bad_share=0.002)               # the outage is fixed
-    assert day.firing() == ["ticket"] and day.burn_rate(HOUR) > 14.4   # the page clears, the ticket stays
+    assert day.firing() == [] and day.burn_rate(HOUR) > 14.4   # the page clears while the hourly rate is still high
 
     slow = BurnRateAlerts(ManualClock(), objective=0.99)
-    run(slow, 3 * 24 * 60, per_minute=300, bad_share=0.015)   # quiet degradation after a prompt change
+    run(slow, 3 * 24 * 60, per_minute=300, bad_share=0.013)   # quiet degradation after a prompt change
     assert slow.firing() == ["ticket"]
 
     night = BurnRateAlerts(ManualClock(), objective=0.99)
@@ -86,4 +86,4 @@ if __name__ == "__main__":
     night.record(1, 1)                                         # one failure out of eleven in 5 minutes
     assert night.error_ratio(5 * MINUTE) > 0.05                # a "5% in 5 minutes" threshold would wake the on-call engineer
     assert night.firing() == []                                # the budget rule does not fire
-    print(f"outage: page at minute {detected}; degradation: ticket; night noise: silence")
+    print(f"outage: page at minute {detected}; degradation: ticket; night failure: no alert")

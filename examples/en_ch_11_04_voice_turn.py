@@ -4,7 +4,7 @@ import asyncio
 from dataclasses import dataclass, field
 
 BUDGET_MS = {"listening": 250.0, "transcribing": 100.0, "thinking": 300.0, "speaking": 150.0}
-TARGET_MS = 800.0                               # from the caller's end of speech to the first audio
+TARGET_MS = 800.0                               # from the end of the caller's speech to the first audio
 
 
 @dataclass
@@ -56,7 +56,7 @@ class VoiceTurn:
             try:
                 await asyncio.shield(effect)
             except asyncio.CancelledError:
-                await effect                    # a started write runs to its outcome
+                await effect                    # a started write runs to completion
                 raise
             await self.say(plan.second, plan.costs["speaking"])
         self.state = "done"
@@ -89,7 +89,7 @@ async def main() -> None:
 
     ledger: list[str] = []
     early = VoiceTurn(Clock(), ledger)
-    assert await converse(early, plan, barge_in_ms=300.0) == "interrupted"
+    assert await converse(early, plan, barge_in_ms=330.0) == "interrupted"
     assert ledger == [] and early.spoken == []                  # interrupted before the write: no record
 
     late = VoiceTurn(Clock(), ledger)

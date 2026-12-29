@@ -18,7 +18,7 @@ class Observation:
 class Request:
     tool: str
     timeout_s: float
-    latency_s: float          # сколько отвечает система: только для заглушки
+    latency_s: float          # время ответа системы, нужно только заглушке
 
 
 Handler = Callable[[Request], Awaitable[str]]
@@ -45,7 +45,7 @@ async def demo() -> tuple[list[Observation], float]:
     async def upstream(request: Request) -> str:
         await asyncio.sleep(request.latency_s)
         if request.tool == "get_carrier_status":
-            raise ConnectionError("перевозчик отверг запрос: лимит 5 в секунду")
+            raise ConnectionError("перевозчик отклонил запрос: лимит 5 в секунду")
         return f"{request.tool}: готово"
 
     requests = [
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     assert not by_tool["get_telematics"].is_error
     assert by_tool["get_carrier_status"].code == "upstream_error"
     assert by_tool["get_customs_status"].code == "upstream_timeout"
-    assert elapsed < 0.12                                      # 0.12 с последовательно
+    assert elapsed < 0.12                                      # последовательно было бы 0.12 с
     ok = [o.tool for o in results if not o.is_error]
     assert ok == ["get_telematics"]
-    print("три вызова одновременно, два отказа как наблюдения, один полезный результат")
+    print("три вызова одновременно, два отказа записаны как наблюдения, один полезный результат")

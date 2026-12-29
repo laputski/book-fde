@@ -24,7 +24,7 @@ class EvalCase(BaseModel):
     forbidden_citations: tuple[str, ...]
     facts: tuple[str, ...]
     slice: str
-    provenance: str                                 # инцидент и трасса, откуда пришёл пример
+    provenance: tuple[str, ...]                     # инцидент и все трассы, из которых собран пример
 
 
 class ActionItem(BaseModel):
@@ -44,14 +44,15 @@ class Postmortem(BaseModel):
 
 
 def to_cases(pm: Postmortem) -> list[EvalCase]:
-    first: dict[str, Finding] = {}
+    groups: dict[str, list[Finding]] = {}
     for f in pm.findings:                           # один вопрос из разных трасс: один пример
-        first.setdefault(f"{f.question}|{f.expected_citation}", f)
+        groups.setdefault(f"{f.question}|{f.expected_citation}", []).append(f)
     return [EvalCase(id="reg-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:8],
-                     question=f.question, expected_citation=f.expected_citation,
-                     forbidden_citations=(f.bad_citation,), facts=f.facts,
-                     slice=f"regression/{f.incident_id}", provenance=f"{f.incident_id}/{f.trace_id}")
-            for key, f in first.items()]
+                     question=group[0].question, expected_citation=group[0].expected_citation,
+                     forbidden_citations=tuple(sorted({f.bad_citation for f in group})),
+                     facts=group[0].facts, slice=f"regression/{pm.incident_id}",
+                     provenance=tuple(f"{f.incident_id}/{f.trace_id}" for f in group))
+            for key, group in groups.items()]
 
 
 Ask = Callable[[str], tuple[str, tuple[str, ...]]]
@@ -76,11 +77,11 @@ if __name__ == "__main__":
         incident_id="INC-0914",
         causes=("пример ответа в промпте составлен по отменённой редакции",
                 "в оценочном наборе нет вопросов по редакциям младше 30 дней",
-                "золотые пробы не проверяли номер редакции в цитате"),
+                "контрольные запросы не проверяли номер редакции в цитате"),
         findings=tuple(Finding(incident_id="INC-0914", trace_id=t, question=q,
                                bad_citation="G-12@7#4.2", expected_citation="G-12@8#4.2",
                                facts=("группа",)) for t, q in traces),
-        actions=(ActionItem(title="проверять редакции в примерах промпта при сборке bundle",
+        actions=(ActionItem(title="проверять редакции в примерах промпта при сборке пакета",
                             owner="руководитель платформы", due="2026-09-21"),))
     assert pm.blameless(staff=["Петров", "Сидорова"])
     assert not pm.model_copy(update={"causes": ("ошибка Петрова при правке промпта",)}).blameless(["Петров"])
@@ -91,7 +92,8 @@ if __name__ == "__main__":
         pass
 
     cases = to_cases(pm)
-    assert len(cases) == 3 and cases[0].provenance == "INC-0914/tr-000"
+    assert len(cases) == 3
+    assert cases[0].provenance == ("INC-0914/tr-000", "INC-0914/tr-003", "INC-0914/tr-006")
 
     def r119(question: str) -> tuple[str, tuple[str, ...]]:
         return f"{question}: группа A, см. источник", ("G-12@7#4.2",)
@@ -101,4 +103,4 @@ if __name__ == "__main__":
 
     assert regression_gate(cases, r119) == [case.id for case in cases]     # промпт R-119 не пройдёт
     assert regression_gate(cases, r120) == []
-    print("находки стали примерами с происхождением, регрессионный срез держит нулевой допуск")
+    print("находки стали примерами с происхождением, регрессионный срез проверен с нулевым допуском")

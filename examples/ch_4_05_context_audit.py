@@ -65,19 +65,20 @@ def record(request_id: str, version: str, prefix: list[tuple[str, int]],
 
 
 if __name__ == "__main__":
+    # бюджет примера уменьшен до 14 000 токенов, поэтому вторая статья не вошла
     turn_1 = record("req-1", "2026-03-04",
                     prefix=[("instructions", 1_180), ("tools", 2_400), ("policy", 620)],
-                    suffix=[("profile", 300), ("invoices", 740), ("kb:0", 5_900),
-                            ("memory", 260), ("history", 1_850), ("question", 40)],
-                    dropped=[("kb:1", 6_100, "бюджет: 6100 при остатке 640")])
+                    suffix=[("profile", 300), ("invoices", 740), ("memory", 260),
+                            ("kb:0", 5_900), ("history", 1_850), ("question", 40)],
+                    dropped=[("kb:1", 6_100, "бюджет: 6100 при остатке 710")])
     turn_2 = record("req-2", "2026-03-04",
                     prefix=[("instructions", 1_180), ("tools", 2_620), ("policy", 620)],
-                    suffix=[("profile", 300), ("invoices", 740), ("kb:0", 5_900),
-                            ("memory", 300), ("history", 2_100), ("question", 44)],
-                    dropped=[("kb:1", 6_100, "бюджет: 6100 при остатке 380")])
+                    suffix=[("profile", 300), ("invoices", 740), ("memory", 300),
+                            ("kb:0", 5_900), ("history", 2_100), ("question", 44)],
+                    dropped=[("kb:1", 6_100, "бюджет: 6100 при остатке 196")])
 
     assert turn_1.tokens == 13_290 and turn_1.dropped() == [
-        ("kb:1", "бюджет: 6100 при остатке 640")]
+        ("kb:1", "бюджет: 6100 при остатке 710")]
     assert turn_1.prefix_digest != turn_2.prefix_digest       # список инструментов вырос
 
     report = diff(turn_1, turn_2)
@@ -86,7 +87,7 @@ if __name__ == "__main__":
     turn_3 = record("req-3", "2026-03-11",
                     prefix=[("instructions", 1_240), ("tools", 2_620), ("policy", 620)],
                     suffix=[("profile", 300), ("question", 44)],
-                    dropped=[("kb:0", 5_900, "по правилу арендатора: статья другой единицы")])
+                    dropped=[("kb:0", 5_900, "по правилу арендатора: статья другой бизнес-единицы")])
     lines = diff(turn_2, turn_3)
     assert lines[0].startswith("версия инструкции")
     assert any("убрано" in line and "kb:0" in line for line in lines)

@@ -23,12 +23,12 @@ if __name__ == "__main__":
     history = [f"клиент: сообщение номер {i} про списание и тариф\n"
                f"оператор: ответ номер {i} со ссылкой на условия тарифа" for i in range(800)]
 
-    first = build_prompt("Пётр Ильин, тариф Orion S", "счёт 1204 на 1490 рублей",
+    first = build_prompt("Пётр Ильин, тариф Orion S", "счёт 1204 на 49 евро",
                          kb, history, "почему списали дважды?")
-    second = build_prompt("Мария Ким, тариф Orion L", "счёт 8831 на 3200 рублей",
+    second = build_prompt("Мария Ким, тариф Orion L", "счёт 8831 на 86 евро",
                           kb, history, "почему списали дважды?")
 
-    assert count_tokens(first) > BUDGET_TOKENS          # окно переполнено историей
+    assert count_tokens(first) > BUDGET_TOKENS          # бюджет превышен, код этого не видит
     shared = 0
     for a, b in zip(first, second):
         if a != b:

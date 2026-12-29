@@ -49,14 +49,14 @@ if __name__ == "__main__":
     assert max_sequences(mid, int8, 80, 32_000) == 5            # 8 бит: впятеро больше
     assert max_sequences(mid, int8, 80, 4_000) == 46            # короткий контекст: в девять раз больше
     assert max_sequences(mid, int4_kv8, 80, 32_000) == 15
-    # На длинном контексте кэш вмещённых последовательностей больше самих весов.
+    # На длинном контексте кэш поместившихся последовательностей больше самих весов.
     assert 5 * kv_gib(mid, int8, 32_000) > weights_gib(mid, int8)
 
-    # Узел завода: карта на 24 ГиБ, контекст 8 тыс. токенов.
+    # Узел завода: карта на 24 ГиБ, контекст 8 000 токенов.
     assert max_sequences(small, int8, 24, 8_000) == 12
     assert max_sequences(small, fp16, 24, 8_000) == 5
     assert max_sequences(mid, int4, 24, 8_000) == 2
     assert max_sequences(mid, fp16, 24, 8_000) == 0             # веса не помещаются вовсе
     fits = {name: max_sequences(mid, p, 80, 32_000)
             for name, p in (("fp16", fp16), ("int8", int8), ("int4+kv8", int4_kv8))}
-    print("последовательностей на 80 ГиБ при 32 тыс. токенов:", fits)
+    print("последовательностей на 80 ГиБ при 32 000 токенов:", fits)

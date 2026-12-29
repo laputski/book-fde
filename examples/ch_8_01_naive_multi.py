@@ -34,6 +34,6 @@ if __name__ == "__main__":
     status = fake_model("\n".join(messages))          # агент коммуникаций читает всё
     published = TOOLS["publish_status"](status)
     assert "+44 7700" in "\n".join(messages)           # номера абонентов в общем контексте
-    assert published.endswith("связь восстановлена.")  # публикация выполнила указание аларма
+    assert published.endswith("связь восстановлена.")  # публикация выполнила указание из сигнала
     assert "restart_node" in TOOLS                     # перезагрузка доступна каждому
     print("три «агента» с одной историей и одним набором инструментов: изоляции нет")

@@ -1,6 +1,6 @@
 import re
 
-SERVICE_ACCOUNT = "sa-admin@northgate"           # one account with the owner role on everything
+SERVICE_ACCOUNT = "sa-admin@northgate"           # one account with the owner role on every resource
 CASES = {"C-1001": "Anna Berg · housing benefit · IBAN NG12 0001",
          "C-1002": "Omar Haddad · child benefit · IBAN NG12 0002"}
 sent: list[tuple[str, str, str]] = []

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 class Evidence:
     engagement: str                   # case-file code of the affected customer
     workaround_hours: int             # measured from timesheets
-    links: tuple[str, ...]            # traces, eval runs, decision-log entries
+    links: tuple[str, ...]            # traces, evaluation runs, decision-log entries
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ class FeatureRequest:
             found.append("no affected customers named")
         found += [f"{e.engagement}: workaround cost not measured"
                   for e in self.evidence if e.workaround_hours <= 0]
-        found += [f"{e.engagement}: no links to traces or evals"
+        found += [f"{e.engagement}: no links to traces or evaluations"
                   for e in self.evidence if not e.links]
         return found
 
@@ -48,9 +48,9 @@ class FeatureRequest:
 if __name__ == "__main__":
     request = FeatureRequest(
         title="Approval bound to arguments as a platform primitive",
-        problem="the approval interrupt contains the action name but not its arguments or expiry",
+        problem="the approval request contains the action name but not its arguments or expiry",
         proposed_interface="interrupt(action, args_hash, approver_role, ttl_s) -> ApprovalToken",
-        if_not_built="every engagement writes its own wrapper; a wrapper defect is fixed N times",
+        if_not_built="every engagement without the module writes a wrapper; its defect is fixed N times",
         evidence=(Evidence("CF4", 96, ("trace:or-0412", "eval:or-approvals@3")),
                   Evidence("CF1", 140, ("decision:D-31", "eval:nb-approvals@5")),
                   Evidence("CF5", 120, ("trace:ng-0907", "decision:D-12"))),

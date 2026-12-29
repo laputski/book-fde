@@ -8,18 +8,18 @@ from typing import Literal
 BUDGET_TOKENS = 32_000
 Zone = Literal["prefix", "suffix"]
 
-INSTRUCTIONS = "## ROLE\nThe assistant of an Orion Telecom chat operator.\n" + "A rule of behaviour, one per line. " * 200
+INSTRUCTIONS = "## ROLE\nAssistant to an Orion Telecom chat operator.\n" + "A rule of behaviour, one per line. " * 200
 TOOLS = "## TOOLS\n" + "get_invoice(subscriber_id, period) -> Invoice\n" * 120
 POLICY = "## ANSWER FORMAT\nThe conclusion first, then a link to the invoice or the article.\n"
 
 
 class BudgetExceeded(Exception):
-    """The mandatory part of the context does not fit the window."""
+    """A required part of the context does not fit into the budget."""
 
 
 @dataclass(frozen=True)
 class ContextBlock:
-    """A piece of context with its price in tokens, a priority and a cache zone."""
+    """A block of context with its price in tokens, a priority and a cache zone."""
 
     name: str
     text: str
@@ -56,7 +56,7 @@ class Assembly:
 
 
 def assemble(blocks: list[ContextBlock], budget: int = BUDGET_TOKENS) -> Assembly:
-    """Selection by priority, placement by the declared order."""
+    """Select by priority, place in the declared order."""
     prefix_blocks = [b for b in blocks if b.zone == "prefix"]
     suffix_blocks = [b for b in blocks if b.zone == "suffix"]
     prefix = "".join(b.render() for b in prefix_blocks)
@@ -83,17 +83,17 @@ def assemble(blocks: list[ContextBlock], budget: int = BUDGET_TOKENS) -> Assembl
 
 def request_blocks(profile: str, invoices: str, passages: list[str],
                    summary: str, tail: list[str], question: str) -> list[ContextBlock]:
-    """One agent-assist request: the unchanging zone, then the data of the chat."""
+    """One agent-assist request: the unchanging prefix, then the data of the case."""
     blocks = [
         ContextBlock("instructions", INSTRUCTIONS, priority=1, zone="prefix", required=True),
         ContextBlock("tools", TOOLS, priority=1, zone="prefix", required=True),
         ContextBlock("policy", POLICY, priority=1, zone="prefix", required=True),
         ContextBlock("profile", profile, priority=2),
         ContextBlock("invoices", invoices, priority=2),
+        ContextBlock("memory", summary, priority=2),
     ]
     blocks += [ContextBlock(f"kb:{i}", text, priority=3 + i) for i, text in enumerate(passages)]
     blocks += [
-        ContextBlock("memory", summary, priority=2),
         ContextBlock("history", "\n".join(tail), priority=2),
         ContextBlock("question", question, priority=1, required=True),
     ]
@@ -106,10 +106,10 @@ if __name__ == "__main__":
                 "An article about an outage in a network segment and the compensation for it. " * 500]
     tail = [f"customer: turn {i}" for i in range(20)]
 
-    first = assemble(request_blocks("Peter Ilyin, Orion S", "invoice 1204 for 1490 roubles",
-                                    passages, "the customer complained in March already",
+    first = assemble(request_blocks("Peter Ilyin, Orion S", "invoice 1204 for 49 euros",
+                                    passages, "the customer already complained in March",
                                     tail, "why was I charged twice?"))
-    second = assemble(request_blocks("Maria Kim, Orion L", "invoice 8831 for 3200 roubles",
+    second = assemble(request_blocks("Maria Kim, Orion L", "invoice 8831 for 86 euros",
                                      passages, "no earlier contacts",
                                      tail, "how do I move the payment?"))
 
@@ -117,17 +117,18 @@ if __name__ == "__main__":
     assert first.prefix == second.prefix                  # the prefix matches byte for byte
     assert first.prefix_digest == second.prefix_digest
     assert "question" in first.included                   # the required block is there
-    assert [n for n, _ in first.excluded] == ["kb:2"]     # the worst priority is evicted
+    assert [n for n, _ in first.excluded] == ["kb:2"]     # the lowest-priority block is evicted
     assert first.included.index("memory") < first.included.index("question")
+    assert first.included.index("memory") < first.included.index("kb:0")   # the order of Section 4.3
 
-    tight = assemble(request_blocks("Peter Ilyin, Orion S", "invoice 1204 for 1490 roubles",
-                                    passages, "the customer complained in March already",
+    tight = assemble(request_blocks("Peter Ilyin, Orion S", "invoice 1204 for 49 euros",
+                                    passages, "the customer already complained in March",
                                     tail, "why was I charged twice?"), budget=4_000)
     assert tight.included[-1] == "question"               # the question survived
     assert [n for n, _ in tight.excluded] == ["kb:0", "kb:1", "kb:2"]
 
     try:
-        assemble(request_blocks("Peter Ilyin, Orion S", "invoice 1204 for 1490 roubles",
+        assemble(request_blocks("Peter Ilyin, Orion S", "invoice 1204 for 49 euros",
                                 passages, "", tail, "why?"), budget=1_000)
         raise AssertionError("a budget shortfall must be a refusal, not a silent truncation")
     except BudgetExceeded:

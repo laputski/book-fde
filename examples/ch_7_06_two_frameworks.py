@@ -21,11 +21,11 @@ def policy(evidence: Sequence[str]) -> Step:
     return Step(None, answer="задержка на таможне, уведомить клиента")
 
 
-# ── Фреймворк 1: состояние хранит runner ───────────────────────────────────
+# ── Фреймворк 1: состояние хранит Runner ───────────────────────────────────
 
 
 class Session:
-    """Каркас в духе ADK: сессия фреймворка хранит состояние нетипизированным."""
+    """Каркас в духе ADK: сессия фреймворка хранит нетипизированный словарь."""
 
     def __init__(self) -> None:
         self.state: dict[str, Any] = {}
@@ -51,7 +51,7 @@ class Runner:
 
 
 class GraphState(TypedDict):
-    """Схема состояния объявлена приложением и проверяется его типами."""
+    """Схема состояния объявлена приложением, поля проверяет анализатор типов."""
 
     evidence: list[str]
     answer: str
@@ -59,7 +59,7 @@ class GraphState(TypedDict):
 
 
 class Graph:
-    """Каркас в духе LangGraph: узлы чистые, маршрут выбирает следующий узел."""
+    """Каркас в духе LangGraph: узел возвращает новое состояние, маршрут выбирает узел."""
 
     def __init__(self, nodes: Mapping[str, Callable[[GraphState], GraphState]],
                  route: Callable[[GraphState], str], max_steps: int = 6) -> None:
@@ -95,16 +95,13 @@ if __name__ == "__main__":
     def make_node(name: str) -> Callable[[GraphState], GraphState]:
         def node(state: GraphState) -> GraphState:
             calls.append(name)
-            return {"evidence": [*state["evidence"], name],
-                    "answer": state["answer"], "steps": state["steps"] + 1}
+            evidence = [*state["evidence"], name]
+            return {"evidence": evidence, "answer": policy(evidence).answer,
+                    "steps": state["steps"] + 1}
         return node
 
     def route(state: GraphState) -> str:
-        step = policy(state["evidence"])
-        if step.tool is None:
-            state["answer"] = step.answer
-            return "END"
-        return step.tool
+        return policy(state["evidence"]).tool or "END"
 
     graph = Graph({name: make_node(name) for name in TOOLS}, route)
     final = graph.invoke({"evidence": [], "answer": "", "steps": 0})
@@ -113,5 +110,5 @@ if __name__ == "__main__":
     assert calls == list(TOOLS) * 2                      # одно и то же расследование
 
     assert set(GraphState.__annotations__) == {"evidence", "answer", "steps"}
-    assert "evidence" not in Session().state             # схемы состояния у runner нет
+    assert "evidence" not in Session().state             # у сессии схемы состояния нет
     print("одна логика, два фреймворка; различие в том, кто объявляет схему состояния")

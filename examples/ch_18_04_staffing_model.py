@@ -5,12 +5,12 @@ from enum import StrEnum
 from fractions import Fraction
 from itertools import combinations
 
-MAX_UTIL = Fraction("0.8")               # остальное: паттерны и модули
-TEAM = 2                                 # двое на заказчика: второй снимает риск ключевого человека
+MAX_UTIL = Fraction("0.8")               # остальное время: паттерны и модули
+TEAM = 2                                 # два инженера на заказчика: уход одного не остановит работу
 
 
 class Phase(StrEnum):
-    PRESALES = "presales"
+    PRESALES = "предпродажный этап"
     BUILD = "сборка"
     PILOT = "пилот"
     RUN = "эксплуатация"
@@ -35,11 +35,11 @@ class Customer:
 
 
 class Infeasible(Exception):
-    """План невозможен; сообщение называет причину."""
+    """Распределение невозможно; сообщение называет причину."""
 
 
 def covered(team: tuple[Engineer, ...], customer: Customer) -> bool:
-    """Нет единственной точки отказа: каждый навык есть хотя бы у двоих."""
+    """Единственной точки отказа нет: каждым навыком владеют хотя бы двое."""
     return all(sum(skill in e.skills for e in team) >= 2 for skill in customer.skills)
 
 
@@ -78,7 +78,7 @@ def plan(engineers: list[Engineer], customers: list[Customer],
         return False
 
     if not place(0):
-        raise Infeasible("при заданных ограничениях назначения нет")
+        raise Infeasible("при заданных ограничениях распределения нет")
     return dict(sorted(chosen.items()))
 
 
@@ -112,10 +112,10 @@ if __name__ == "__main__":
                  Customer("P2", Phase.PRESALES, skills("evals"))]
     try:
         plan(squad, customers)
-        raise AssertionError("план с единственным носителем edge принят")
+        raise AssertionError("принят план, в котором навыком edge владеет один инженер")
     except Infeasible as err:
         assert str(err) == "CF6: edge есть у 1 из 2 нужных"
-    squad[5] = replace(squad[5], skills=squad[5].skills | {"edge"})   # план обучения: пара с Глебом
+    squad[5] = replace(squad[5], skills=squad[5].skills | {"edge"})   # обучение в паре с Глебом
     assignment = plan(squad, customers)
     util = utilisation(squad, customers, assignment)
     assert max(util.values()) <= MAX_UTIL and sum(util.values()) == Fraction("4.4")

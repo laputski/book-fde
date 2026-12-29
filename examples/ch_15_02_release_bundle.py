@@ -13,7 +13,7 @@ def sha(text: str) -> str:
 
 class Manifest(BaseModel):
     model_config = ConfigDict(frozen=True)
-    model_version: str                              # закреплённая версия, не alias
+    model_version: str                              # закреплённая версия, не псевдоним
     prompt_sha: str                                 # хеш содержимого промпта
     index_snapshot: str                             # неизменяемый снимок, не имя индекса
     parser_version: str                             # парсер PDF, построивший снимок
@@ -50,7 +50,8 @@ class Registry:
         self.active = bundle_id                     # одно присваивание: все компоненты сразу
 
     def rollback(self) -> str:
-        previous = self.history[-1][1]
+        self.gate[self.active] = False              # отозванный выпуск больше не активируется
+        previous = next((to for _, _, to in reversed(self.history) if self.gate.get(to)), "")
         self.activate(previous)
         return previous
 
@@ -75,7 +76,7 @@ if __name__ == "__main__":
     clock["t"] = "2026-09-13T22:00"
     r119 = r118.model_copy(update={"prompt_sha": sha(new_prompt), "index_snapshot": "snap-2026-09-13"})
     bad = reg.register(r119)
-    reg.record_gate(bad, passed=True)               # в наборе нет вопросов по редакции 8
+    reg.record_gate(bad, passed=True)               # в оценочном наборе нет вопросов по редакции 8
     reg.activate(bad)
 
     assert reg.active_at("2026-09-14T09:10") == bad
@@ -92,4 +93,9 @@ if __name__ == "__main__":
     assert reg.rollback() == good and reg.active == good
     assert reg.bundles[reg.active].diff(r118) == []         # все компоненты вернулись вместе
     assert reg.active_at("2026-09-14T09:10") == bad         # история не переписана
-    print("bundle переключается и откатывается целиком, непроверенная смесь отвергнута")
+    try:
+        reg.rollback()                              # повторный откат не возвращает R-119
+        raise AssertionError("отозванный выпуск снова активирован")
+    except PermissionError:
+        pass
+    print("пакет переключается и откатывается целиком, непроверенная комбинация отвергнута")

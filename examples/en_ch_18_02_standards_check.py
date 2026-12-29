@@ -39,8 +39,8 @@ def evals_gate(repo: Repo) -> list[str]:
 def tracing(repo: Repo) -> list[str]:
     cfg = load(repo, "config/observability.json").get("tracing", {})
     if not cfg.get("exporter"):
-        return ["tracing not configured: no exporter"]
-    return [] if 0 < cfg.get("sample_rate", 0) <= 1 else ["sample_rate outside (0, 1]"]
+        return ["tracing not configured: exporter not set"]
+    return [] if 0 < cfg.get("sample_rate", 0) <= 1 else ["sample_rate outside the interval (0, 1]"]
 
 
 @rule("prompts")
@@ -57,7 +57,7 @@ def release_bundle(repo: Repo) -> list[str]:
     if "release/manifest.json" not in repo:
         return ["no manifest release/manifest.json"]
     m = load(repo, "release/manifest.json")
-    found = [] if PINNED_MODEL.fullmatch(m.get("model", "")) else ["model not pinned to a version"]
+    found = [] if PINNED_MODEL.fullmatch(m.get("model", "")) else ["model version not pinned"]
     found += [f"{key} is not a content hash" for key in ("prompt_sha256", "config_sha256")
               if not SHA256.fullmatch(m.get(key, ""))]
     return found
@@ -86,7 +86,7 @@ if __name__ == "__main__":
     assert check(good) == {}
     drifted = good | {"release/manifest.json": json.dumps(
         {"model": "model-pro-latest", "prompt_sha256": "a" * 64, "config_sha256": "main"})}
-    assert check(drifted) == {"release": ["model not pinned to a version",
+    assert check(drifted) == {"release": ["model version not pinned",
                                           "config_sha256 is not a content hash"]}
     squad = {"CF1": good, "CF4": drifted, "CF6": naive}
     failing = {cf: sorted(check(repo)) for cf, repo in squad.items() if check(repo)}

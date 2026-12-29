@@ -7,7 +7,7 @@ DOCS_PER_DAY = 40_000
 
 @dataclass(frozen=True)
 class Price:
-    """Цена уровня за миллион токенов, привязанная к дате вступления в силу."""
+    """Цена уровня в долларах за миллион токенов с определённой даты."""
 
     input_usd: float
     output_usd: float
@@ -77,7 +77,7 @@ if __name__ == "__main__":
     assert cost_usd(cold) > cost_usd(first) * 1.35      # без кэша документ дороже более чем на 35 %
 
     newer = Call("flash", "2026-08", first.usage, first.ttft_s, first.total_s)
-    assert cost_usd(newer) < cost_usd(first)            # прайс сменился, код не менялся
+    assert cost_usd(newer) < cost_usd(first)            # прайс-лист изменился, код нет
 
     meter = Meter()
     meter.record(first)
@@ -86,7 +86,7 @@ if __name__ == "__main__":
     assert round(meter.daily_usd(), 0) == 45.0
     try:
         cost_usd(Call("pro", "2026-08", first.usage, 0.9, 2.3))
-        raise AssertionError("стоимость без записи прайса считаться не должна")
+        raise AssertionError("без записи прайс-листа стоимость считаться не должна")
     except KeyError:
         pass
     print(f"документ с ремонтом: ${meter.per_document():.6f}, сутки: ${meter.daily_usd():.0f}")

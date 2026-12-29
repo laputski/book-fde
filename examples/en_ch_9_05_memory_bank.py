@@ -75,7 +75,7 @@ if __name__ == "__main__":
 
     bank.consent["C-104233"] = True
     decision = Record("C-104233", "risk_decision", "risk increase rejected", Source.OFFICER,
-                      "approval:run-1/officer-12", created_at=0.0, ttl_s=365 * DAY)
+                      "approval:run-1/officer-12", created_at=0.0, ttl_s=400 * DAY)
     assert bank.remember(moved) and bank.remember(decision)
     clock["t"] = 2 * DAY
     assert [r.topic for r in bank.facts_for_action("C-104233")] == ["risk_decision"]
@@ -88,4 +88,4 @@ if __name__ == "__main__":
     except ForbiddenTopic:
         pass
     assert bank.withdraw_consent("C-104233") == 2 and bank.recall("C-104233") == []
-    print("memory tells facts from claims, expires and respects consent")
+    print("memory tells facts from claims, hides expired records and respects consent")

@@ -4,7 +4,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class BudgetExceeded(Exception):
@@ -44,11 +44,11 @@ class Observation:
 
 
 class Finding(BaseModel):
-    """Структурированный итог расследования: причина, действие, свидетельства."""
+    """Структурированный итог расследования: причина, действие и свидетельства."""
 
     cause: str
     action: str
-    evidence: list[str] = Field(default_factory=list)
+    evidence: list[str]
 
 
 @dataclass
@@ -126,7 +126,7 @@ if __name__ == "__main__":
 
     registry = Registry([
         Tool("get_telematics", lambda a: "задержка 9 ч, Вроцлав"),
-        Tool("get_carrier_status", lambda a: "рейс переставлен на 04.03"),
+        Tool("get_carrier_status", lambda a: "рейс перенесён на 04.03"),
         Tool("get_customs_status", customs),
         Tool("notify_customer", lambda a: "сообщение отправлено", side_effect=True),
     ])
@@ -141,4 +141,5 @@ if __name__ == "__main__":
     tight = AgentState(task="то же исключение", budget=Budget(max_steps=2))
     stopped = run(ScriptedModel(), Registry(list(registry.tools.values())), tight)
     assert stopped.action == "escalate_to_human" and tight.budget.steps == 3
-    print("цикл завершился структурированным ответом и остановился по бюджету")
+    assert Finding.model_fields["evidence"].is_required()   # вывод без свидетельств не принимается
+    print("первый запуск вернул структурированный ответ, второй остановлен по бюджету")

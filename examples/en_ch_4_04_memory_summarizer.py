@@ -10,7 +10,7 @@ TTL = {"billing": 7 * DAY, "crm": 7 * DAY, "operator": 30 * DAY, "customer": 1 *
 
 @dataclass(frozen=True)
 class Fact:
-    """A statement of memory together with where it came from and when it expires."""
+    """A statement in memory, with where it came from and when it expires."""
 
     text: str
     source: str                   # a system of record, the operator, or the customer's words
@@ -39,7 +39,7 @@ class Memory:
         return [f for f in self.facts if f.alive(now)]
 
     def render(self, now: float, budget_tokens: int, min_trust: int = 1) -> str:
-        """The summary for the context: trusted sources first, then recency."""
+        """The summary for the context: more trusted sources first, then more recent facts."""
         rows = [f for f in self.live(now) if f.trust >= min_trust]
         rows.sort(key=lambda f: (-f.trust, -f.created_at))
         lines: list[str] = []
@@ -56,7 +56,7 @@ class Memory:
 
 def roll(history: list[str], memory: Memory, llm: LLMClient, now: float,
          keep: int = 4) -> list[str]:
-    """Fold everything but the last keep turns into one fact with a provenance."""
+    """Fold everything but the last keep turns into one fact with provenance."""
     if len(history) <= keep:
         return history
     folded, tail = history[:-keep], history[-keep:]
@@ -68,8 +68,8 @@ def roll(history: list[str], memory: Memory, llm: LLMClient, now: float,
 if __name__ == "__main__":
     memory = Memory()
     memory.remember(Fact("account 4402, tariff Orion S", "crm", created_at=0.0))
-    memory.remember(Fact("a double charge of 1490 roubles on 3 March", "billing", created_at=120.0))
-    memory.remember(Fact("the customer says free roaming was promised to him", "customer",
+    memory.remember(Fact("a double charge of 49 euros on 3 March", "billing", created_at=120.0))
+    memory.remember(Fact("the customer says free roaming was promised", "customer",
                          created_at=0.0))
 
     history = [f"customer: turn {i}" for i in range(12)]
@@ -78,13 +78,13 @@ if __name__ == "__main__":
     assert tail == history[-4:] and len(memory.live(600.0)) == 4
 
     summary = memory.render(now=600.0, budget_tokens=200)
-    assert summary.splitlines()[0].startswith("- a double charge")   # billing above the words
+    assert summary.splitlines()[0].startswith("- a double charge")   # billing above customer words
     assert "[customer" in summary and "t=" in summary                # the model sees the source
 
     trusted = memory.render(now=600.0, budget_tokens=200, min_trust=2)
-    assert "roaming" not in trusted                 # the customer's words do not become a fact
+    assert "roaming" not in trusted                 # the customer's words are below the threshold
     later = memory.render(now=2 * DAY, budget_tokens=200)
-    assert "roaming" not in later                   # the lifetime expired on its own
+    assert "roaming" not in later                   # the lifetime has expired
     assert "[billing" in later
 
     narrow = memory.render(now=600.0, budget_tokens=30)

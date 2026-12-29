@@ -32,10 +32,11 @@ PRICES: dict[str, tuple[Price, ...]] = {
 
 
 class UsageEvent(BaseModel):
-    """Событие расхода: выпускается при закрытии спана с usage и никогда не сэмплируется."""
+    """Событие расхода: выпускается на каждую попытку вызова модели и записывается без выборки."""
     model_config = ConfigDict(frozen=True)
 
     span_id: str
+    attempt: int = 1
     day: date
     tenant: str = "unattributed"
     feature: str
@@ -69,13 +70,14 @@ def cost(e: UsageEvent) -> Decimal:
 
 class Ledger:
     def __init__(self) -> None:
-        self.rows: dict[str, tuple[UsageEvent, Decimal]] = {}
+        self.rows: dict[tuple[str, int], tuple[UsageEvent, Decimal]] = {}
 
     def add(self, event: UsageEvent) -> bool:
-        """Экспорт доставляет «хотя бы раз»: повтор события не удваивает счёт."""
-        if event.span_id in self.rows:
+        """Экспорт доставляет «хотя бы один раз»: повтор события не удваивает счёт."""
+        key = (event.span_id, event.attempt)
+        if key in self.rows:
             return False
-        self.rows[event.span_id] = (event, cost(event))
+        self.rows[key] = (event, cost(event))
         return True
 
     def rollup(self, *keys: str) -> dict[tuple[str, ...], Decimal]:
@@ -110,9 +112,13 @@ if __name__ == "__main__":
     ledger = Ledger()
     assert all(ledger.add(e) for e in events) and not ledger.add(hint)   # повторный экспорт отброшен
 
+    retried = Ledger()
+    assert retried.add(hint) and retried.add(hint.model_copy(update={"attempt": 2})) and not retried.add(hint)
+    assert retried.total() == 2 * cost(hint)               # повтор внутри одного спана учтён отдельно
+
     assert cost(hint) == Decimal("0.000252")
     assert cost(hint.model_copy(update={"cache_read_tokens": 0})) == Decimal("0.00063")   # без кэша в 2.5 раза дороже
-    assert cost(events[3]) == Decimal("0.0003135")          # июльский прайс: та же работа дороже
+    assert cost(events[3]) == Decimal("0.0003135")          # июльский прайс-лист: та же работа дороже
     by_tenant = ledger.rollup("tenant")
     assert by_tenant[("consumer",)] == Decimal("0.0015588") and by_tenant[("netops",)] == Decimal("0.0595")
     assert sum(by_tenant.values()) == ledger.total()
@@ -127,7 +133,7 @@ if __name__ == "__main__":
         pass
     try:
         price_for("model-pro", date(2026, 1, 31))
-        raise AssertionError("стоимость без записи прайса")
+        raise AssertionError("стоимость без записи прайс-листа")
     except LookupError:
         pass
     print(f"книга затрат: {len(ledger.rows)} событий, ${ledger.total()} всего, consumer ${by_tenant[('consumer',)]}")

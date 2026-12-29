@@ -17,8 +17,8 @@ class Kind(StrEnum):
 class Occurrence:
     engagement: str               # case-file code: "CF1"
     kind: Kind
-    evidence: str                 # decision-log entry, commit, trace or eval run
-    workaround_hours: int = 0     # hours spent working around the product, from timesheets
+    evidence: str                 # decision-log entry, commit, trace or evaluation run
+    workaround_hours: int = 0     # hours spent working around a product limitation, from timesheets
 
 
 @dataclass
@@ -62,7 +62,7 @@ class PatternRegistry:
 
 if __name__ == "__main__":
     reg = PatternRegistry()
-    approval, residency = "approval bound to arguments", "data stays in region"
+    approval, residency = "approval bound to arguments", "data stays in the region"
     for cf, action, hours in (("CF1", "create_dispute", 140), ("CF4", "publish_status", 96),
                               ("CF5", "submit_request", 120)):
         reg.record("approval", approval, Occurrence(cf, Kind.PROBLEM, f"decision:{cf}-{action}"))

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -41,17 +42,17 @@ class Finding:
     info_type: InfoType
     start: int
     end: int
-    fingerprint: str        # хэш значения: находку можно записать в журнал без самих данных
+    fingerprint: str        # хэш с ключом: находку можно записать в журнал без самого значения
 
 
-def detect(text: str) -> list[Finding]:
+def detect(text: str, key: bytes) -> list[Finding]:
     found: list[Finding] = []
     for info_type, regex in PATTERNS.items():
         check = VALIDATORS.get(info_type)
         for m in regex.finditer(text):
             if check is not None and not check(m.group()):
                 continue                                        # похоже на IBAN, но не IBAN
-            fingerprint = hashlib.sha256(m.group().encode()).hexdigest()[:12]
+            fingerprint = hmac.new(key, m.group().encode(), hashlib.sha256).hexdigest()[:12]
             found.append(Finding(info_type, m.start(), m.end(), fingerprint))
     found.sort(key=lambda f: (f.start, -f.end))
     kept: list[Finding] = []
@@ -70,20 +71,21 @@ class EgressResult:
 
 @dataclass
 class DlpGateway:
-    """Всё, что покидает периметр, проходит здесь; таблица замен остаётся внутри."""
-    redact_for: frozenset[str]          # назначения, куда допустим обезличенный текст
+    """Один экземпляр на сессию жителя; таблица замен остаётся внутри периметра."""
+    redact_for: frozenset[str]          # получатели, которым допустим текст с заместителями
+    key: bytes                          # ключ из KMS для отпечатков находок
     vault: dict[str, str] = field(default_factory=dict)
+    counts: dict[InfoType, int] = field(default_factory=dict)   # нумерация сквозная для сессии
 
     def egress(self, text: str, destination: str) -> EgressResult:
-        findings = detect(text)
+        findings = detect(text, self.key)
         if findings and destination not in self.redact_for:
             return EgressResult("", findings, blocked=True)
         parts: list[str] = []
-        counts: dict[InfoType, int] = {}
         cursor = 0
         for f in findings:
-            counts[f.info_type] = counts.get(f.info_type, 0) + 1
-            token = f"[{f.info_type}_{counts[f.info_type]}]"
+            self.counts[f.info_type] = self.counts.get(f.info_type, 0) + 1
+            token = f"[{f.info_type}_{self.counts[f.info_type]}]"
             self.vault[token] = text[f.start:f.end]
             parts += [text[cursor:f.start], token]
             cursor = f.end
@@ -95,7 +97,7 @@ class DlpGateway:
 
 
 if __name__ == "__main__":
-    gateway = DlpGateway(redact_for=frozenset({"model-endpoint-eu"}))
+    gateway = DlpGateway(redact_for=frozenset({"model-endpoint-eu"}), key=b"key-from-kms")
     message = ("Omar Haddad, omar.h@mail.example, +44 7700 900 461, IBAN DE89 3704 0044 0532 0130 00, "
                "NG-120345-5: почему не пришло пособие? Номер письма GB00 0000 0000 0000 00.")
     out = gateway.egress(message, "model-endpoint-eu")
@@ -104,8 +106,11 @@ if __name__ == "__main__":
     assert "@" not in out.text and "DE89" not in out.text and "GB00 0000" in out.text
     assert "Omar Haddad" in out.text                        # имя регулярным выражением не найти
     assert all(message[f.start:f.end] not in repr(f) for f in out.findings)
+    assert out.findings[-1].fingerprint != hashlib.sha256(b"NG-120345-5").hexdigest()[:12]
     reply = "Выплата на счёт [IBAN_1] назначена, письмо отправлено на [EMAIL_1]."
     assert "DE89 3704" in gateway.restore(reply) and "omar.h@" in gateway.restore(reply)
+    gateway.egress("Новая почта: o.haddad@mail.example", "model-endpoint-eu")
+    assert "omar.h@" in gateway.restore(reply)              # номера заместителей не повторяются
     blocked = gateway.egress(message, "analytics-export")
     assert blocked.blocked and blocked.text == ""
     print("находок:", len(out.findings), "·", out.text[:48], "…")

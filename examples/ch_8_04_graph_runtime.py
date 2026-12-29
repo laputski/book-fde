@@ -100,7 +100,7 @@ if __name__ == "__main__":
     assert trace == [["diagnostics", "impact"], ["communications"]]       # ветви сошлись
     assert final["evidence"] == ["alarm:A-1071", "bss:cell-4411", "topo:agg-12"]
     assert final["draft"] == "обрыв магистрали: затронуто 18220 абонентов"
-    assert views["communications"] == {"cause", "subscribers"}            # сырых алармов не видит
+    assert views["communications"] == {"cause", "subscribers"}            # сырых сигналов не видит
     assert union_sorted(union_sorted(None, ["b"]), ["a"]) == ["a", "b"]
 
     failing = dict(nodes)

@@ -9,7 +9,7 @@ type Repo = dict[str, str]              # путь файла -> содержи�
 type Rule = Callable[[Repo], list[str]]
 
 RULES: dict[str, Rule] = {}
-PINNED_MODEL = re.compile(r"[a-z0-9-]+@\d{8}")          # версия с датой, не alias
+PINNED_MODEL = re.compile(r"[a-z0-9-]+@\d{8}")          # версия с датой, не псевдоним
 SHA256 = re.compile(r"[0-9a-f]{64}")
 INLINE_PROMPT = re.compile(r"^\s*\w*PROMPT\w*\s*=\s*[rf]?[\"']", re.M)
 
@@ -39,8 +39,8 @@ def evals_gate(repo: Repo) -> list[str]:
 def tracing(repo: Repo) -> list[str]:
     cfg = load(repo, "config/observability.json").get("tracing", {})
     if not cfg.get("exporter"):
-        return ["трассировка не настроена: нет exporter"]
-    return [] if 0 < cfg.get("sample_rate", 0) <= 1 else ["sample_rate вне (0, 1]"]
+        return ["трассировка не настроена: не задан exporter"]
+    return [] if 0 < cfg.get("sample_rate", 0) <= 1 else ["sample_rate вне интервала (0, 1]"]
 
 
 @rule("prompts")
@@ -57,7 +57,7 @@ def release_bundle(repo: Repo) -> list[str]:
     if "release/manifest.json" not in repo:
         return ["нет манифеста release/manifest.json"]
     m = load(repo, "release/manifest.json")
-    found = [] if PINNED_MODEL.fullmatch(m.get("model", "")) else ["модель не закреплена версией"]
+    found = [] if PINNED_MODEL.fullmatch(m.get("model", "")) else ["версия модели не зафиксирована"]
     found += [f"{key} не является хешем содержимого" for key in ("prompt_sha256", "config_sha256")
               if not SHA256.fullmatch(m.get(key, ""))]
     return found
@@ -69,7 +69,7 @@ def check(repo: Repo) -> dict[str, list[str]]:
 
 
 if __name__ == "__main__":
-    naive = {"README.md": "Работаем по стандартам squad, см. вики.",
+    naive = {"README.md": "Работаем по стандартам команды FDE, см. вики.",
              "app.py": 'PROMPT = "Ты ассистент банка. Отвечай кратко."'}
     assert sorted(check(naive)) == ["evals", "prompts", "release", "tracing"]
 
@@ -86,7 +86,7 @@ if __name__ == "__main__":
     assert check(good) == {}
     drifted = good | {"release/manifest.json": json.dumps(
         {"model": "model-pro-latest", "prompt_sha256": "a" * 64, "config_sha256": "main"})}
-    assert check(drifted) == {"release": ["модель не закреплена версией",
+    assert check(drifted) == {"release": ["версия модели не зафиксирована",
                                           "config_sha256 не является хешем содержимого"]}
     squad = {"CF1": good, "CF4": drifted, "CF6": naive}
     failing = {cf: sorted(check(repo)) for cf, repo in squad.items() if check(repo)}

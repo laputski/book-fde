@@ -59,7 +59,7 @@ if __name__ == "__main__":
     trace = [
         Span(span_id="s1", seq=1, kind="retrieval", name="Protocol 'Sepsis in adults'",
              detail="rev. 2026-03, section 3.2"),
-        Span(span_id="s2", seq=2, kind="tool", name="get_allergies", detail="no allergies found"),
+        Span(span_id="s2", seq=2, kind="tool", name="get_allergies", detail="no allergy records found"),
         Span(span_id="s3", seq=3, kind="retrieval", name="Psychiatric assessment", detail="2025-11",
              user_may_open=False),
         Span(span_id="s4", seq=4, kind="policy", name="order.medication",
@@ -68,12 +68,12 @@ if __name__ == "__main__":
     ]
     claims = [
         Claim(text="Antibiotic therapy within the first hour is indicated", evidence=["s1"]),
-        Claim(text="No allergy contraindications", evidence=["s2", "s3"]),
+        Claim(text="No allergies are recorded in the chart", evidence=["s2", "s3"]),
         Claim(text="The order awaits your approval", evidence=["s4"]),
     ]
     exp = explain("run-12", trace, decided_at=5, claims=claims)
     assert exp.sources == ["Protocol 'Sepsis in adults': rev. 2026-03, section 3.2"]
-    assert exp.tools == ["get_allergies: no allergies found"] and exp.withheld == 1
+    assert exp.tools == ["get_allergies: no allergy records found"] and exp.withheld == 1
     assert all(any(s.detail in line for s in trace) for line in exp.sources + exp.tools + exp.policies)
 
     for bad in (Claim(text="The patient is not pregnant", evidence=[]),

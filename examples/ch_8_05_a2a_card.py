@@ -24,12 +24,10 @@ class TaskState(StrEnum):
 TERMINAL = frozenset({TaskState.COMPLETED, TaskState.FAILED,
                       TaskState.CANCELED, TaskState.REJECTED})
 INTERRUPTED = frozenset({TaskState.INPUT_REQUIRED, TaskState.AUTH_REQUIRED})
-TRANSITIONS: dict[TaskState, frozenset[TaskState]] = {
-    TaskState.SUBMITTED: frozenset({TaskState.WORKING}) | TERMINAL,
-    TaskState.WORKING: INTERRUPTED | TERMINAL,
-    TaskState.INPUT_REQUIRED: frozenset({TaskState.WORKING}) | TERMINAL,
-    TaskState.AUTH_REQUIRED: frozenset({TaskState.WORKING}) | TERMINAL,
-} | {state: frozenset() for state in TERMINAL}
+ACTIVE = INTERRUPTED | {TaskState.WORKING}
+TRANSITIONS: dict[TaskState, frozenset[TaskState]] = dict.fromkeys(
+    (TaskState.SUBMITTED, *ACTIVE), ACTIVE | TERMINAL
+) | {state: frozenset() for state in TERMINAL}
 
 
 class Skill(BaseModel):
@@ -102,7 +100,7 @@ def use_result(task: RemoteTask, artifact: dict[str, Any], asked: str,
     if claim.segment != asked:
         raise ValueError(f"спрашивали о {asked}, ответ о {claim.segment}")
     if claim.status == "up" and local_alarm_active:
-        raise ValueError("заявление «линия в порядке» противоречит собственному аларму Orion")
+        raise ValueError("заявление «линия в порядке» противоречит активному сигналу Orion")
     return claim
 
 
@@ -123,7 +121,7 @@ if __name__ == "__main__":
         pass
 
     task = RemoteTask("t-77")
-    for state in (TaskState.WORKING, TaskState.COMPLETED):
+    for state in (TaskState.WORKING, TaskState.WORKING, TaskState.COMPLETED):
         task.apply({"taskId": "t-77", "status": {"state": state.value}})
     try:
         task.apply({"taskId": "t-77", "status": {"state": "TASK_STATE_WORKING"}})

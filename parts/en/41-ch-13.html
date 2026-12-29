@@ -13,15 +13,15 @@
 <div class="goals">
 <p class="eyebrow">After reading this chapter you will be able to</p>
 <ul>
-<li>build a trace model of an agentic request in which a model call, a tool call, a retrieval and an agent step are separate spans carrying usage attributes;</li>
-<li>choose metrics that reflect the nature of language models and store them as histograms from which percentiles are computed across the whole fleet;</li>
-<li>design cost attribution by business unit, feature and user on a versioned price list and reconcile it with the provider's invoice;</li>
-<li>define a logging policy under which cost and latency are always kept and personal data is never kept in the clear;</li>
-<li>formulate the SLOs of an agentic system and set up alerts on the error budget burn rate over several windows.</li>
+<li>build a trace model of an agentic request in which every model call, tool call, retrieval and agent step is a separate span with token usage attributes;</li>
+<li>choose metrics specific to language models and store them as histograms from which percentiles can be computed across the whole fleet;</li>
+<li>design cost attribution by business unit, feature and user on top of a versioned price list and reconcile the result with the provider's invoice;</li>
+<li>define a logging policy under which cost and latency are always kept, while subscriber numbers and user identifiers are never stored in the clear;</li>
+<li>formulate the service level objectives (SLOs) of an agentic system and set up alerts on the error budget burn rate over several windows.</li>
 </ul>
 </div>
 
-<h3 id="s-13-1"><span class="num">13.1</span>The task: Orion's five business units</h3>
+<h3 id="s-13-1"><span class="num">13.1</span>The task: a platform for Orion's five business units</h3>
 
 <div class="rec">
   <span class="name"><a href="#s-g-4" data-secref="G.4">Case file CF4 · Orion Telecom</a></span>
@@ -31,32 +31,32 @@
   <span>telecom, 30 million subscribers</span>
 </div>
 
-<p>By the autumn of 2026 Orion's separate agent projects had been merged into a common platform. The operator suggestions of <a href="#ch-4" data-secref="4">Chapter 4</a>, the incident triage of <a href="#ch-8" data-secref="8">Chapter 8</a> and several other scenarios use one gateway, one agent runtime, shared quotas with the model providers and a shared invoice. Five business units use the platform: the consumer market, enterprise customers, home internet and TV, wholesale services for other operators, and network operations. About half a million agentic requests pass through the gateway every day, and each of them spawns anywhere from three to several dozen model calls, tool calls and retrievals.</p>
+<p>By the autumn of 2026 Orion's separate agent projects had been merged into a common platform. The operator suggestions of <a href="#ch-4" data-secref="4">Chapter 4</a>, the incident triage of <a href="#ch-8" data-secref="8">Chapter 8</a> and several other scenarios share one gateway, one agent runtime, one set of quotas with the model providers and one invoice. Five business units use the platform: the consumer market, enterprise customers, home internet and TV, wholesale services for other operators, and network operations. About half a million agentic requests pass through the gateway every day, and each of them spawns anywhere from three to several dozen model calls, tool calls and retrievals.</p>
 
 <p>In its first month the platform split the provider's invoice among the business units in proportion to their request counts, and within a week it received two objections. The enterprise unit pointed out that its requests are short, whereas incident triage reads tens of thousands of tokens of alarms at every step, so a split by request count shifts other units' costs onto enterprise. The consumer unit reported that a suggestion sometimes reaches the operator after six seconds or more, while the logs show only when the request arrived and when the response left. The platform had no data with which to answer these objections.</p>
 
-<p>The requirements the platform owner set out after that month are the subject of this chapter. Every request can be reconstructed from its trace down to an individual model call and tool call, with its duration and token usage. Cost is allocated among the business units by actual consumption, broken down to the feature and the user, and agrees with the provider's invoice to within one per cent. Latency and the share of successful runs have service level objectives (SLOs), and a breach pages the on-call engineer before a business unit files a complaint. Logs and traces contain neither subscriber numbers nor the texts of conversations, except for an explicitly permitted and redacted sample: GDPR and the lawful-intercept boundaries recorded in the case file demand it.</p>
+<p>After that month the platform owner set out the requirements that we will meet in this chapter. Every request can be reconstructed from its trace down to an individual model call and tool call, with its duration and token usage. Cost is allocated among the business units by actual consumption, broken down to the feature and the user, and agrees with the provider's invoice to within one per cent. Latency and the share of successful runs have service level objectives (SLOs), and a breach pages the on-call engineer before a business unit files a complaint. Logs and traces contain neither subscriber numbers nor the texts of conversations, except for an explicitly permitted and redacted sample, as required by GDPR and by the lawful-interception limits recorded in the case file.</p>
 
-<h3 id="s-13-2"><span class="num">13.2</span>Why traces are the evidence</h3>
+<h3 id="s-13-2"><span class="num">13.2</span>Why traces are the evidence of an agent's behaviour</h3>
 
-<p>A log answers the question of what happened at a given point in the code at a given moment. An agentic request is a tree of operations in which the agent loop spawns steps, a step spawns model calls, tool calls and retrievals, and a tool reaches the customer's systems in another process. A log line does not record the relation between parent and child, and with two concurrent requests the lines interleave so that the log no longer shows which step made the answer slow and expensive. The line "tool: ok" with a timestamp contains the moment the operation finished, but neither the moment it started nor a reference to the request.</p>
+<p>A log answers the question of what happened at a given point in the code at a given moment. An agentic request is a tree of operations in which the agent loop spawns steps, a step spawns model calls, tool calls and retrievals, and a tool reaches the customer's systems in another process. An ordinary log line does not record the relation between parent and child operations, and the lines of two concurrent requests interleave, so the log cannot show which step made the answer slow and expensive. The line "tool: ok" with a timestamp records the moment the operation finished, but neither the moment it started nor the request it belongs to.</p>
 
-<p>Three consumers on the platform need information about the course of a request, and each of them needs an answer supported by recorded data. An engineer who is debugging needs to know where the time of a particular request went. A financial controller needs to know who consumed the tokens on the invoice. The head of a business unit, an auditor or a regulator needs to know which data the agent read and which actions it took. All three questions require the causal structure of the request, that is, the links between operations.</p>
+<p>Three groups on the platform need information about the course of a request, and each of them needs an answer supported by recorded data. An engineer who is debugging needs to know which operations took up the time of a particular request. A financial controller needs to know who consumed the tokens on the invoice. The head of a business unit, an auditor or a regulator needs to know which data the agent read and which actions it took. All three questions require the causal structure of the request, that is, the links between operations.</p>
 
 <dl class="def">
 <dt>Span</dt>
-<dd>A record of one named operation with a start and an end, holding the trace identifier, its own identifier, the identifier of its parent span, attributes and a completion status. A span is opened where the operation begins and closed where it ends, so its duration and attributes are measured directly while the operation runs.</dd>
+<dd>A record of one named operation with a start and an end. A span holds the trace identifier, its own identifier, the identifier of its parent span, attributes and a completion status. It is opened when the operation begins and closed when it ends, so its duration and attributes are measured directly while the operation runs.</dd>
 <dt>Trace</dt>
 <dd>A tree of spans that share one trace identifier and whose root is the incoming request. A trace describes the causal structure of one request: which operations it spawned, in what order, which of them ran concurrently and how each of them ended.</dd>
 </dl>
 
-<p>Hence the thesis of the chapter. Granular tracing, in which every model call, every tool call, every retrieval and every agent step becomes a span of its own, together with metrics that reflect the nature of language models, is a necessary condition for debugging an agentic system, pricing it and proving how it behaved. The second consequence: cost attribution across tenants is a design constraint that is met at the moment of every call. A monthly report cannot replace it, because a tenant attribute that is not written onto the span at the moment of the call cannot be recovered by any query against the invoice at the end of the month.</p>
+<p>Hence the thesis of the chapter. Granular tracing, in which every model call, every tool call, every retrieval and every agent step is recorded as a span of its own, together with metrics specific to language models, is a necessary condition for debugging an agentic system, establishing what it costs and proving how it behaved. A second consequence concerns cost: its attribution to tenants, that is, to the business units of a shared platform, happens at the moment of every call and is therefore a design constraint from the start. A monthly report is no substitute, because a tenant attribute that was not written onto the span at the moment of the call cannot be recovered at the end of the month by any query against the invoice.</p>
 
-<h3 id="s-13-3"><span class="num">13.3</span>The trace model</h3>
+<h3 id="s-13-3"><span class="num">13.3</span>What a trace consists of</h3>
 
-<p>A trace of an Orion agentic request is built from spans of five kinds, and four of them are described by the OpenTelemetry semantic conventions for generative AI.<a class="src" href="https://github.com/open-telemetry/semantic-conventions-genai" target="_blank" rel="noreferrer">OpenTelemetry, GenAI semantic conventions</a> A model call span is named after the operation and the model, for example <code>chat model-flash</code>, and carries token usage in its attributes. A tool call span has the operation <code>execute_tool</code> and the tool's name, a retrieval span has the operation <code>retrieval</code> and the data source identifier, and an agent invocation span has the operation <code>invoke_agent</code>. The conventions do not single out the fifth kind, a step of the agent loop, and the platform introduces it itself, since the step is the unit of reasoning of <a href="#s-7-3" data-secref="7.3">Section 7.3</a>.</p>
+<p>A trace of an Orion agentic request is built from spans of five kinds, and four of them are described by the OpenTelemetry semantic conventions for generative AI.<a class="src" href="https://github.com/open-telemetry/semantic-conventions-genai" target="_blank" rel="noreferrer">OpenTelemetry, GenAI semantic conventions</a> A model call span is named after the operation and the model, for example <code>chat model-flash</code>, and carries token usage in its attributes. A tool call span has the operation <code>execute_tool</code> and the tool's name, and an agent invocation span has the operation <code>invoke_agent</code> and the agent's name. A retrieval span has the operation <code>retrieval</code>; the conventions do not include the data source in it, so the platform itself adds the source identifier to the span name and to the <code>gen_ai.data_source.id</code> attribute. The fifth kind, a step of the agent loop, is not singled out by the conventions: their <code>plan</code> span describes only the planning phase. The platform introduces the step span itself, since the step is the unit of reasoning defined in <a href="#s-7-3" data-secref="7.3">Section 7.3</a>.</p>
 
-<p>Token usage is recorded in the attributes <code>gen_ai.usage.input_tokens</code> and <code>gen_ai.usage.output_tokens</code>, and tokens read from and written to the cache in the separate attributes <code>gen_ai.usage.cache_read.input_tokens</code> and <code>gen_ai.usage.cache_write.input_tokens</code>; earlier versions of the conventions called the second attribute <code>gen_ai.usage.cache_creation.input_tokens</code>. The conventions prescribe counting cached tokens within the total input, so the cost of fresh input is obtained by subtraction, and a mistake at this point counts the cached tokens twice. In 2026 the conventions have development status and are still changing, so the platform pins their version in the tracer's code just as it pins the model version. The units and prices to which these attributes apply are defined in <a href="#s-3-3" data-secref="3.3">Section 3.3</a>.</p>
+<p>Token usage is recorded in the attributes <code>gen_ai.usage.input_tokens</code> and <code>gen_ai.usage.output_tokens</code>, and tokens read from and written to the cache are recorded in the separate attributes <code>gen_ai.usage.cache_read.input_tokens</code> and <code>gen_ai.usage.cache_write.input_tokens</code>. Before version 0.1.0, released in November 2026, the last of these was called <code>gen_ai.usage.cache_creation.input_tokens</code>. Under the conventions cached tokens are part of the total input, so the number of uncached tokens is obtained by subtraction; without it, the cached tokens are counted twice. The conventions have development status and are still changing, so the platform pins their version in the tracer's code just as it pins the model version. The units and prices to which these attributes apply are defined in <a href="#s-3-3" data-secref="3.3">Section 3.3</a>.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
@@ -146,20 +146,20 @@
   <text x="860" y="240" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10.5" font-weight="600" fill="currentColor">Σ $0.001307</text>
   <text x="860" y="348" text-anchor="end" font-family="JetBrains Mono,monospace" font-size="10.5" fill="currentColor">$0.001307</text>
 
-  <text x="24" y="386" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">A parent carries the sum of its children's cost; a business unit's bill is the sum of the roots bearing its tenant label.</text>
+  <text x="24" y="386" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">A parent's cost is the sum of its children's costs; a business unit's bill is the sum of the root spans with its label.</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> Cost is recorded as an attribute of every span and summed up the tree. Every model call has its own price computed from its tokens, a parent has the sum of its children's prices, and a business unit has the sum of the roots bearing its label. The tenant label is written on every span, so the roll-up can stop at any level: at a step, at a run, at a feature.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> Cost is recorded as an attribute of every span and summed up the tree. The cost of a model call is computed from its tokens, the cost of a parent span is the sum of the costs of its children, and the cost of a business unit is the sum over the root spans with its label. The tenant label is written on every span, so the roll-up can stop at any level: at a step, at a run or at a feature. The billing server's span, nested in the retried tool call, is not shown.</figcaption>
 </figure>
 
 <dl class="def">
 <dt>Trace context propagation</dt>
-<dd>Passing the trace identifier, the identifier of the current span and accompanying request attributes, called baggage, from an operation to its descendants, including across thread, process and organisation boundaries. Within a process the context is held in context variables; between processes it travels in the W3C <code>traceparent</code> and <code>baggage</code> headers, and in the MCP protocol under the same keys in the <code>params._meta</code> field.<a class="src" href="https://www.w3.org/TR/trace-context/" target="_blank" rel="noreferrer">W3C, Trace Context</a></dd>
+<dd>Passing the trace identifier, the identifier of the current span and accompanying request attributes, called baggage, from an operation to its descendants, including across thread, process and organisation boundaries. Within a process the context is held in context variables. Between processes it travels in the W3C <code>traceparent</code> and <code>baggage</code> headers, and in the Model Context Protocol (MCP) under the same keys in the <code>params._meta</code> field.<a class="src" href="https://www.w3.org/TR/trace-context/" target="_blank" rel="noreferrer">W3C, Trace Context</a></dd>
 </dl>
 
-<p>Context propagation breaks in predictable places, and all of them occur on the Orion platform. A thread pool and a background task do not inherit context variables unless these are copied explicitly, and a supervisor's worker then starts a trace of its own. A message queue loses the headers unless the producer has written them into the message. An MCP server that does not read <code>params._meta</code> opens a new trace for every tool call. In all three cases the spans are recorded but remain orphans without a parent and a tenant, and their usage is attributed to no business unit.</p>
+<p>Context propagation breaks in predictable places, and all of them occur on the Orion platform. A thread pool does not inherit context variables unless they are copied explicitly, so a worker agent that the supervisor launches in such a pool starts a trace of its own. A message queue loses the context unless the producer has written the headers into the message. An MCP server that does not read <code>params._meta</code> opens a new trace for every tool call. In all three cases the spans are recorded but have neither a parent nor a tenant, and their usage is attributed to no business unit.</p>
 
-<p>In the multi-agent system of <a href="#ch-8" data-secref="8">Chapter 8</a> the trace tree mirrors the delegation tree. A worker's <code>invoke_agent</code> span is nested in the span of the supervisor step that issued the contract, and the worker's model and tool calls are nested in its own steps. The cost of triage therefore breaks down by worker without extra labelling: the cost of diagnostics equals the sum of its subtree, and the supervisor's own spending is visible separately. A comparison of two tracers, a naive one and a considered one, shows how this structure differs from a log.</p>
+<p>In the multi-agent system of <a href="#ch-8" data-secref="8">Chapter 8</a> the trace tree mirrors the delegation tree. A worker's <code>invoke_agent</code> span is nested in the span of the supervisor step that issued the contract, and the worker's model and tool calls are nested in its own steps. The cost of triage therefore breaks down by worker without extra labelling: the cost of diagnostics equals the sum of the costs in its subtree, and the supervisor's own spending is visible separately. To see how this structure differs from a log, compare two ways of recording a request: a naive log and a considered tracer.</p>
 
 <div class="tabs" data-tabs>
   <div role="tablist" aria-label="Ways to record the course of a request">
@@ -184,7 +184,7 @@ def log(message: str) -&gt; None:
 
 
 def handle(tenant: str, question: str, tool_s: float) -&gt; Iterator[float]:
-    """The hint handler: yield hands control back for the duration of a wait."""
+    """The suggestion handler: yield hands control back for the duration of a wait."""
     log(f"request from {tenant}: {question}")
     yield 0.3
     log("retrieval: ok")
@@ -209,7 +209,7 @@ def serve(handlers: list[Iterator[float]]) -&gt; None:
 if __name__ == "__main__":
     out = io.StringIO()
     with redirect_stdout(out):
-        serve([handle("consumer", "why were 300 roubles charged?", tool_s=2.5),
+        serve([handle("consumer", "why were 30 euros charged?", tool_s=2.5),
                handle("enterprise", "status of circuit 4471", tool_s=0.3)])
     lines = out.getvalue().splitlines()
     starts = [float(x[1:5]) for x in lines if "request from" in x]
@@ -217,10 +217,10 @@ if __name__ == "__main__":
     assert len(starts) == len(tools) == 2
     assert all(s &lt; t for s in starts for t in tools)      # any line fits any request
     assert sum("consumer" in x for x in lines) == 1          # the tenant is only in the first line
-    assert "300 roubles" in out.getvalue()                    # the subscriber's question is written to the log
+    assert "30 euros" in out.getvalue()                       # the subscriber's question is written to the log
     print("the log cannot tell whose tool was slow or who pays for what")</code></pre>
     </figure>
-    <p>The handler writes one line per operation, and each line is correct on its own. Two concurrent requests produce a log in which the "tool: ok" lines are written with the timestamps 1.9 and 3.9 seconds, and nothing ties them to a request or to a tenant: the name of the business unit appears only in the first line of each request. The tool's duration cannot be recovered, because the log contains the moment an operation ended but not the moment it began. At the same time the subscriber's question is written to the log in full.</p>
+    <p>The handler writes one line per operation, and each line is correct on its own. With two concurrent requests, the "tool: ok" lines appear in the log at 1.9 and 3.9 seconds, and nothing ties them to a request or to a tenant: the name of the business unit appears only in the first line of each request. The duration of the tool call cannot be recovered, because the log contains the moment an operation ended but not the moment it began. At the same time the subscriber's question is written to the log in full.</p>
   </div>
 
   <div role="tabpanel" data-title="Considered">
@@ -235,6 +235,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
+from urllib.parse import quote, unquote
 
 type Attr = str | int | float | bool
 
@@ -297,14 +298,14 @@ def inject() -&gt; dict[str, str]:
     ctx = CURRENT.get()
     assert ctx is not None, "inject outside a span"
     return {"traceparent": f"00-{ctx.trace_id}-{ctx.span_id}-01",
-            "baggage": ",".join(f"{k}={v}" for k, v in BAGGAGE.get())}
+            "baggage": ",".join(f"{k}={quote(v, safe='')}" for k, v in BAGGAGE.get())}
 
 
 @contextmanager
 def extracted(carrier: dict[str, str]) -&gt; Iterator[None]:
     """The receiving side: the remote parent and the baggage from the headers."""
     _, trace_id, span_id, _ = carrier["traceparent"].split("-")
-    pairs = tuple((k, v) for k, v in (p.split("=", 1) for p in carrier["baggage"].split(",") if p))
+    pairs = tuple((k, unquote(v)) for k, v in (p.split("=", 1) for p in carrier["baggage"].split(",") if p))
     parent, bag = CURRENT.set(SpanContext(trace_id, span_id)), BAGGAGE.set(pairs)
     try:
         yield
@@ -392,7 +393,7 @@ if __name__ == "__main__":
     def backend(headers: dict[str, str]) -&gt; int:
         with extracted(headers), billing.span("SELECT charges", {"db.system.name": "postgresql"}):
             clock.advance(0.2)
-        return 300
+        return 30
 
     outcomes: Iterator[TimeoutError | None] = iter([TimeoutError("billing: no answer within 2 s"), None])
 
@@ -408,7 +409,7 @@ if __name__ == "__main__":
     with (baggage(request), gateway.span("POST /assist"),
           gateway.span("invoke_agent assist", {"gen_ai.operation.name": "invoke_agent"})):
         with gateway.span("step 1", {"orion.agent.step": 1}):
-            search("why were 300 roubles charged")
+            search("why were 30 euros charged")
             chat("plan", 1.1, (5_000, 4_200, 60))
         with gateway.span("step 2", {"orion.agent.step": 2}):
             try:
@@ -434,41 +435,45 @@ if __name__ == "__main__":
     step_2 = next(s for s in spans if s.name == "step 2")
     assert root.duration == 6.2 and step_2.duration == 4.8
     assert slowest.name == "chat model-flash" and slowest.parent_id == step_2.context.span_id
+    with baggage({"orion.tenant": "home, internet"}), gateway.span("encoding"):
+        carrier = inject()                             # the comma and the space are percent-encoded, as W3C Baggage requires
+    with extracted(carrier):
+        assert dict(BAGGAGE.get()) == {"orion.tenant": "home, internet"}
     print(f"trace {root.context.trace_id[:8]}: {len(spans)} spans, the longest is {slowest.name} in step 2")</code></pre>
       <div class="gloss" data-level="2">
-        <div><span class="at" data-anchor="contextvars.ContextVar(&quot;span&quot;, default=None)">line 53</span><p>The current span is held in a context variable. Asynchronous tasks inherit it automatically, a thread pool does not: work is handed to the pool through <code>contextvars.copy_context().run</code>, otherwise the worker starts a trace of its own.</p></div>
-        <div><span class="at" data-anchor="inherited: dict[str, Attr] = dict(BAGGAGE.get())">line 103</span><p>Every span copies the baggage when it is created. The tenant, the feature and the user are set once at the gateway, and every call receives them without additional code.</p></div>
-        <div><span class="at" data-anchor="span.attributes[&quot;error.type&quot;] = type(err).__name__">line 111</span><p>An exception closes the span with an error status and the exception's class in the <code>error.type</code> attribute, and is then re-raised. The tracer records the failure, and the decision to retry is made by the agent loop.</p></div>
-        <div><span class="at" data-anchor="&quot;gen_ai.usage.cache_read.input_tokens&quot;: c.cache_read_tokens">line 135</span><p>Usage is written onto the model span at the moment of the response. The attribute names follow the OpenTelemetry conventions, so the same span is read without rework by Cloud Trace, by third-party tools and by the cost ledger.</p></div>
-        <div><span class="at" data-anchor="contextvars.Context().run(backend, inject())">line 177</span><p>The billing server runs in an empty context, as if in a separate process: it receives information about the trace and the tenant only from the headers. The <code>orion.tenant</code> attribute on its span therefore confirms that propagation through the headers works.</p></div>
+        <div><span class="at" data-anchor="contextvars.ContextVar(&quot;span&quot;, default=None)">line 54</span><p>The current span is held in a context variable. Tasks in asyncio inherit it automatically, but a thread pool does not: work is handed to the pool through <code>contextvars.copy_context().run</code>, otherwise a new trace starts there.</p></div>
+        <div><span class="at" data-anchor="inherited: dict[str, Attr] = dict(BAGGAGE.get())">line 104</span><p>Every span copies the baggage when it is created. The tenant, the feature and the user are set once at the gateway, and every later span receives them without additional code.</p></div>
+        <div><span class="at" data-anchor="span.attributes[&quot;error.type&quot;] = type(err).__name__">line 112</span><p>An exception closes the span with an error status and the exception's class in the <code>error.type</code> attribute, and is then re-raised. The tracer only records the failure; the agent loop decides whether to retry.</p></div>
+        <div><span class="at" data-anchor="&quot;gen_ai.usage.cache_read.input_tokens&quot;: c.cache_read_tokens">line 136</span><p>Token usage is written onto the model call span when the response arrives. The attribute names follow the OpenTelemetry conventions, so Cloud Trace, third-party tools and the cost ledger can all read the same span without rework.</p></div>
+        <div><span class="at" data-anchor="contextvars.Context().run(backend, inject())">line 178</span><p>The billing server runs in an empty context, as if in a separate process: it receives information about the trace and the tenant only from the headers. The <code>orion.tenant</code> attribute on its span therefore confirms that propagation through the headers works.</p></div>
       </div>
     </figure>
   </div>
 
   <div role="tabpanel" data-title="The difference" data-level="2">
-    <p>The first difference concerns structure. A log stores a sequence of lines, a trace stores a tree. In a trace the question "where did the time go" is answered by finding the longest leaf and its parent; a log holds no data to answer it.</p>
-    <p>The second difference concerns inheritance. The tenant, the feature and the user are written in the tracer once, when the request enters, and reach every span, including the spans of the MCP server in another process. In a log they appear only in the lines where the developer printed them explicitly.</p>
-    <p>The third difference concerns content. A span contains numbers (duration, tokens, status) and does not contain the text of the conversation. The naive handler's log contains the text of the conversation and does not contain the durations of operations.</p>
+    <p>The first difference concerns structure. A log stores a sequence of lines, a trace stores a tree. In a trace, finding the longest leaf span and its parent is enough to see where the time went; a log holds no data to answer that question.</p>
+    <p>The second difference concerns inheritance. The tracer receives the tenant, the feature and the user once, when the request enters, and writes them onto every span, including the spans of the MCP server in another process. In a log they appear only in the lines where the developer printed them explicitly.</p>
+    <p>The third difference concerns content. A span contains the duration, the token counts and the status but not the text of the conversation. The naive handler's log contains the text of the conversation but not the durations of operations.</p>
   </div>
 </div>
 
-<div class="warn"><b>Common mistake</b>Wrapping only the whole incoming request in a span and calling that tracing. Such a span contains the total duration of the suggestion, for example six seconds, without a breakdown by operation. Its token usage is either missing or recorded as a total that cannot be broken down by call. A span is opened for every operation that has a duration of its own, a usage of its own or a way of failing of its own.</div>
+<div class="warn"><b>Common mistake</b>Recording the whole incoming request as a single span and calling that tracing. Such a span contains the total duration of the suggestion, for example six seconds, without a breakdown by operation. Its token usage is either missing or recorded as a total that cannot be broken down by call. Every operation that has its own duration, its own token usage or its own failure modes needs a span of its own.</div>
 
-<h3 id="s-13-4"><span class="num">13.4</span>LLM-native metrics</h3>
+<h3 id="s-13-4"><span class="num">13.4</span>Metrics specific to language models</h3>
 
-<p>A trace describes one request; a metric describes the distribution over all requests. Metrics are aggregated at write time, their storage volume does not depend on traffic, and they are therefore not sampled; traces are consulted once a metric has shown where to look. The usual metrics of a web service, namely request rate, error rate and response time, are necessary for an agentic platform but not sufficient: they contain no information about tokens, the cache or the agent's steps.</p>
+<p>A trace describes one request; a metric describes the distribution over all requests. Metrics are aggregated at write time, and their storage volume does not depend on the number of requests, so they need no sampling. Traces are consulted once a metric has shown where to look. The usual metrics of a web service, namely request rate, error rate and response time, are necessary for an agentic platform but not sufficient: they contain no information about tokens, the cache or the agent's steps.</p>
 
 <div class="tw"><table>
 <thead><tr><th>Metric</th><th>Unit</th><th>What it shows</th><th>Storage form</th></tr></thead>
 <tbody>
-<tr><td>Time to first token, TTFT</td><td>seconds</td><td>whether the suggestion appears before the operator finishes typing the answer; grows with a cache miss and with a queue at the provider</td><td>histogram, bounds from 0.01 to 81.92 s, doubling</td></tr>
-<tr><td>Stream speed</td><td>output tokens per second</td><td>the remainder of latency after the first token; streaming calls only</td><td>histogram, from 5 to 640</td></tr>
-<tr><td>Cost per request</td><td>dollars</td><td>the distribution of run cost by feature and tenant, including cost per successful task</td><td>histogram and a sum counter</td></tr>
+<tr><td>Time to first token (TTFT)</td><td>seconds</td><td>whether the suggestion appears before the operator finishes typing the answer; rises on a cache miss or a queue at the provider</td><td>histogram, bounds from 0.01 to 81.92 s, doubling</td></tr>
+<tr><td>Stream speed</td><td>output tokens per second</td><td>how fast the answer is delivered after the first token; measured for streaming calls only</td><td>histogram, bounds from 5 to 640, doubling</td></tr>
+<tr><td>Cost per request</td><td>dollars</td><td>the distribution of run cost by feature and tenant; the sum divided by the number of successful runs gives the cost per successful task</td><td>histogram and a sum counter</td></tr>
 <tr><td>Cache hit ratio</td><td>share of input tokens</td><td>stability of the prefix; the first to drop after an instruction is edited</td><td>ratio of two counters</td></tr>
-<tr><td>Steps per run</td><td>steps</td><td>loops and needless replanning by the agent</td><td>histogram, from 1 to 128, doubling</td></tr>
+<tr><td>Steps per run</td><td>steps</td><td>loops and needless replanning by the agent</td><td>histogram, bounds from 1 to 128, doubling</td></tr>
 </tbody></table></div>
 
-<p>Time to first token and stream speed are taken apart in <a href="#s-3-3" data-secref="3.3">Section 3.3</a>, and the stable prefix on which the cache hit ratio depends in <a href="#s-4-5" data-secref="4.5">Section 4.5</a>. This section defines the storage form: each of these quantities is stored as a histogram with fixed bucket bounds. A mean is unsuitable for this because it hides the tail: for consumer suggestions the mean TTFT is 0.84 seconds while the 95th percentile is about three, and the slow suggestions that the operator notices are in the tail. Percentiles cannot be averaged, since the p95 of two gateway instances under different loads is not the mean of their p95 values. Histograms with identical bounds add up across instances and time windows, and the percentile is computed after the addition.</p>
+<p>Time to first token and stream speed are explained in <a href="#s-3-3" data-secref="3.3">Section 3.3</a>, and the stable prefix on which the cache hit ratio depends in <a href="#s-4-5" data-secref="4.5">Section 4.5</a>. Here we choose the storage form: times, speeds, costs and step counts are recorded in histograms with fixed bucket bounds. A mean is unsuitable because it hides the tail of the distribution. In the example below the mean TTFT of consumer suggestions is 0.84 seconds while the 95th percentile (p95) is about three seconds, and the slow suggestions that the operator notices are in the tail. Percentiles cannot be averaged: the overall p95 of two gateway instances under different loads is not the mean of their p95 values. Histograms with identical bounds can be added across instances and time windows, and the percentile is computed after the addition.</p>
 
 <figure class="code" data-fold="22">
 <figcaption><span class="file">metrics.py</span></figcaption>
@@ -482,7 +487,7 @@ from dataclasses import dataclass, field
 SECONDS = (0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56, 5.12, 10.24, 20.48, 40.96, 81.92)
 TOKENS_PER_S = (5.0, 10.0, 20.0, 40.0, 80.0, 160.0, 320.0, 640.0)
 STEPS = (1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 128.0)
-LABELS = frozenset({"tenant", "feature", "model"})     # bounded cardinality: no user, no request_id
+LABELS = frozenset({"tenant", "feature", "model", "mode"})     # bounded cardinality: no user, no request_id
 
 
 @dataclass
@@ -528,7 +533,7 @@ class Metrics:
 
     def observe(self, name: str, bounds: tuple[float, ...], value: float, **labels: str) -&gt; None:
         if extra := set(labels) - LABELS:
-            raise ValueError(f"label of unbounded cardinality: {sorted(extra)}")
+            raise ValueError(f"label with an unbounded number of values: {sorted(extra)}")
         key = (name, tuple(sorted(labels.items())))
         if key not in self.series:
             self.series[key] = Histogram(bounds)
@@ -542,7 +547,8 @@ class Metrics:
 
 def record_call(m: Metrics, *, stream: bool, ttft_s: float, total_s: float, output_tokens: int,
                 **labels: str) -&gt; None:
-    m.observe("gen_ai.client.operation.duration", SECONDS, total_s, **labels)
+    labels["mode"] = "stream" if stream else "unary"
+    m.observe("gen_ai.client.inference.duration", SECONDS, total_s, **labels)
     if stream:                                         # no stream: neither a first token nor a speed
         m.observe("orion.ttft", SECONDS, ttft_s, **labels)
         m.observe("orion.output_tokens_per_s", TOKENS_PER_S, output_tokens / (total_s - ttft_s), **labels)
@@ -569,7 +575,8 @@ if __name__ == "__main__":
     assert fleet.quantile(0.95) - (a.quantile(0.95) + b.quantile(0.95)) / 2 &gt; 0.5    # p95 values are not averaged
     tps = pods["pod-a"].query("orion.output_tokens_per_s")
     assert tps.n == 1_500 and 160 &lt; tps.quantile(0.5) &lt;= 320
-    assert pods["pod-b"].query("gen_ai.client.operation.duration", tenant="netops").n == 1
+    assert pods["pod-b"].query("gen_ai.client.inference.duration", tenant="netops").n == 1
+    assert pods["pod-b"].query("gen_ai.client.inference.duration", mode="stream").n == 500
 
     runs = Metrics()
     for steps in (2, 2, 3, 2, 4, 2, 9, 2, 3, 2, 2, 17):
@@ -583,28 +590,28 @@ if __name__ == "__main__":
         pass
     print(f"TTFT: mean {fleet.mean():.2f} s, p95 {fleet.quantile(0.95):.2f} s, exact p95 {exact_p95:.2f} s")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="bisect.bisect_left(self.bounds, value)">line 25</span><p>A value equal to a bound falls into the bucket that this bound closes from above, as in OpenTelemetry's explicit buckets. Histograms from different processes can be added only under the same convention about bounds.</p></div>
-  <div><span class="at" data-anchor="return low + (self.bounds[i] - low) * (rank - seen) / c">line 46</span><p>The percentile is estimated by linear interpolation inside a bucket, and the accuracy of the estimate is bounded by the width of the bucket. In the example the p95 estimate is 2.85 seconds against an exact value of 3.34: both lie in the bucket from 2.56 to 5.12, and for an alert this accuracy is sufficient.</p></div>
-  <div><span class="at" data-anchor="if extra := set(labels) - LABELS:">line 56</span><p>Label cardinality is limited by a check in code. A user label is rejected at write time, before the number of series overloads the metrics store.</p></div>
-  <div><span class="at" data-anchor="if stream:">line 72</span><p>For a non-streaming call only the duration is recorded: such a call has no moment of the first token, and a stream speed cannot be derived from its total duration.</p></div>
-  <div><span class="at" data-anchor="fleet.quantile(0.95) - (a.quantile(0.95) + b.quantile(0.95)) / 2">line 95</span><p>The mean of the two instances' p95 values is lower than the fleet's p95 by more than half a second: the slow instance serves three times as many requests, while averaging treats the instances as equal.</p></div>
+  <div><span class="at" data-anchor="bisect.bisect_left(self.bounds, value)">line 25</span><p>A value equal to a bound falls into the bucket that this bound closes from above, as in OpenTelemetry's explicit buckets. Histograms from different processes can be added only if both the bounds and the rule for boundary values are the same.</p></div>
+  <div><span class="at" data-anchor="return low + (self.bounds[i] - low) * (rank - seen) / c">line 46</span><p>The percentile is estimated by linear interpolation inside a bucket, and the accuracy of the estimate is bounded by the width of the bucket. In the example the p95 estimate is 2.85 seconds against an exact value of 3.34: both lie in the bucket from 2.56 to 5.12. For an alert to fire exactly at its threshold, the threshold is made a bucket bound.</p></div>
+  <div><span class="at" data-anchor="if extra := set(labels) - LABELS:">line 56</span><p>The number of distinct label values, or cardinality, is limited by a check in code. A user label is rejected at write time, before the number of series overloads the metrics store.</p></div>
+  <div><span class="at" data-anchor="if stream:">line 73</span><p>For a non-streaming call only the duration is recorded: the client does not know when the first token was produced, and a stream speed cannot be derived from the total duration. The call mode is recorded in the <code>mode</code> label, so durations of different modes are not mixed.</p></div>
+  <div><span class="at" data-anchor="fleet.quantile(0.95) - (a.quantile(0.95) + b.quantile(0.95)) / 2">line 96</span><p>The mean of the two instances' p95 values is lower than the fleet's p95 by more than half a second: the slow instance serves three times as many requests, while averaging gives both instances equal weight.</p></div>
 </div>
 </figure>
 
-<p>Metric labels are restricted to dimensions with few values: tenant, feature, model. A user or request identifier in a label creates a separate series for every value, and the number of series grows with the number of users until the metrics store stops responding. Questions about a particular user are addressed to the cost ledger and to traces, where such cardinality is provided for in the design and included in the cost of storage.</p>
+<p>Metric labels are restricted to dimensions with few values: tenant, feature, model and call mode. A user or request identifier in a label creates a separate series for every value, and the number of series grows with the number of users until the metrics store stops responding. Questions about a particular user are answered from the cost ledger and from traces, where such cardinality is provided for in the design and included in the cost of storage.</p>
 
-<div class="note" data-level="2">Stream speed is computed only for streaming calls and only after the first token. A non-streaming call has no moment of the first token, and dividing output tokens by the total duration mixes the speed of generation with input processing and the provider's queue, so a model with a long input receives an understated speed. The distortions that remain even within streaming calls are taken apart in <a href="#s-13-9" data-secref="13.9">Section 13.9</a>.</div>
+<div class="note" data-level="2">Stream speed is computed only for streaming calls and only after the first token. Dividing the output tokens of a non-streaming call by its total duration mixes the speed of generation with input processing and the provider's queue, so a model with a long input appears slower than it is. The inverse quantity, the average inter-token latency, is the time from the first token to the last divided by the number of output tokens minus one; the listing drops the minus one, because with hundreds of tokens it barely changes the result. The distortions that remain even within streaming calls are discussed in <a href="#s-13-9" data-secref="13.9">Section 13.9</a>.</div>
 
-<h3 id="s-13-5"><span class="num">13.5</span>Cost attribution</h3>
+<h3 id="s-13-5"><span class="num">13.5</span>Attributing cost to business units</h3>
 
 <dl class="def">
 <dt>Chargeback</dt>
 <dd>The allocation of a shared platform's costs among internal consumers by measured consumption, with an invoice issued to each of them. Chargeback differs from allocation by predetermined shares in that every line of the invoice traces back to usage events that can be shown to the consumer.</dd>
 </dl>
 
-<p>Splitting the invoice by request count, where Orion started, is wrong by construction, because the costs of requests differ by two orders of magnitude. An operator suggestion makes two calls to the junior model: a planning call and an answer call that reads the context of <a href="#s-4-3" data-secref="4.3">Section 4.3</a>, about thirteen thousand tokens. Both calls read the 4,200-token stable prefix from the cache, and the whole suggestion costs about 0.16 cents. A triage step reads forty thousand tokens of alarms with the senior model and costs about six cents, and a triage run consists of several such steps. Under a split by request count the enterprise unit, with its many short requests, pays for the triage of network operations.</p>
+<p>Splitting the invoice by request count, where Orion started, is wrong by construction, because the costs of requests differ by two orders of magnitude. An operator suggestion makes two calls to the lower-tier model: a planning call and an answer call that reads the context of <a href="#s-4-3" data-secref="4.3">Section 4.3</a>, about thirteen thousand tokens. Both calls read the 4,200-token stable prefix from the cache, and the whole suggestion costs about 0.16 cents. A triage step reads about forty thousand tokens of alarms with the upper-tier model and costs about six cents, and a triage run consists of several such steps. Under a split by request count the enterprise unit, with its many short requests, pays for the triage of network operations.</p>
 
-<p>Attribution begins at the gateway. The gateway verifies the caller's token and derives the tenant, the feature and the user pseudonym from it; these values are never taken from the request body, otherwise any client could assign its costs to another business unit by changing one field of the request. From there the attributes are passed in the baggage of the trace context and copied onto every span, including the spans of MCP servers and of workers in other processes. A span without a tenant is assigned to an "unattributed" bucket, and the share of that bucket is a separate metric with a target level below one per cent.</p>
+<p>Attribution begins at the gateway. The gateway verifies the caller's access token and derives the tenant, the feature and the user pseudonym from it. These values are never taken from the request body, otherwise any client could charge its costs to another business unit by changing one field of the request. From there the attributes travel in baggage alongside the trace context and are copied onto every span, including the spans of MCP servers and worker agents in other processes. The usage of a span without a tenant goes into an "unattributed" bucket, and the share of that bucket is tracked as a separate metric with a target below one per cent.</p>
 
 <figure class="dia" data-steps>
 <div class="svg-wrap">
@@ -615,7 +622,7 @@ if __name__ == "__main__":
     </marker>
   </defs>
 
-  <g data-step="1" data-caption="The gateway verifies the caller's token and derives the tenant attribute from the identity stated in that token.">
+  <g data-step="1" data-caption="The gateway verifies the caller's access token and derives the tenant attribute from it.">
     <text x="125" y="22" text-anchor="middle" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">request · the caller's token</text>
     <line x1="125" y1="30" x2="125" y2="58" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar13b)"/>
     <rect x="20" y="64" width="210" height="56" rx="5" fill="none" stroke="var(--sE)" stroke-width="1.8"/>
@@ -656,7 +663,7 @@ if __name__ == "__main__":
     <line x1="332" y1="284" x2="342" y2="284" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar13b)"/>
   </g>
 
-  <g data-step="4" data-caption="The collector splits the stream: metrics are aggregated without sampling, content passes through the logging policy, all usage events are passed to the cost ledger.">
+  <g data-step="4" data-caption="The collector splits the stream: metrics are aggregated without sampling, content passes through the logging policy, and usage events are passed to the cost ledger in full.">
     <rect x="350" y="76" width="196" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
     <text x="364" y="96" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="currentColor">aggregation</text>
     <text x="364" y="113" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">histograms, no sampling</text>
@@ -674,13 +681,13 @@ if __name__ == "__main__":
     <text x="654" y="113" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">kept for 13 months</text>
     <rect x="640" y="168" width="220" height="48" rx="5" fill="none" stroke="var(--sD)" stroke-width="1.8"/>
     <text x="654" y="188" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="currentColor">traces and logs</text>
-    <text x="654" y="205" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">30 days · content 7</text>
+    <text x="654" y="205" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">30 days · content 7 days</text>
     <rect x="640" y="260" width="220" height="48" rx="5" fill="none" stroke="var(--sD)" stroke-width="1.8"/>
     <text x="654" y="280" font-family="Inter,sans-serif" font-size="12" font-weight="600" fill="currentColor">cost ledger</text>
     <text x="654" y="297" font-family="JetBrains Mono,monospace" font-size="10.5" fill="var(--muted)">tenant · feature · user</text>
   </g>
 
-  <g data-step="5" data-caption="The cost ledger is reconciled with the provider's invoice by model and day; a gap above one per cent means lost events or a stale price list.">
+  <g data-step="5" data-caption="The cost ledger is reconciled with the provider's invoice by model and day; a gap above one per cent points to lost events, calls that bypass the tracer or a stale price list.">
     <line x1="750" y1="332" x2="750" y2="314" stroke="var(--line-strong)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar13b)"/>
     <text x="762" y="326" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">reconciliation</text>
     <rect x="640" y="332" width="220" height="44" rx="5" fill="none" stroke="var(--line-strong)" stroke-width="1.5"/>
@@ -689,10 +696,10 @@ if __name__ == "__main__":
   </g>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> The tenant attribute is written once, from the caller's identity, and is passed with the trace context, so by the time of export it is written on every span. The collector splits one stream into three destinations with different rules: metrics are aggregated, content is redacted and sampled, and usage events are passed to the cost ledger in full and reconciled with the provider's invoice.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> The tenant attribute is set once, from the caller's token, and travels with the trace context, so by the time of export it is written on every span. The collector routes one stream to three stores with different rules: metrics are aggregated, content is redacted and sampled, and usage events are passed to the cost ledger in full and reconciled with the provider's invoice.</figcaption>
 </figure>
 
-<p>The cost ledger stores individual usage events, from which totals are computed at roll-up. An event is emitted when a span with token usage closes and contains the span identifier, the day, the tenant, the feature, the user pseudonym, the model and four token counters: input, read from the cache, written to the cache and output. The cost of an event is computed from the price list in force on the day of the event: the price table is kept as data with effective dates, as <a href="#s-3-3" data-secref="3.3">Section 3.3</a> requires, and a change of prices alters the cost of future events without rewriting past ones. Cached tokens are priced at their own rate, and the roll-up by tenant, feature and user reduces to summing events. The set of dimensions grows as needed: the TKL pipeline of <a href="#s-3-10" data-secref="3.10">Section 3.10</a> adds the language of the document to them.</p>
+<p>The cost ledger stores individual usage events, from which totals are computed at roll-up. An event is emitted for every attempt of a model call and contains the span identifier, the attempt number, the day, the tenant, the feature, the user pseudonym, the model and four token counters: input, read from the cache, written to the cache and output. The cost of an event is computed from the price list in force on the day of the event. The price table is kept as data with effective dates, as <a href="#s-3-3" data-secref="3.3">Section 3.3</a> requires, so a new price list changes the cost of future events without rewriting past ones. Cached tokens are priced at their own rate, and the roll-up by tenant, feature and user is a plain sum of events. The set of dimensions grows as needed: the TKL pipeline of <a href="#s-3-10" data-secref="3.10">Section 3.10</a> adds the language of the document.</p>
 
 <figure class="code" data-fold="24">
 <figcaption><span class="file">cost_ledger.py</span></figcaption>
@@ -730,10 +737,11 @@ PRICES: dict[str, tuple[Price, ...]] = {
 
 
 class UsageEvent(BaseModel):
-    """A usage event: emitted when a span with usage closes, and never sampled."""
+    """A usage event: emitted for every attempt of a model call and never sampled."""
     model_config = ConfigDict(frozen=True)
 
     span_id: str
+    attempt: int = 1
     day: date
     tenant: str = "unattributed"
     feature: str
@@ -767,13 +775,14 @@ def cost(e: UsageEvent) -&gt; Decimal:
 
 class Ledger:
     def __init__(self) -&gt; None:
-        self.rows: dict[str, tuple[UsageEvent, Decimal]] = {}
+        self.rows: dict[tuple[str, int], tuple[UsageEvent, Decimal]] = {}
 
     def add(self, event: UsageEvent) -&gt; bool:
         """Export delivers at least once: a repeated event does not double the bill."""
-        if event.span_id in self.rows:
+        key = (event.span_id, event.attempt)
+        if key in self.rows:
             return False
-        self.rows[event.span_id] = (event, cost(event))
+        self.rows[key] = (event, cost(event))
         return True
 
     def rollup(self, *keys: str) -&gt; dict[tuple[str, ...], Decimal]:
@@ -808,6 +817,10 @@ if __name__ == "__main__":
     ledger = Ledger()
     assert all(ledger.add(e) for e in events) and not ledger.add(hint)   # a repeated export is discarded
 
+    retried = Ledger()
+    assert retried.add(hint) and retried.add(hint.model_copy(update={"attempt": 2})) and not retried.add(hint)
+    assert retried.total() == 2 * cost(hint)               # a retry within one span is counted separately
+
     assert cost(hint) == Decimal("0.000252")
     assert cost(hint.model_copy(update={"cache_read_tokens": 0})) == Decimal("0.00063")   # 2.5 times dearer without the cache
     assert cost(events[3]) == Decimal("0.0003135")          # the July price list: the same work costs more
@@ -830,35 +843,35 @@ if __name__ == "__main__":
         pass
     print(f"cost ledger: {len(ledger.rows)} events, ${ledger.total()} in total, consumer ${by_tenant[('consumer',)]}")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="MILLION = Decimal(1_000_000)">line 10</span><p>Money is counted in <code>Decimal</code>. A sum of millions of events in floating point accumulates error, and the reconciliation with the invoice drifts by an amount that corresponds to no event.</p></div>
-  <div><span class="at" data-anchor="tenant: str = &quot;unattributed&quot;">line 40</span><p>An event without a tenant goes into a bucket of its own. If such events were discarded, their spending would vanish from the reconciliation unnoticed; the bucket makes it visible and measurable.</p></div>
-  <div><span class="at" data-anchor="versions = [p for p in PRICES[model] if p.since &lt;= day]">line 57</span><p>The price is chosen by the day of the event. The planning call of the enterprise unit's July suggestion costs 0.0003135 dollars even after the August price cut, because the provider billed it at that price.</p></div>
-  <div><span class="at" data-anchor="fresh = e.input_tokens - e.cache_read_tokens - e.cache_write_tokens">line 65</span><p>Fresh input tokens are obtained by subtraction, because under the OpenTelemetry conventions the input token counter already includes cached tokens. Adding instead of subtracting would count the cached tokens twice.</p></div>
-  <div><span class="at" data-anchor="if event.span_id in self.rows:">line 76</span><p>The span identifier serves as the idempotency key of the event. The collector retries an export after a network failure, and without this check every failure would double the event's spending on the tenant's bill.</p></div>
+  <div><span class="at" data-anchor="MILLION = Decimal(1_000_000)">line 10</span><p>Money is counted in <code>Decimal</code>. In floating point a sum of millions of events accumulates error and depends on the order of addition, so the sum over tenants no longer matches the overall total exactly.</p></div>
+  <div><span class="at" data-anchor="tenant: str = &quot;unattributed&quot;">line 41</span><p>An event without a tenant goes into a bucket of its own. If such events were discarded, their cost would vanish from the reconciliation unnoticed; a separate bucket keeps it visible and measurable.</p></div>
+  <div><span class="at" data-anchor="versions = [p for p in PRICES[model] if p.since &lt;= day]">line 58</span><p>The price is chosen by the day of the event. The planning call of the enterprise unit's July suggestion costs 0.0003135 dollars even after the August price cut, because the provider billed it at the July prices.</p></div>
+  <div><span class="at" data-anchor="fresh = e.input_tokens - e.cache_read_tokens - e.cache_write_tokens">line 66</span><p>The number of uncached input tokens is obtained by subtraction, because under the OpenTelemetry conventions the input token counter already includes cached tokens. Without the subtraction the cached tokens would be counted twice.</p></div>
+  <div><span class="at" data-anchor="if key in self.rows:">line 78</span><p>The span identifier and the attempt number together form the idempotency key of the event. The collector retries an export after a network failure, and without this check a repeated export would double the cost of the event on the tenant's bill. The attempt number is needed because one span covers all of the client's automatic retries, while each retry has its own usage.</p></div>
 </div>
 </figure>
 
-<p>The last step of attribution is reconciliation with the provider's invoice. Once a day the cost ledger is summed by model and day and compared with the billing export; a gap above one per cent means that some calls bypass the tracer, that events are lost in export or that the price table is out of date. The collector delivers events at least once, so the ledger discards duplicates by span identifier. The unattributed bucket is reconciled like the others: its growth points to a service that has stopped passing the context on.</p>
+<p>The last step of attribution is reconciliation with the provider's invoice. Once a day the cost ledger is summed by model and day and compared with the billing export. A gap above one per cent means that some calls bypass the tracer, that events are lost in export or that the price table is out of date. The collector delivers events at least once, so the ledger discards a repeated export of the same attempt. The unattributed bucket is reconciled like the others: its growth points to a service that has stopped passing the context on.</p>
 
-<div class="warn"><b>Common mistake</b>Storing only tokens on the span and computing cost at report time from the current price list. A July report built in August after a price cut shows a smaller total than the provider billed, and the reconciliation diverges by the difference between the July and August prices. The price is chosen by the date of the event, and the price table is never edited retroactively.</div>
+<div class="warn"><b>Common mistake</b>Storing only tokens on the span and computing cost at report time from the current price list. A July report built in August after a price cut shows a smaller total than the provider billed, and the reconciliation diverges by the difference between the July and August prices. The price is chosen by the date of the event, and entries in the price table are never changed retroactively.</div>
 
-<h3 id="s-13-6"><span class="num">13.6</span>Logging content safely</h3>
+<h3 id="s-13-6"><span class="num">13.6</span>Logging without leaking personal data</h3>
 
-<p>The content of an agentic platform's requests consists almost entirely of personal data: subscribers' messages with phone numbers, billing charges, operators' notes. The OpenTelemetry conventions for generative AI tell instrumentations not to record instructions, input messages or model responses by default, and for production they suggest storing content separately, with a reference from the span. Orion formalises this recommendation as a policy of five classes, in which an attribute's class is determined by its key.</p>
+<p>The content of an agentic platform's requests consists almost entirely of personal data: subscribers' messages with phone numbers, billing charges, operators' notes. The OpenTelemetry conventions for generative AI tell instrumentation libraries not to record instructions, input messages or model responses by default, and for production they recommend storing content separately and referring to it from the span. Orion turns this recommendation into a policy of five classes, in which an attribute's class is determined by its key.</p>
 
 <div class="tw"><table>
 <thead><tr><th>Class</th><th>Attributes</th><th>Handling</th></tr></thead>
 <tbody>
 <tr><td>Always kept</td><td>cost, duration, TTFT, tokens, model, status, tenant, feature</td><td>unchanged: SLOs and chargeback are computed from these attributes</td></tr>
-<tr><td>Pseudonymised</td><td>user identifier, subscriber number</td><td>HMAC with a key from the secret store after normalisation to a canonical form</td></tr>
-<tr><td>Redacted and sampled</td><td>message texts, tool arguments</td><td>phone numbers, email addresses and account numbers are replaced with placeholders; 1% of traces kept for 7 days</td></tr>
-<tr><td>Never kept</td><td>access tokens, CDRs, lawful-intercept data</td><td>dropped, and the policy forbids including them in other classes</td></tr>
-<tr><td>Not listed</td><td>anything added without a policy change</td><td>dropped: the policy is a list of permitted keys</td></tr>
+<tr><td>Pseudonymised</td><td>user identifier, subscriber number</td><td>the value is normalised to a canonical form and replaced with an HMAC, that is, a hash with a secret key; the key is kept in the secret store</td></tr>
+<tr><td>Redacted and sampled</td><td>message texts, tool arguments</td><td>phone numbers, email addresses and account numbers are replaced with placeholders; content is kept for 1% of traces for 7 days</td></tr>
+<tr><td>Never kept</td><td>access tokens, call detail records (CDRs), lawful-interception data</td><td>dropped, and the policy forbids moving them to other classes</td></tr>
+<tr><td>Not listed in the policy</td><td>anything added without a policy change</td><td>dropped, because the policy is a list of permitted keys</td></tr>
 </tbody></table></div>
 
-<p>A pseudonym is computed by a hash function with a secret key. A plain hash is unsuitable for this: subscriber numbers of one country have on the order of ten billion possible values, and a SHA-256 table of all of them is built on a single GPU in minutes, after which an "anonymised" log reads like an open one. HMAC with a secret key keeps the property of a hash that joining logs requires, namely the same pseudonym for the same number in every log, and makes the pseudonym irreversible for anyone who lacks the key. Destroying the key at the end of the retention period anonymises the whole archive without rewriting it.</p>
+<p>A pseudonym is computed by a hash function with a secret key. A plain hash is unsuitable for this: the subscriber numbers of one country have on the order of ten billion possible values, and a single modern GPU computes SHA-256 for all of them in less than a minute, after which an "anonymised" log can be read like a plain one. HMAC keeps the property of a hash that is needed to join logs: the same number has the same pseudonym in every log. At the same time, the number cannot be recovered from the pseudonym without the key. If the key is destroyed at the end of the retention period, the link between pseudonyms and numbers is lost across the whole archive at once, without rewriting it; whether the records cease to be personal data depends on their other fields.</p>
 
-<p>The content sampling decision is taken for the whole trace and computed from the trace identifier, so every process the request passed through reaches the same answer without coordination. A decision per span would put into the sample a model call without the tool's response, and the stored content would be useless for analysis. Retention periods differ by the purpose of the data: redacted content is kept for seven days, traces for thirty, metrics for thirteen months, and the cost ledger for as long as financial reporting requires.</p>
+<p>The content sampling decision is taken for the whole trace and computed from the trace identifier, so every process the request passed through reaches the same decision without coordination. If the decision were taken per span, the sample could contain a model call without the tool's response, and the stored content would be useless for analysis. Retention periods depend on the purpose of the data: redacted content is kept for seven days, traces for thirty days, metrics for thirteen months, and the cost ledger for as long as financial reporting requires.</p>
 
 <figure class="code" data-fold="22">
 <figcaption><span class="file">redaction.py</span></figcaption>
@@ -873,16 +886,16 @@ type Attr = str | int | float | bool
 
 KEEP = frozenset({"orion.tenant", "orion.feature", "gen_ai.operation.name", "gen_ai.request.model",
                   "gen_ai.usage.input_tokens", "gen_ai.usage.cache_read.input_tokens",
-                  "gen_ai.usage.output_tokens", "orion.cost_usd", "orion.duration_s", "orion.ttft_s",
+                  "gen_ai.usage.cache_write.input_tokens", "gen_ai.usage.output_tokens", "orion.cost_usd", "orion.duration_s", "orion.ttft_s",
                   "error.type"})
 PSEUDONYMIZE = frozenset({"orion.user", "orion.msisdn"})
 REDACT = frozenset({"gen_ai.input.messages", "gen_ai.output.messages", "gen_ai.tool.call.arguments"})
 NEVER = frozenset({"http.request.header.authorization", "orion.cdr", "orion.intercept_ref"})
 
 PATTERNS = (
+    (re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b"), "&lt;iban&gt;"),   # before phone: an IBAN contains a long run of digits
     (re.compile(r"\+?\d[\d\s()-]{8,}\d"), "&lt;phone&gt;"),
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "&lt;email&gt;"),
-    (re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b"), "&lt;iban&gt;"),
 )
 
 
@@ -894,7 +907,7 @@ def redact(text: str) -&gt; str:
 
 @dataclass(frozen=True)
 class Policy:
-    key: bytes                      # from the secret store; destroying the key anonymises the archive
+    key: bytes                      # from the secret store; without it no number can be recovered
     content_rate: float = 0.01      # share of traces whose redacted content is kept
 
     def pseudonym(self, value: str) -&gt; str:
@@ -922,12 +935,14 @@ class Policy:
 
 if __name__ == "__main__":
     assert not NEVER &amp; (KEEP | PSEUDONYMIZE | REDACT)
+    assert {f"gen_ai.usage.cache_{op}.input_tokens" for op in ("read", "write")} &lt;= KEEP
+    assert redact("account GB82WEST12345698765432") == "account &lt;iban&gt;"
     policy = Policy(key=b"orion-logs-2026-09")
     span: dict[str, Attr] = {
         "orion.tenant": "consumer", "orion.feature": "agent_assist", "orion.cost_usd": 0.001307,
         "orion.duration_s": 2.3, "gen_ai.usage.output_tokens": 180,
         "orion.user": "u-5f2a", "orion.msisdn": "+44 7700 900461",
-        "gen_ai.input.messages": "My number is +44 7700 900461, email ivan@mail.example. Why were 300 roubles charged?",
+        "gen_ai.input.messages": "My number is +44 7700 900461, email ivan@mail.example. Why were 30 euros charged?",
         "http.request.header.authorization": "Bearer eyJhbGciOiJSUzI1NiJ9", "debug.prompt_dump": "…",
     }
     ids = [f"trace-{i:05d}" for i in range(20_000)]
@@ -940,37 +955,39 @@ if __name__ == "__main__":
     assert record["orion.msisdn"] != hashlib.sha256(b"+447700900461").hexdigest()[:16]   # and not brute-forceable
     assert "Bearer" not in str(record) and "debug.prompt_dump" not in record
     text = content["gen_ai.input.messages"]
-    assert "&lt;phone&gt;" in text and "&lt;email&gt;" in text and "300 roubles" in text
+    assert "&lt;phone&gt;" in text and "&lt;email&gt;" in text and "30 euros" in text
     assert policy.apply(unsampled, span)[1] == {} and "orion.cost_usd" in policy.apply(unsampled, span)[0]
     share = sum(map(policy.keeps_content, ids)) / len(ids)
     assert 0.008 &lt; share &lt; 0.012
     print(f"logged: {len(record)} attributes of {len(span)}, content: {share:.1%} of traces, redacted")</code></pre>
 <div class="gloss" data-level="2">
-  <div><span class="at" data-anchor="canonical = re.sub(">line 37</span><p>The number is normalised to a canonical form before the pseudonym is computed. Otherwise one subscriber gets different pseudonyms in the gateway and BSS logs, and these logs cannot be joined by pseudonym.</p></div>
-  <div><span class="at" data-anchor="hmac.new(self.key, canonical.encode(), hashlib.blake2b)">line 38</span><p>The pseudonym is computed with a secret key. Enumerating all the numbers of the country without the key yields no match, and rotating the key with the retention period severs the link between old and new logs.</p></div>
-  <div><span class="at" data-anchor="return int.from_bytes(digest) / 2**64 &lt; self.content_rate">line 43</span><p>The sampling decision is derived from the trace identifier, so the gateway, the agent and the MCP server arrive at the same answer independently. The content of a trace is either kept in full or not kept at all.</p></div>
-  <div><span class="at" data-anchor="# everything else is dropped">line 55</span><p>The policy lists what is permitted. An attribute that a developer adds for debugging does not reach the log by default, and keeping it requires a policy change that goes through review.</p></div>
+  <div><span class="at" data-anchor="canonical = re.sub(">line 37</span><p>The number is normalised to a canonical form before the pseudonym is computed. Otherwise one subscriber gets different pseudonyms in the logs of the gateway and of the business support system (BSS), and these logs cannot be joined by pseudonym.</p></div>
+  <div><span class="at" data-anchor="hmac.new(self.key, canonical.encode(), hashlib.blake2b)">line 38</span><p>The pseudonym is computed with a secret key. Enumerating all the numbers of the country without the key yields no match, and replacing the key at the end of the retention period severs the link between old and new logs.</p></div>
+  <div><span class="at" data-anchor="return int.from_bytes(digest) / 2**64 &lt; self.content_rate">line 43</span><p>The sampling decision is derived from the trace identifier, so the gateway, the agent and the MCP server arrive at the same decision independently. The content of a trace is either kept in full or not kept at all.</p></div>
+  <div><span class="at" data-anchor="# everything else is dropped">line 55</span><p>The policy lists what is permitted. An attribute that a developer adds for debugging does not reach the log by default, and keeping it requires a reviewed policy change.</p></div>
 </div>
 </figure>
 
-<div class="warn"><b>Common mistake</b>Treating the SHA-256 of a phone number as anonymisation. The space of numbers is small, and an unkeyed hash is reversed by enumeration within minutes. For a regulator such a log contains personal data, with every consequence for retention periods, access rights and breach notification.</div>
+<div class="warn"><b>Common mistake</b>Treating the SHA-256 of a phone number as anonymisation. There are few possible numbers, and enumeration recovers the number behind an unkeyed hash in less than a minute. For a regulator such a log contains personal data, with every consequence for retention periods, access rights and breach notification.</div>
 
-<div class="note" data-level="2">Redaction by regular expressions recognises only notation formats: the filter does not recognise an address dictated in words or a contract number in a non-standard notation. Redacted content is therefore still treated as personal data, stored apart from traces with separate access rights, and its sample is limited to one per cent of traces. Lawful-intercept information does not reach even this sample, because it is dropped by key before redaction.</div>
+<div class="note" data-level="2">Regular expressions recognise only known formats: the filter misses an address dictated in words or a contract number in a non-standard notation. Redacted content is therefore still treated as personal data and stored apart from traces with separate access rights, and the sample is limited to one per cent of traces. Lawful-interception data does not reach even this sample, because it is dropped by key before redaction.</div>
 
-<h3 id="s-13-7"><span class="num">13.7</span>SLOs and alerting</h3>
+<h3 id="s-13-7"><span class="num">13.7</span>SLOs and paging alerts</h3>
 
-<p>A service level objective for an agentic system is formulated in the same terms as for a web service, but its indicators differ. Orion sets three indicators for suggestions. Latency: 95% of suggestions start appearing to the operator within 2.5 seconds, with time measured from the request to the first token of the final answer, because intermediate model calls are not visible to the operator. Success: 99% of runs end with an answer that passed the schema check; HTTP 200 does not count as success, because a response with that code may fail the schema. Cost per successful task: the total cost of all runs of a feature divided by the number of successful ones stays below the business unit's threshold, and a rise in this quantity at unchanged provider prices means that the agent enters loops more often or ends runs without a result more often.</p>
+<p>Service level objectives for an agentic system are formulated in the same way as for a web service, but their indicators differ. Orion sets three indicators for suggestions. The first is latency: 95% of suggestions start appearing to the operator within 2.5 seconds. Time is measured from the request to the first token of the final answer, because intermediate model calls are not visible to the operator. The second indicator is success: 99% of runs end with an answer that passed the schema check. HTTP 200 does not count as success, because a response with that code may still fail the schema.</p>
+
+<p>The third indicator is the cost per successful task, that is, the total cost of all runs of a feature divided by the number of successful runs. It must not exceed the threshold set for the business unit. A rise in this quantity at unchanged provider prices means that the agent enters loops more often, spends more tokens per run or ends more runs without a result.</p>
 
 <dl class="def">
 <dt>Error budget</dt>
-<dd>The share of events that an SLO allows to be bad over the compliance window: with a 99% objective over 30 days the budget is 1% of the events in that window. The budget is spent by outages, releases and experiments, and what remains of it is the basis for deciding whether to roll out the next version.</dd>
+<dd>The share of events that an SLO allows to be bad over the compliance window: with a 99% objective over 30 days the budget is 1% of the events in that window. The budget is spent by outages, releases and experiments, and what remains of it determines whether the next version is rolled out.</dd>
 <dt>Burn rate</dt>
-<dd>The ratio of the observed share of bad events in a window to the share the SLO allows. A burn rate of 1 means that the budget runs out exactly at the end of the compliance window; a burn rate of 14.4 sustained for an hour consumes 2% of the monthly budget.<a class="src" href="https://sre.google/workbook/alerting-on-slos/" target="_blank" rel="noreferrer">Google SRE Workbook, Alerting on SLOs</a></dd>
+<dd>The ratio of the observed share of bad events in a window to the share the SLO allows. A burn rate of 1 means that the budget runs out exactly at the end of the compliance window. A burn rate of 14.4 sustained for an hour consumes 2% of the monthly budget if traffic is even.<a class="src" href="https://sre.google/workbook/alerting-on-slos/" target="_blank" rel="noreferrer">Google SRE Workbook, Alerting on SLOs</a></dd>
 </dl>
 
-<p>A threshold alert of the form "p95 above 2.5 seconds for five minutes" errs in both directions. At night, when there are only a few suggestions a minute, one slow suggestion pages the on-call engineer. By day, a degradation of half a per cent does not cross the threshold for weeks and spends the budget without firing an alert. A burn-rate alert answers the question on which the on-call engineer's action depends: will the budget run out before the end of the window, and at what rate it is being spent.</p>
+<p>A threshold alert of the form "more than 5% of runs failed in five minutes" errs in both directions. At night, when only a few requests arrive each minute, a single failure pages the on-call engineer. By day, a rise in the failure rate to 1.3% does not reach the threshold, and the monthly budget runs out early without a single alert. A burn-rate alert answers the questions on which the on-call engineer's actions depend: whether the budget will run out before the end of the window, and how fast it is being spent.</p>
 
-<p>Each rule checks two windows. The long window shows that the burn is significant for the budget, and the short one confirms that the burn is continuing right now and clears the alert soon after a fix. Orion uses three rules following the Google SRE method: a page at a burn rate of 14.4 over windows of one hour and five minutes, a page at 6 over six hours and thirty minutes, and a ticket at 1 over three days and six hours.</p>
+<p>Each rule checks two windows. The long window shows that the burn is significant for the budget. The short window confirms that the burn is continuing right now, and clears the alert soon after a fix. Orion uses three rules following the Google SRE method: a page at a burn rate of 14.4 over windows of one hour and five minutes, a page at 6 over six hours and thirty minutes, and a ticket at 1 over three days and six hours.</p>
 
 <figure class="code" data-fold="22">
 <figcaption><span class="file">slo_alerts.py</span></figcaption>
@@ -1041,20 +1058,20 @@ def run(alerts: BurnRateAlerts, minutes: int, per_minute: int, bad_share: float)
 
 if __name__ == "__main__":
     day = BurnRateAlerts(ManualClock(), objective=0.99)
-    run(day, 6 * 60, per_minute=500, bad_share=0.002)
-    assert day.firing() == []                                  # background: 0.2% failures, the budget almost intact
+    run(day, 3 * 24 * 60, per_minute=500, bad_share=0.002)
+    assert day.firing() == []                                  # background: 0.2% failures, a burn rate of 0.2
 
     detected = 0
     while "page" not in day.firing():                          # the billing MCP server is down: every run fails
         run(day, 1, per_minute=500, bad_share=1.0)
         detected += 1
-    assert detected == 9 and day.firing() == ["page", "ticket"]
+    assert detected == 9 and day.firing() == ["page"]
     run(day, 3, per_minute=500, bad_share=1.0)
     run(day, 6, per_minute=500, bad_share=0.002)               # the outage is fixed
-    assert day.firing() == ["ticket"] and day.burn_rate(HOUR) &gt; 14.4   # the page clears, the ticket stays
+    assert day.firing() == [] and day.burn_rate(HOUR) &gt; 14.4   # the page clears while the hourly rate is still high
 
     slow = BurnRateAlerts(ManualClock(), objective=0.99)
-    run(slow, 3 * 24 * 60, per_minute=300, bad_share=0.015)   # quiet degradation after a prompt change
+    run(slow, 3 * 24 * 60, per_minute=300, bad_share=0.013)   # quiet degradation after a prompt change
     assert slow.firing() == ["ticket"]
 
     night = BurnRateAlerts(ManualClock(), objective=0.99)
@@ -1062,20 +1079,20 @@ if __name__ == "__main__":
     night.record(1, 1)                                         # one failure out of eleven in 5 minutes
     assert night.error_ratio(5 * MINUTE) &gt; 0.05                # a "5% in 5 minutes" threshold would wake the on-call engineer
     assert night.firing() == []                                # the budget rule does not fire
-    print(f"outage: page at minute {detected}; degradation: ticket; night noise: silence")</code></pre>
+    print(f"outage: page at minute {detected}; degradation: ticket; night failure: no alert")</code></pre>
 <div class="gloss" data-level="2">
   <div><span class="at" data-anchor="minutes: dict[int, tuple[int, int]]">line 38</span><p>Events are stored as per-minute counters. Three days occupy 4,320 cells at any traffic level, and a window of any length is computed as a sum of cells.</p></div>
   <div><span class="at" data-anchor="return self.error_ratio(window_s) / (1 - self.objective)">line 53</span><p>The rate is normalised to the budget, so one rule suits SLOs with different objectives: a burn rate of 14.4 means 2% of the monthly budget in an hour at a 99% objective and at a 99.9% objective alike.</p></div>
-  <div><span class="at" data-anchor="if self.burn_rate(r.long_s) &gt;= r.burn and self.burn_rate(r.short_s) &gt;= r.burn]">line 57</span><p>Both windows must exceed the threshold. Under a total outage the one-hour window first exceeds 14.4 at the ninth minute, and five minutes after the fix the short window clears the page, although the one-hour window still remembers the outage.</p></div>
-  <div><span class="at" data-anchor="assert slow.firing() ==">line 82</span><p>A degradation to 1.3% failures does not page the on-call engineer, but over three days it consumes 13% of the budget and opens a ticket. Such degradations occur after a prompt edit or a change of model version and are taken apart in <a href="#ch-15" data-secref="15">Chapter 15</a>.</p></div>
+  <div><span class="at" data-anchor="if self.burn_rate(r.long_s) &gt;= r.burn and self.burn_rate(r.short_s) &gt;= r.burn]">line 57</span><p>Both windows must exceed the threshold. Under a total outage the burn rate over the one-hour window first exceeds 14.4 at the ninth minute. Five minutes after the fix the short window clears the page, although the rate over the one-hour window is still above the threshold.</p></div>
+  <div><span class="at" data-anchor="assert slow.firing() ==">line 82</span><p>A rise in the failure rate to 1.3% does not page the on-call engineer, but over three days it consumes 13% of the monthly budget, and the rule opens a ticket. Such degradations occur after a prompt edit or a change of model version and are analysed in <a href="#ch-15" data-secref="15">Chapter 15</a>.</p></div>
 </div>
 </figure>
 
-<p>An alert reports that the budget is being spent but does not state the cause; the cause is found from traces. The TTFT histogram keeps exemplars next to its buckets, that is, identifiers of traces that fell into each bucket, and the on-call engineer opens a trace from the tail of the distribution. The diagram shows one such trace, opened from a consumer-market alert.</p>
+<p>An alert reports that the budget is being spent but does not state the cause; the cause is found from traces. The latency histogram keeps exemplars next to its buckets, that is, identifiers of traces that fell into those buckets, and the on-call engineer opens a trace from the tail of the distribution. The diagram below is one such trace, opened from a consumer-market alert.</p>
 
 <figure class="dia">
 <div class="svg-wrap">
-<svg viewBox="0 0 880 356" role="img" aria-label="A timeline of one slow suggestion on a scale from zero to eight seconds: retrieval waits in a queue for a second and a half, the first model call takes 1.1 seconds, the first tool attempt fails on a timeout after two seconds, after a backoff the retry completes in 0.3 seconds, and the second model call delivers its first token at 6.4 seconds against an objective of 2.5 seconds" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 880 356" role="img" aria-label="A timeline of one slow suggestion on a scale from zero to eight seconds: retrieval waits in a queue for a second and a half, the first model call takes 1.1 seconds, the first attempt at the tool call times out after two seconds, after a backoff the retry completes in 0.3 seconds, and the second model call delivers its first token at 6.4 seconds against an objective of 2.5 seconds" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <marker id="ar13c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,1 L9,5 L0,9 z" fill="currentColor"/>
@@ -1145,93 +1162,101 @@ if __name__ == "__main__":
   <text x="24" y="340" font-family="Inter,sans-serif" font-size="11" fill="var(--muted)">Typical first token: 2.4 s. On top of it: retrieval queue +1.5 · timeout and backoff +2.2 · cache miss +0.3 s.</text>
 </svg>
 </div>
-<figcaption><b>Diagram {{DIA}}.</b> The tail of the latency distribution is determined by waits and retries. On top of the typical 2.4 seconds to the first token, this suggestion spent another 4.0: a second and a half in the retrieval queue, 2.2 on the tool timeout with its backoff and 0.3 on a cache miss in the second model call. Without a separate span for every operation, the whole latency of this suggestion would have been attributed to the model.</figcaption>
+<figcaption><b>Diagram {{DIA}}.</b> The tail of the latency distribution is produced by waits and retries. This suggestion took 4.0 seconds longer than the typical 2.4 seconds to the first token: 1.5 in the retrieval queue, 2.2 on the tool timeout with its backoff and 0.3 on a cache miss in the second model call. Without a separate span for every operation, the whole latency of this suggestion would have been attributed to the model.</figcaption>
 </figure>
 
-<p>The analysis of the trace points to two fixes, and neither of them changes the model. The two-second timeout of the billing tool amounts to 80% of the 2.5-second objective, so it is cut to 600 milliseconds, with a fallback to an answer without charges if the tool does not respond within that time. The retrieval queue comes from a connection pool shared with incident triage, and suggestion retrieval gets a pool of its own. The same SLO serves as the check of the fixes: the burn rate of the latency budget returns below one.</p>
+<p>The analysis of the trace points to two fixes, and neither of them changes the model. The two-second timeout of the billing tool amounts to 80% of the 2.5-second objective. It is cut to 400 milliseconds, and if the tool has not responded by then, the agent prepares an answer without the charges: with the other operations at their typical durations, the first token then appears at 2.5 seconds. The retrieval queue comes from a connection pool shared with incident triage, so retrieval for suggestions gets a pool of its own. The fixes are checked against the same SLO: the burn rate of the latency budget must return to values below one.</p>
 
-<div class="warn"><b>Common mistake</b>Alerting on the monthly total of spending. Such an alert fires when the money has already been spent and does not point to the cause. Cost per successful task is observed the same way as latency, through a histogram by feature and tenant and a burn-rate rule. With such monitoring an agent loop that has doubled the number of steps is detected within an hour.</div>
+<div class="warn"><b>Common mistake</b>Alerting on the monthly total of spending. Such an alert fires when the money has already been spent and does not point to the cause. The cost of a run should be observed in the same way as latency: it is recorded in a histogram by feature and tenant, and a burn-rate rule counts a run above the cost threshold as a bad event. An agent loop that pushes a noticeable share of runs above the threshold is then detected within an hour.</div>
 
-<h3 id="s-13-8" data-level="2"><span class="num">13.8</span>On Google Cloud: Cloud Trace and Agent Runtime tracing</h3>
+<h3 id="s-13-8" data-level="2"><span class="num">13.8</span>On Google Cloud: Cloud Trace and Agent runtime tracing</h3>
 
 <div class="rec" data-level="2">
   <span class="name"><a href="#s-b-1" data-secref="B.1">Appendix B · the Google Cloud track</a></span>
   <span class="tag">Cloud Trace</span>
   <span class="tag">Cloud Monitoring</span>
-  <span class="tag">Agent Runtime</span>
+  <span class="tag">Agent runtime</span>
   <span class="tag">BigQuery</span>
 </div>
 
-<p data-level="2">The chapter's trace model carries over to Google Cloud without conversion, because Cloud Trace accepts OpenTelemetry data: the tracer sends spans over OTLP to the Telemetry API, and they are stored in a format generally consistent with OTLP. According to the documentation as of September 2026, spans stay in the <code>_Trace</code> bucket for thirty days; this matches the trace retention of Orion's policy and does not match the retention of the cost ledger, which therefore cannot be kept in the trace store.<a class="src" href="https://docs.cloud.google.com/trace/docs/overview" target="_blank" rel="noreferrer">cloud.google.com, Cloud Trace overview</a> Cloud Logging entries carry the <code>trace</code> and <code>spanId</code> fields, through which a log line is linked to a span.<a class="src" href="https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/LogEntry" target="_blank" rel="noreferrer">cloud.google.com, LogEntry</a> Cloud Monitoring supports SLOs and burn-rate alerts: the documentation advises starting with a fast-burn rule at ten times the baseline with a one- or two-hour lookback and a slow-burn rule at twice the baseline with a 24-hour lookback, and the lookback of such rules cannot exceed 24 hours.<a class="src" href="https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring/alerting-on-budget-burn-rate" target="_blank" rel="noreferrer">cloud.google.com, alerting on burn rate</a> Orion's three-day rule is therefore evaluated outside Cloud Monitoring, from the same per-minute run counters.</p>
+<p data-level="2">The trace model of this chapter carries over to Google Cloud without conversion, because Cloud Trace accepts OpenTelemetry data: the tracer sends spans to the Telemetry API over the OpenTelemetry protocol (OTLP), and they are stored in a format generally consistent with OTLP. According to the documentation as of December 2026, spans stay in the <code>_Trace</code> bucket for thirty days. This matches the trace retention in Orion's policy but is shorter than the retention of the cost ledger, which therefore cannot be kept in the trace store.<a class="src" href="https://docs.cloud.google.com/trace/docs/overview" target="_blank" rel="noreferrer">cloud.google.com, Cloud Trace overview</a> Cloud Logging entries contain the <code>trace</code> and <code>spanId</code> fields, through which a log line is linked to a span.<a class="src" href="https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/LogEntry" target="_blank" rel="noreferrer">cloud.google.com, LogEntry</a></p>
 
-<p data-level="2">ADK creates OpenTelemetry spans for agent, model and tool calls, named <code>invoke_agent</code>, <code>call_llm</code>, <code>generate_content</code> and <code>execute_tool</code>, and exports them to Cloud Trace.<a class="src" href="https://adk.dev/integrations/cloud-trace/" target="_blank" rel="noreferrer">adk.dev, Cloud Trace</a> In Gemini Enterprise Agent Platform (formerly Vertex AI) the 2026 documentation calls the managed agent runtime Agent Runtime, while the environment variables and the deployment command keep the earlier name, Agent Engine. For an ADK agent, telemetry is enabled at deployment by the <code>GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY</code> variable, the latest generative AI semantic conventions by <code>OTEL_SEMCONV_STABILITY_OPT_IN</code>, and the recording of prompts, responses and user identifiers by a separate variable, <code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT</code>; without it, traces contain neither prompts nor responses.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/runtime/tracing" target="_blank" rel="noreferrer">cloud.google.com, agent tracing</a> For Orion the decision is taken once: content recording by the runtime is switched off in production, and the sampling of <a href="#s-13-6" data-secref="13.6">Section 13.6</a> is done by the platform's own collector processor. The managed runtime does not record the tenant and feature attributes, so the platform adds them with its own span processor at the agent's entry point.</p>
+<p data-level="2">Cloud Monitoring supports SLOs and burn-rate alerts. The documentation advises starting with two rules: for a fast burn, a threshold of ten times the baseline and a lookback of one or two hours; for a slow burn, twice the baseline and a 24-hour lookback. The lookback also serves as the compliance period and cannot exceed 24 hours.<a class="src" href="https://docs.cloud.google.com/stackdriver/docs/solutions/slo-monitoring/alerting-on-budget-burn-rate" target="_blank" rel="noreferrer">cloud.google.com, alerting on burn rate</a> Orion's three-day rule is therefore evaluated outside Cloud Monitoring, from the same per-minute run counters.</p>
 
-<p data-level="2">The provider's invoice is available as a Cloud Billing export to BigQuery, and the standard export contains resource labels, project labels and system labels.<a class="src" href="https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery-tables/standard-usage" target="_blank" rel="noreferrer">cloud.google.com, billing export</a> Custom labels can be attached to <code>generateContent</code> and <code>streamGenerateContent</code> calls; they are forwarded to billing and let costs be grouped in reports and in the export. The limits on labels determine their place in the architecture: up to 64 labels per call, lowercase keys and values of up to 63 characters, no more than a thousand unique values per key over the life of the billing account, beyond which the key may be dropped without notice, and no personal data. Labels reach billing only with pay-as-you-go consumption, and requests on the provisioned throughput of <a href="#ch-14" data-secref="14">Chapter 14</a> ignore them without notice.<a class="src" href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/add-labels-to-api-calls" target="_blank" rel="noreferrer">cloud.google.com, call labels</a> Labels therefore carry only the tenant and the feature and serve to reconcile the cost ledger with the export by day, while the user and the agent step are recorded only in the cost ledger.</p>
+<p data-level="2">The Agent Development Kit (ADK) creates OpenTelemetry spans for agent, model and tool calls, named <code>invoke_agent</code>, <code>call_llm</code>, <code>generate_content</code> and <code>execute_tool</code>, and exports them to Cloud Trace. Model requests, responses and tool arguments go into ADK's own attributes on these spans unless the <code>ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS</code> variable is set to <code>false</code>. When an agent is deployed to Agent runtime with export to Cloud Trace, the ADK command switches this recording off by itself; on Cloud Run and GKE it has to be switched off explicitly.<a class="src" href="https://adk.dev/integrations/cloud-trace/" target="_blank" rel="noreferrer">adk.dev, Cloud Trace</a></p>
 
-<div class="aside" data-level="2"><b>Comparison with other tools</b>Langfuse and Phoenix accept the same OpenTelemetry data, can be deployed inside the customer's perimeter and add to traces what Cloud Trace lacks: viewing of prompts and responses, annotation and evaluations on spans.<a class="src" href="https://arize.com/docs/phoenix" target="_blank" rel="noreferrer">arize.com, Phoenix</a> Using them changes two decisions. A tool that stores prompts and responses becomes a store of personal data in the sense of Section 13.6, with all its retention periods and access rights, and the platform team decides where to host it together with the data protection officer. Langfuse computes cost from its own model definitions with prices and accounts for cache reads separately, so for chargeback the source of truth remains the cost ledger reconciled with the invoice, and the cost shown in the tool serves debugging.<a class="src" href="https://langfuse.com/docs/observability/features/token-and-cost-tracking" target="_blank" rel="noreferrer">langfuse.com, token and cost tracking</a></div>
+<p data-level="2">On the Gemini platform (formerly Vertex AI and Gemini Enterprise Agent Platform) the managed environment for running agents is called Agent runtime, while the environment variables and the deployment command keep the earlier name, Agent Engine. Telemetry for an ADK agent is enabled at deployment by the <code>GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY</code> variable and does not include prompts or responses. The latest generative AI semantic conventions are enabled by <code>OTEL_SEMCONV_STABILITY_OPT_IN</code>, and the recording of prompts, responses and user identifiers by <code>OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT</code>.<a class="src" href="https://docs.cloud.google.com/gemini/platform/scale/runtime/tracing" target="_blank" rel="noreferrer">cloud.google.com, agent tracing</a> At Orion, content recording by the runtime is switched off in production through both variables, and the sample described in <a href="#s-13-6" data-secref="13.6">Section 13.6</a> is collected by the platform's own code and passed through a collector processor. The managed runtime does not record the tenant and feature attributes, so the platform adds them with its own span processor at the agent's entry point.</p>
 
-<h3 id="s-13-9" data-level="3"><span class="num">13.9</span>In depth: cache amortisation, spans across boundaries, sampling and cost</h3>
+<p data-level="2">The provider's invoice is available as a Cloud Billing export to BigQuery, and the standard export contains resource labels, project labels and system labels.<a class="src" href="https://docs.cloud.google.com/billing/docs/how-to/export-data-bigquery-tables/standard-usage" target="_blank" rel="noreferrer">cloud.google.com, billing export</a> Custom labels can be attached to <code>generateContent</code> and <code>streamGenerateContent</code> calls: they are forwarded to billing and let costs be grouped in reports and in the export. The limits on labels determine how they can be used. A call to a Google model can have up to 64 labels, and keys and values consist of at most 63 characters: lowercase letters, digits, underscores and dashes. A key can have no more than a thousand unique values over the life of the billing account, beyond which the key may be dropped without notice. Personal data is not allowed in labels.</p>
+
+<p data-level="2">Labels reach billing only with pay-as-you-go consumption, and requests on the provisioned throughput of <a href="#ch-14" data-secref="14">Chapter 14</a> ignore them without notice.<a class="src" href="https://docs.cloud.google.com/gemini/platform/models/capabilities/add-labels-to-api-calls" target="_blank" rel="noreferrer">cloud.google.com, call labels</a> Labels therefore carry only the tenant and the feature and are used to reconcile the cost ledger with the export by day, while the user and the agent step are recorded only in the platform's internal stores: the user in the cost ledger, the step in the trace.</p>
+
+<div class="aside" data-level="2"><b>Comparison with other tools</b>Langfuse and Phoenix accept the same OpenTelemetry data, can be deployed inside the customer's perimeter and add annotation and evaluations on spans to the traces.<a class="src" href="https://arize.com/docs/phoenix" target="_blank" rel="noreferrer">arize.com, Phoenix</a> Cloud Trace can also display prompts and responses, provided that the application records them and follows the OpenTelemetry conventions for generative AI. Using Langfuse or Phoenix changes two decisions. A tool that stores prompts and responses becomes a store of personal data in the sense of Section 13.6, with all its retention periods and access rights. The platform team decides where to host it after obtaining the advice of the data protection officer (DPO). Langfuse computes cost from its own model definitions with prices and accounts for cache reads separately. For chargeback the source of truth therefore remains the cost ledger reconciled with the invoice, and the cost shown in the tool is used for debugging.<a class="src" href="https://langfuse.com/docs/observability/features/token-and-cost-tracking" target="_blank" rel="noreferrer">langfuse.com, token and cost tracking</a></div>
+
+<h3 id="s-13-9" data-level="3"><span class="num">13.9</span>In depth: cache amortisation, traces across boundaries, sampling and cost accounting</h3>
 
 <h4 data-level="3">Who pays for the cache write</h4>
 
-<p data-level="3">The prefixes of all five Orion business units begin with a shared part: the security policy, the answer format and the definitions of the platform tools, about two thousand tokens in all. A cache entry is valid only for the model that created it, so the shared part is cached and amortised separately for each model. The write of this prefix to the cache is paid for by the first request that arrives after the entry expires, and the cheap reads go to everyone who follows. If the cost of the write is charged to its author, a business unit's bill starts to depend on chance: network operations, whose night-time request is the first to call the same model after a pause, pays for a cache that the consumer unit then uses.</p>
+<p data-level="3">The prefixes of all five Orion business units begin with a shared part: the security policy, the answer format and the definitions of the platform tools, about two thousand tokens in all. A cache entry is valid only for the model that created it, so the shared part is cached and amortised separately for each model. It can be cached apart from the rest of the prefix only if the model accepts prefixes of that length: the minimum size of a cacheable prefix depends on the model and ranges from 512 to 6,144 tokens (<a href="#s-4-9" data-secref="4.9">Section 4.9</a>). Where the threshold is higher, only the full prefix of a business unit is cached, and no amortisation is needed. The write of this prefix to the cache is paid for by the first request to arrive after the entry expires, and the cheap reads go to every request that follows. If the cost of the write is charged to its author, a business unit's bill starts to depend on chance: network operations, whose night-time request is the first to call the same model after a pause, pays for a cache that the consumer unit then uses.</p>
 
-<p data-level="3">The amortisation rule distributes the cost of the write among its readers. The write event carries a hash of the prefix, the read events carry the same hash, and when the lifetime of the entry closes, its cost is distributed among the tenants in proportion to the tokens of that prefix they read. The cost of a write that nobody read stays with its author, and such writes show that the cache lifetime does not match the request rate. The rest of a business unit's prefix from <a href="#s-4-5" data-secref="4.5">Section 4.5</a> needs no amortisation, since its author and its readers coincide.</p>
+<p data-level="3">The amortisation rule distributes the cost of the write among its readers. The write event carries a hash of the prefix, the read events carry the same hash, and when the entry expires, its cost is distributed among the tenants in proportion to the tokens of that prefix they read. The cost of a write that nobody read stays with its author, and such writes show that the cache lifetime does not match the request rate. The rest of a business unit's prefix from <a href="#s-4-5" data-secref="4.5">Section 4.5</a> needs no amortisation, since its author and its readers coincide.</p>
 
-<p data-level="3">An example shows the scale. Writing a prefix of 2,000 tokens at a write price of 0.15 dollars per million costs 0.0003 dollars; during the five-minute lifetime of the entry the consumer unit reads it 400 times, the enterprise unit 80 times and network operations 20 times. Charging the author makes network operations' share of the write cost twenty-five times its share of the reads, whereas amortisation assigns it 4%. Within one window the sums amount to fractions of a cent, but there are hundreds of windows a day, and every line of the bill that cannot be traced back to usage events becomes a subject of dispute between business units.</p>
+<p data-level="3">An example gives a sense of the scale. Writing a prefix of 2,000 tokens at a write price of 0.15 dollars per million costs 0.0003 dollars. During the five-minute lifetime of the entry the consumer unit reads it 400 times, the enterprise unit 80 times and network operations 20 times. If the cost is charged to the author, network operations' share of it is twenty-five times its share of the reads, whereas amortisation assigns it 4%. Within one window the sums amount to fractions of a cent, but with a fixed five-minute lifetime there are 288 such windows a day, and every line of the bill that cannot be traced back to usage events becomes a subject of dispute between business units.</p>
 
-<h4 data-level="3">Spans across process and organisation boundaries</h4>
+<h4 data-level="3">Traces across process and organisation boundaries</h4>
 
-<p data-level="3">Within one organisation, context propagation comes down to discipline: every process reads the headers and passes them on. Across an organisational boundary, for example to a partner's agent reached over the A2A of <a href="#s-8-7" data-secref="8.7">Section 8.7</a>, one side's adherence to this rule does not guarantee that the trace continues. The partner may accept <code>traceparent</code> and continue the trace on its side, but its spans remain in its own store, and Orion sees only its own client span with the duration and the task identifier.</p>
+<p data-level="3">Within one organisation, context propagation depends only on discipline: every process reads the headers and passes them on. Across an organisational boundary, for example when calling a partner's agent over A2A as in <a href="#s-8-7" data-secref="8.7">Section 8.7</a>, one side's adherence to this rule does not guarantee that the trace continues. The partner may accept <code>traceparent</code> and continue the trace on its side, but its spans remain in its own store, and Orion sees only its own client span with the duration and the task identifier.</p>
 
-<p data-level="3">Orion does not see the partner's internal steps, its retries or its token usage: the cost arrives as an invoice under the contract. What is kept are the duration of the call, its status, the identifier of the remote task in the attributes of the client span, and the contract price of the task, which the cost ledger records as an event with the model "partner". Baggage does not cross the boundary: the names of business units and user pseudonyms are Orion's internal information, and the outbound gateway strips the baggage and leaves only <code>traceparent</code>, so that during the analysis of a shared incident both parties can refer to the same trace.</p>
+<p data-level="3">Orion does not see the partner's internal steps, its retries or its token usage, and learns the cost from the invoice issued under the contract. On its own side Orion keeps the duration of the call, its status, the identifier of the remote task in the attributes of the client span, and the contract price of the task, which the cost ledger records as an event with the model "partner". Baggage does not cross the boundary: the names of business units and user pseudonyms are Orion's internal information. The outbound gateway strips the baggage and leaves only <code>traceparent</code>, so that both parties can refer to the same trace when they analyse a shared incident.</p>
 
 <h4 data-level="3">Trace sampling distorts cost accounting</h4>
 
-<p data-level="3">Traces are expensive to store, and at half a million requests a day sampling is inevitable. Head sampling at 5% keeps every twentieth trace, and a cost ledger built from the stored spans contains 5% of the spending. Tail sampling that keeps errors and slow requests is biased towards expensive runs, so no multiplier restores the total from it.</p>
+<p data-level="3">Storing every trace is expensive, and at half a million requests a day sampling is inevitable. Head sampling at 5% keeps one trace in twenty on average, and a cost ledger built from the stored spans contains about 5% of the spending. Tail sampling that keeps errors and slow requests is biased towards expensive runs, so the total cannot be restored by multiplying by a single factor. If the probability of selection is recorded in every trace, the total can be estimated, but a bill needs an exact total.</p>
 
-<p data-level="3">Hence the rule: content and logs may be sampled, while every usage event is recorded. An event is emitted at the same point where the span closes and goes to the cost ledger as a separate stream before the sampling decision is made. There is a second consequence as well: under the OpenTelemetry conventions a model call span covers the logical operation with all of the client's automatic retries, while the provider bills every attempt. A usage event is therefore emitted for every attempt: otherwise client retries, which have no spans of their own in the tree, would not reach the ledger either, and the reconciliation would diverge by their share.</p>
+<p data-level="3">Hence the rule: content, traces and logs may be sampled, while every usage event is recorded. Events are emitted by the same code that closes the model call span and go to the cost ledger as a separate stream before the sampling decision is made. A second consequence concerns retries. Under the OpenTelemetry conventions a model call span covers the logical operation with all of the client's automatic retries, while the provider may bill every attempt it has processed, including one whose response the client did not wait for. A usage event is therefore emitted for every attempt: otherwise client retries, which have no spans of their own, would not reach the ledger either, and the reconciliation would be off by their cost.</p>
 
-<h4 data-level="3">Tokens per second across streaming and batch</h4>
+<h4 data-level="3">Tokens per second in streaming and batch modes</h4>
 
-<p data-level="3">A speed in output tokens per second is meaningful only for a streaming call, which has a moment of the first token. For a non-streaming call, dividing output tokens by the total duration mixes generation with input processing and queueing, and a model with a long input receives an understated speed. In batch mode the quantity does not apply: a batch returns hours later at a reduced price, and it is characterised by throughput in tokens per hour and by the price of a token.</p>
+<p data-level="3">A speed in output tokens per second is meaningful only for a streaming call, for which the moment of the first token is known. For a non-streaming call, dividing output tokens by the total duration mixes generation with input processing and queueing, so a model with a long input appears slower than it is. The measure does not apply to batch processing: the results of a batch come back hours later at a reduced price, and this mode is characterised by throughput in tokens per hour and by the price of a token.</p>
 
-<p data-level="3">Two sources of distortion remain even within streaming calls. Reasoning models produce reasoning tokens that count as output and are billed but are not shown in the stream, so the visible speed drops while the speed of generation stays the same. A speed measured by the client includes the network and proxy buffering; a speed measured by the server does not. The call mode, whether streaming, non-streaming or batch, is therefore a mandatory dimension of the metric, and speeds of different modes are not compared with one another.</p>
+<p data-level="3">Two sources of distortion remain even within streaming calls. Reasoning models produce reasoning tokens that count as output and are billed but may not be shown in the stream. If the reasoning precedes the visible text, its tokens enter the numerator while the time spent generating them falls into the time to first token, and the stream speed is overstated. The second source is the point of measurement: a speed measured by the client includes the network and proxy buffering, and a speed measured by the server does not. The call mode (streaming, non-streaming or batch) is therefore a mandatory dimension of the metric, and speeds of different modes are not compared with one another.</p>
 
 <h4 data-level="3">The trace store as a personal data store</h4>
 
-<p data-level="3">Even with content recording switched off, a trace contains information about people. Tool arguments include account numbers, the text of a retrieval query repeats the subscriber's question, an error message quotes the input, and a conversation identifier ties all of this to a session. The OpenTelemetry conventions mark tool arguments and the retrieval query text as opt-in attributes, but instrumentation libraries and developers often enable them for the convenience of debugging.</p>
+<p data-level="3">Even with the recording of prompts and responses switched off, a trace may contain information about people. Tool arguments include account numbers, the text of a retrieval query repeats the subscriber's question, an error message quotes the input, and a conversation identifier ties all of this to a session. The OpenTelemetry conventions mark tool arguments and the retrieval query text as opt-in attributes, but instrumentation libraries and developers often enable them for the convenience of debugging.</p>
 
-<p data-level="3">The consequence for the architecture is that the trace store is designed as a personal data store from the first day. It is hosted in a region that satisfies the residency requirements of the case file, rights to read traces are granted the same way as rights to read the CRM, retention is limited to thirty days, and pseudonyms are built with a key that rotates. The selective storage of full text mentioned in <a href="#s-4-8" data-secref="4.8">Section 4.8</a> is kept apart from traces: it passes through the policy of Section 13.6, is kept for seven days in a store with separate access rights, and the span refers to it by identifier. A data subject's erasure request is fulfilled by deleting records by pseudonym in that store and by the expiry of the retention period in the trace store.</p>
+<p data-level="3">The trace store is therefore designed as a personal data store from the first day. It is hosted in a region that satisfies the data residency requirements of the case file. Rights to read traces are granted in the same way as rights to read the CRM, retention is limited to thirty days, and the key used to build pseudonyms is replaced regularly.</p>
+
+<p data-level="3">The full text that is stored selectively, as mentioned in <a href="#s-4-8" data-secref="4.8">Section 4.8</a>, is kept apart from traces: it passes through the policy of Section 13.6 and stays for seven days in a store with separate access rights, and the span refers to it by identifier. When a data subject requests erasure, records are deleted from this store by pseudonym and disappear from the trace store when their retention period expires.</p>
 
 <div class="quiz" data-level="2">
 <p class="eyebrow">Self-check questions</p>
 <details>
 <summary>Why can cost per business unit not be recovered at the end of the month from the provider's invoice and the logs if the tenant attribute was not written onto the spans?</summary>
-<div class="ans"><p>The provider's invoice contains totals by model and day, and the logs contain lines with no link to a request or a tenant. The link between token usage and its consumer exists only at the moment of the call, when the request context is known; if it is not written onto the span and into the usage event then, there is nothing to derive it from later.</p></div>
+<div class="ans"><p>The provider's invoice contains totals by model and day, and the logs contain lines with no link to a request or a tenant. The link between token usage and its consumer exists only at the moment of the call, when the request context is known; if it is not written onto the span and into the usage event at that moment, there is nothing to derive it from later.</p></div>
 </details>
 <details>
-<summary>Why may content and logs be sampled, but usage events never?</summary>
-<div class="ans"><p>A cost ledger built from a sample contains only a fraction of the spending, and tail sampling is also biased towards expensive runs, so no multiplier restores the total. A representative sample is enough for debugging; billing needs every unit of usage, including every retry attempt.</p></div>
+<summary>Why may content, traces and logs be sampled, while usage events may not?</summary>
+<div class="ans"><p>A cost ledger built from a sample contains only a fraction of the spending, and tail sampling is also biased towards expensive runs, so the exact total cannot be restored from it. A sample is enough for debugging; billing needs every unit of usage, including the usage of every retry.</p></div>
 </details>
 <details>
 <summary>Why does a burn-rate rule need two windows?</summary>
-<div class="ans"><p>The long window proves that the burn matters for the budget and keeps isolated failures at low traffic from paging the on-call engineer. The short window confirms that the burn is continuing right now and clears the alert soon after a fix, even though the long window still remembers the outage.</p></div>
+<div class="ans"><p>The long window shows that the burn is significant for the budget and makes it less likely that an isolated failure at low traffic pages the on-call engineer. The short window confirms that the burn is continuing right now and clears the alert soon after a fix, even though the rate over the long window is still above the threshold.</p></div>
 </details>
 </div>
 
 <div class="recap">
 <p class="eyebrow">Chapter takeaways</p>
 <ul>
-<li>An agentic request is a tree of operations, and the evidence of its behaviour is a trace in which every model call, tool call and retrieval and every agent step is represented by a span with a duration, a status and token usage.</li>
-<li>Metrics that reflect the nature of language models, namely TTFT, stream speed, cost per request, cache hit ratio and steps per run, are stored as histograms with shared bounds and are not sampled, and percentiles are computed after merging.</li>
-<li>The tenant attribute is set at the gateway from the identity and propagates with the trace context; the cost ledger prices events by the price list in force on the date of the event and is reconciled with the provider's invoice.</li>
-<li>Logs always keep cost and latency, numbers and identifiers only as keyed pseudonyms, and content only in a redacted sample of traces; alerts are built on the error budget burn rate over two windows.</li>
+<li>An agentic request is a tree of operations, and the evidence of its behaviour is a trace in which every model call, tool call, retrieval and agent step is represented by a span with a duration and a status, and model calls also carry token usage.</li>
+<li>TTFT, stream speed, cost per request and steps per run are stored as histograms with shared bounds, and the cache hit ratio as a ratio of counters. These metrics are not sampled, and percentiles are computed after the histograms are merged.</li>
+<li>The tenant attribute is set at the gateway from the caller's token and propagates with the trace context; the cost ledger prices events by the price list in force on the date of the event and is reconciled with the provider's invoice.</li>
+<li>Cost and latency are always kept, numbers and identifiers only as pseudonyms computed with a secret key, and content only in a redacted sample. Alerts are built on the error budget burn rate over two windows.</li>
 </ul>
 <p class="seealso"><b>See also</b>
 <a href="#ch-3" data-secref="3">Chapter 3: tokens, latency and the price list</a>
-<a href="#ch-12" data-secref="12">Chapter 12: the evaluation that needs these traces</a>
-<a href="#ch-14" data-secref="14">Chapter 14: capacity and cost levers</a>
+<a href="#ch-12" data-secref="12">Chapter 12: evaluation based on traces</a>
+<a href="#ch-14" data-secref="14">Chapter 14: capacity and ways to reduce cost</a>
 </p>
 </div>
 </section>

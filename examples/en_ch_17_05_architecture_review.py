@@ -11,7 +11,7 @@ class Binding:
     option: str
     hosting: str                    # managed | in_tenancy | on_site
     adr: int | None = None          # the number of the ADR that justifies the choice
-    exit_drill: date | None = None  # the last exit drill
+    exit_drill: date | None = None  # the date of the last exit drill
     portable: bool = False          # data and evals are kept in the customer's own format
 
 

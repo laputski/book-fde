@@ -91,7 +91,7 @@ def tco(option: Option, s: Scenario) -> Decimal:
 
 
 def crossover(a: Option, b: Option, s: Scenario) -> int | None:
-    """The first month from which a costs no more than b until the end of the horizon."""
+    """The first month from which option a costs no more than b until the end of the horizon."""
     ca, cb = cumulative(a, s), cumulative(b, s)
     month: int | None = None
     for m in range(HORIZON, 0, -1):
@@ -120,10 +120,10 @@ if __name__ == "__main__":
     ranges = {o.name: (min(tco(o, s) for s in scenarios), max(tco(o, s) for s in scenarios))
               for o in options}
     (p_lo, p_hi), (s_lo, s_hi) = ranges["provisioned"], ranges["self_hosted"]
-    assert p_lo < s_lo < s_hi < p_hi                   # own serving barely depends on volume and price
+    assert p_lo < s_lo < s_hi < p_hi                   # self-hosting barely depends on volume and price
 
     falling = replace(base, cuts=((13, Decimal("0.6")), (25, Decimal("0.6"))))
-    assert crossover(own, prov, falling) is None       # with fast price cuts own serving never pays back
+    assert crossover(own, prov, falling) is None       # with fast price cuts self-hosting never pays back
     sharp = replace(base, cuts=((7, Decimal("0.5")),))
     assert all(prov.monthly(sharp, m) > api.monthly(sharp, m) for m in range(7, 13))
     print("36-month TCO, thousand dollars:",

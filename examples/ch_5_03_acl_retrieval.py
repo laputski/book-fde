@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 
 class AclViolation(Exception):
-    """Пост-проверка нашла то, чего фильтр не должен был пропустить."""
+    """Повторная проверка нашла фрагмент, который фильтр не должен был пропустить."""
 
 
 @dataclass
@@ -34,7 +34,7 @@ class AclVectorStore:
 
 
 def rerank(query: str, hits: Sequence[Hit]) -> list[Hit]:
-    """Заглушка cross-encoder: доля слов запроса, встретившихся в чанке."""
+    """Упрощённая замена cross-encoder: доля слов запроса, найденных во фрагменте."""
     words = set(query.lower().split())
 
     def overlap(hit: Hit) -> float:
@@ -70,11 +70,11 @@ if __name__ == "__main__":
     hits = retrieve(store, doctor, "порог лактата при сепсисе")
     assert {hit.chunk.id for hit in hits} == {"gl-17#1", "gl-31#1"}
     visible = store.ranked
-    assert visible == 2                          # ранжируются только видимые чанки
+    assert visible == 2                          # ранжируются только видимые фрагменты
     try:
         retrieve(store, doctor, "порог риска", prefilter=False)
     except AclViolation as err:
         assert "gl-44#1" in str(err)
     else:
-        raise AssertionError("пост-проверка обязана поймать чужой чанк")
-    print("ранжировано", visible, "чанков из", len(store.rows), "· выдано", len(hits))
+        raise AssertionError("повторная проверка обязана обнаружить чужой фрагмент")
+    print("ранжировано", visible, "фрагментов из", len(store.rows), "· выдано", len(hits))

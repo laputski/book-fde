@@ -22,7 +22,7 @@ class ClassStats:
     n: int
     acceptance: float
     override: float
-    override_upper: float                       # upper bound of the 95 % Wilson interval
+    override_upper: float                       # upper bound of the 95% Wilson interval
     median_decision_s: float
     reverted: int
 
@@ -53,7 +53,7 @@ def by_class(decisions: list[Decision]) -> dict[str, ClassStats]:
 class WideningRule:
     min_decisions: int = 300
     max_override_upper: float = 0.02
-    min_median_s: float = 4.0                   # faster than this: decisions are not read
+    min_median_s: float = 4.0                   # faster than this: cards are not read
     never: frozenset[str] = frozenset({"order.medication"})
 
     def propose(self, s: ClassStats) -> tuple[bool, str]:
@@ -62,7 +62,7 @@ class WideningRule:
         if s.n < self.min_decisions:
             return False, f"too few decisions: {s.n}"
         if s.median_decision_s < self.min_median_s:
-            return False, "decisions too fast: a sign of fatigue, not of trust"
+            return False, "decisions too fast: a sign of fatigue, not of reliability"
         if s.override_upper > self.max_override_upper:
             return False, f"override upper bound {s.override_upper:.3f}"
         if s.reverted:

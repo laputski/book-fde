@@ -7,7 +7,7 @@ DOC = "TKL-000412 | DE | DAP | 8703.23 | passenger car | 2 | 18400 EUR"
 
 
 def extract(doc: str, llm: LLMClient) -> dict:
-    """Naive extraction: a prompt as a string, an answer through json.loads."""
+    """Naive extraction: a string prompt, the answer parsed with json.loads."""
     reply = llm.complete(f"Extract the declaration fields from the document:\n{doc}")
     return json.loads(reply.text)
 

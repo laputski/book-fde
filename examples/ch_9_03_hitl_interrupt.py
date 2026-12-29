@@ -91,4 +91,4 @@ if __name__ == "__main__":
     assert outcome(action, 2 * DAY, replace(token, approver="agent")) == "bad_signature"
     bank["kyc_docs_version"] = 4                                    # клиент загрузил документ
     assert outcome(action, now=5 * DAY) == "preconditions_changed"
-    print("одобрение привязано к действию, истекает и не переживает смену оснований")
+    print("одобрение привязано к действию, имеет срок и теряет силу при смене оснований")

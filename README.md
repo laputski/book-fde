@@ -4,10 +4,11 @@
 
 # Forward Deployed Engineering
 
-**A bilingual, single-file browser textbook on taking agentic AI systems
-from prototype to production inside a customer's organisation: discovery,
-integration, agents, evaluation, observability, security, operations, and
-turning field patterns into product.**
+**A bilingual textbook in a single HTML file on taking agentic AI systems
+from prototype to production inside a customer's organisation. It covers
+discovery, integration, building agents, evaluation, observability, security,
+operations, and turning solutions that recur across
+customers into product features.**
 
 [![ci](https://github.com/laputski/book-fde/actions/workflows/ci.yml/badge.svg)](https://github.com/laputski/book-fde/actions/workflows/ci.yml)
 [![deploy](https://github.com/laputski/book-fde/actions/workflows/deploy.yml/badge.svg)](https://github.com/laputski/book-fde/actions/workflows/deploy.yml)
@@ -26,16 +27,17 @@ turning field patterns into product.**
 
 ---
 
-An introduction, eighteen chapters and seven appendices with 51 hand-drawn
-SVG diagrams and 102 code listings per language, all in one self-contained
-HTML file; every listing is checked by ruff and mypy and executed. A
-language switch (EN/RU), three reading-depth levels, full-text search, term
-popovers, step-by-step diagrams, print-to-PDF, day/night themes. Six
-fictional customers run through the chapters, and the book is calibrated
-against two Google Cloud job posts read in September 2026, Staff Forward
-Deployed Engineer (GenAI) and Forward Deployed Engineering Manager
-(Generative AI); Appendix A maps every requirement to the sections that
-cover it.
+The book has an introduction, eighteen chapters and seven appendices, with 51
+hand-drawn SVG diagrams and 102 code listings in each language. Every listing
+is checked by ruff and mypy and, unless marked otherwise, executed. The page
+offers a language switch (EN/RU), three levels of detail, full-text search,
+term popovers, step-by-step diagrams, print-to-PDF, and light and dark themes.
+
+The examples are built on the problems of six fictional customers. The content
+is calibrated against two Google Cloud job posts read in September 2026: Staff
+Forward Deployed Engineer (GenAI) and Forward Deployed Engineering Manager
+(Generative AI). Appendix A maps every requirement of those posts to the
+sections that cover it.
 
 The book is part of the [ragworld.org](https://ragworld.org) series,
 alongside the [RAG World registry](https://ragworld.org), the textbook
@@ -47,7 +49,7 @@ for RAG.
 
 | Path | Purpose |
 | --- | --- |
-| `fde-advanced.html` | the assembled book; a build artifact, committed |
+| `fde-advanced.html` | the assembled book; a build artefact kept in the repository |
 | `parts/` | sources: shell (`00-head`, `99-tail`), one file per chapter under `ru/` and `en/` |
 | `build.sh` | assembles the book, numbers the diagrams, stamps the sources check date |
 | `check_all.sh` | every check in order: build, isomorphism, diagrams, boundary, listings, tests, drift |
@@ -58,15 +60,15 @@ for RAG.
 | `tools/check_isomorphism.py` | both locales share one structure and match the spec |
 | `tools/dia_lint.py` | the diagram rules: colours, strokes, captions, numbering, shared geometry |
 | `tools/check_private.py` | nothing from the local-only part leaks into the public build |
-| `tools/style_lint.py` | house style: no em dashes outside code listings |
+| `tools/style_lint.py` | house style: the dash rules of each language, British spelling, translated terms in Russian, no hand-written diagram numbers |
 | `tools/check_reference.py` | every name that Appendix B attributes to the listings is defined by a listing |
 | `tools/check_contrast.py` | diagram labels reach 4.5:1 and diagram lines 3:1 against every ground of every theme, including print |
 | `tools/spec_loader.py` | loads `data/spec.json` and, when present, merges the local-only `private/spec.private.json` over its private stubs |
 | `tools/check_fictional_data.py` | phone numbers and e-mail addresses in examples come only from ranges reserved for fiction |
 | `tools/with_lock.sh` | serialises concurrent runs of `check_examples.sh`, which would otherwise overwrite each other's extracted files |
 | `tools/prose_report.py` | editorial aid: lists sentences with contrast constructions, rhetorical set-ups, evaluative framing or metaphorical verbs for review |
-| `tools/check_drift.py` | staleness detector: source age, job posts still published, links |
-| `tests/` | unit tests of the tools; every guard has a bait that must trip it |
+| `tools/check_drift.py` | staleness detector: age of the last source check, withdrawn job posts, dead links |
+| `tests/` | unit tests of the tools; every check has a bait, that is, a deliberate violation that must trip it |
 
 ## Working locally
 
@@ -88,12 +90,11 @@ seven layer variables; annotations under a listing refer to lines through
 
 ## Deployment
 
-GitHub Pages, deployed by `.github/workflows/deploy.yml` on every push to
-`main`. The site answers at `laputski.github.io/book-fde`. The
-`fde.ragworld.org` domain needs a CNAME record `fde → laputski.github.io`
-on the DNS side and the same name in Settings → Pages → Custom domain (the
-workflow token cannot change Pages settings). Enforce HTTPS there once the
-certificate is issued.
+The book is published on GitHub Pages: `.github/workflows/deploy.yml` runs on
+every push to `main`. The site is at
+[fde.ragworld.org](https://fde.ragworld.org). The domain relies on a CNAME
+record `fde → laputski.github.io` in DNS and on the same name in Settings →
+Pages → Custom domain, where HTTPS is also enforced.
 
 ## Self-updating
 
@@ -103,15 +104,15 @@ The rule: **data updates automatically, prose changes only through review.**
   isomorphic, the diagrams obey the rules, and the listings of both
   locales pass parsing, ruff, mypy and execution on Python 3.13, 3.14, and
   the 3.15 prerelease.
-- `weekly.yml` verifies on Mondays or on demand that every source in
-  `data/anchors.json` still answers, stamps the check date into Appendix E
-  by auto-commit, and runs the staleness detector, which opens a
-  `drift`-labelled issue when a source is older than the review limit, a
-  job post is taken down, or a link dies; a human lands the prose fix
-  through a PR.
-- Scheduled workflows on public repositories go dormant after 60 days
-  without commits; the workflow leaves a sync mark if the quiet stretch
-  exceeds 45 days.
+- `weekly.yml` runs on Mondays or on demand. It verifies that every source in
+  `data/anchors.json` still answers and stamps the check date into Appendix E
+  with an automatic commit. It then runs the staleness detector, which opens
+  an issue labelled `drift` when a source has not been checked within the
+  review limit, a job post has been taken down, or a link is dead. A person
+  corrects the text through a pull request.
+- GitHub disables scheduled workflows in a public repository after 60 days
+  without commits, so `weekly.yml` records a sync mark when there has been no
+  commit for more than 45 days.
 
 ## Licensing
 

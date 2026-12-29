@@ -5,14 +5,14 @@
     {
       "id": "google-staff-fde",
       "kind": "job",
-      "url": "https://www.google.com/about/careers/applications/jobs/results/124220019683795654-staff-forward-deployed-engineer-genai-google-cloud",
+      "url": "https://www.google.com/about/careers/applications/jobs/results/104100430874583750-staff-forward-deployed-engineer-genai-google-cloud",
       "expect": "Staff Forward Deployed Engineer",
-      "checked_at": "2026-09-17",
+      "checked_at": "2026-12-29",
       "chapters": [
         "0",
         "A"
       ],
-      "note": "Staff Forward Deployed Engineer, GenAI, Google Cloud (Warsaw)"
+      "note": "Staff Forward Deployed Engineer, GenAI, Google Cloud (Singapore). Read in full on 2026-12-29; replaces the Warsaw post, read on 2026-09-13 and 2026-09-17 and since taken down."
     },
     {
       "id": "google-fde-manager",
@@ -31,14 +31,14 @@
     {
       "id": "google-fde-manager-ai",
       "kind": "job",
-      "url": "https://www.google.com/about/careers/applications/jobs/results/108515830395740870",
+      "url": "https://www.google.com/about/careers/applications/jobs/results/138859545366536902-forward-deployed-engineering-manager-ai-google-cloud",
       "expect": "Forward Deployed Engineering Manager",
-      "checked_at": "2026-09-17",
+      "checked_at": "2026-12-29",
       "chapters": [
         "A",
         "E"
       ],
-      "note": "Forward Deployed Engineering Manager, AI, Google Cloud (Singapore). Read in full on 2026-09-17: the same five responsibilities and preferred qualifications as the withdrawn Zürich post, plus 'Experience in industry agentic transformation'."
+      "note": "Forward Deployed Engineering Manager, AI, Google Cloud (Taipei). Read in full on 2026-12-29: the same five responsibilities as the withdrawn Singapore post, read on 2026-09-17."
     },
     {
       "id": "ragworld",
@@ -123,7 +123,7 @@
     {
       "id": "agent-engine-docs",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/runtime",
+      "url": "https://docs.cloud.google.com/gemini/platform/build/runtime",
       "checked_at": "2026-09-17",
       "chapters": [
         "7",
@@ -132,12 +132,12 @@
         "17",
         "B"
       ],
-      "note": "Agent Runtime of Gemini Enterprise Agent Platform (formerly Vertex AI Agent Engine); the API resource keeps the name ReasoningEngine. Previous URL .../gemini-enterprise-agent-platform/scale is the section index \"Scale your agents\""
+      "note": "Agent runtime of Gemini platform (formerly Vertex AI Agent Engine); the API resource keeps the name ReasoningEngine. Previous URL .../gemini-enterprise-agent-platform/scale is the section index \"Scale your agents\""
     },
     {
       "id": "gemini-api-docs",
       "kind": "docs",
-      "url": "https://ai.google.dev/gemini-api/docs",
+      "url": "https://aistudio.google.com/docs",
       "checked_at": "2026-09-17",
       "chapters": [
         "3",
@@ -145,18 +145,18 @@
         "11",
         "B"
       ],
-      "note": "Gemini API (called Gemini Developer API on the page comparing it with Gemini Enterprise Agent Platform)"
+      "note": "Gemini API (called Gemini Developer API on the page comparing it with Gemini platform)"
     },
     {
       "id": "vertex-eval-docs",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/evaluation-overview",
+      "url": "https://docs.cloud.google.com/gemini/platform/models/evaluation",
       "checked_at": "2026-09-17",
       "chapters": [
         "12",
         "B"
       ],
-      "note": "Gen AI evaluation service overview (page title as of 2026-09-17); the Agent Platform name-changes table lists the new name Gemini Enterprise Agent Platform Evals; old cloud.google.com/vertex-ai URL redirects here"
+      "note": "Gen AI evaluation service overview (page title as of 2026-09-17); the Gemini platform name-changes table lists the new name Gemini platform Evals; old cloud.google.com/vertex-ai URL redirects here"
     },
     {
       "id": "vpc-sc-docs",
@@ -176,7 +176,7 @@
       "id": "otel-genai",
       "kind": "docs",
       "url": "https://github.com/open-telemetry/semantic-conventions-genai",
-      "checked_at": "2026-09-17",
+      "checked_at": "2026-12-29",
       "chapters": [
         "13",
         "B"
@@ -206,13 +206,13 @@
         "17",
         "B"
       ],
-      "note": "Google Cloud blog, 22 April 2026: Gemini Enterprise Agent Platform introduced as the evolution of Vertex AI"
+      "note": "Google Cloud blog, 22 April 2026: Gemini platform introduced as the evolution of Vertex AI"
     },
     {
       "id": "gcp-agent-platform-name-changes",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/vertex-ai-name-changes",
-      "checked_at": "2026-09-17",
+      "url": "https://docs.cloud.google.com/gemini/platform/name-changes",
+      "checked_at": "2026-12-29",
       "chapters": [
         "5",
         "7",
@@ -220,12 +220,12 @@
         "B",
         "E"
       ],
-      "note": "Gemini Enterprise Agent Platform name changes (previous and new names of Vertex AI products); page last updated 2026-09-16"
+      "note": "Gemini platform name changes (previous and new names of Vertex AI products); page last updated 2026-09-16"
     },
     {
       "id": "gcp-data-residency",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/data-residency",
+      "url": "https://docs.cloud.google.com/gemini/platform/resources/data-residency",
       "checked_at": "2026-09-17",
       "chapters": [
         "2",
@@ -233,12 +233,12 @@
         "10",
         "B"
       ],
-      "note": "Agent Platform data residency: data at rest stays in the chosen location, ML processing location set by the endpoint, global endpoints give no residency guarantee"
+      "note": "Gemini platform data residency: data at rest stays in the chosen location, ML processing location set by the endpoint, global endpoints give no residency guarantee"
     },
     {
       "id": "gcp-context-caching",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/context-cache/context-cache-overview",
+      "url": "https://docs.cloud.google.com/gemini/platform/models/capabilities/context-caching",
       "checked_at": "2026-09-17",
       "chapters": [
         "3",
@@ -250,7 +250,7 @@
     {
       "id": "gcp-batch-inference",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/batch-inference",
+      "url": "https://docs.cloud.google.com/gemini/platform/models/consumption-options/batch-inference",
       "checked_at": "2026-09-17",
       "chapters": [
         "3",
@@ -262,7 +262,7 @@
     {
       "id": "gcp-provisioned-throughput",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/provisioned-throughput/overview",
+      "url": "https://docs.cloud.google.com/gemini/platform/models/consumption-options/provisioned-throughput",
       "checked_at": "2026-09-17",
       "chapters": [
         "3",
@@ -276,7 +276,7 @@
     {
       "id": "gcp-sessions",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/sessions",
+      "url": "https://docs.cloud.google.com/gemini/platform/scale/sessions",
       "checked_at": "2026-09-17",
       "chapters": [
         "7",
@@ -284,12 +284,12 @@
         "9",
         "B"
       ],
-      "note": "Agent Platform Sessions overview (formerly Vertex AI Agent Engine Sessions)"
+      "note": "Gemini platform Sessions overview (formerly Vertex AI Agent Engine Sessions)"
     },
     {
       "id": "gcp-memory-bank",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/scale/memory-bank",
+      "url": "https://docs.cloud.google.com/gemini/platform/scale/memory-bank",
       "checked_at": "2026-09-17",
       "chapters": [
         "4",
@@ -297,18 +297,18 @@
         "9",
         "B"
       ],
-      "note": "Agent Platform Memory Bank (formerly Vertex AI Agent Engine Memory Bank)"
+      "note": "Gemini platform Memory Bank (formerly Vertex AI Agent Engine Memory Bank)"
     },
     {
       "id": "gcp-agent-search",
       "kind": "docs",
-      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/vertex-ai-search",
+      "url": "https://docs.cloud.google.com/gemini/platform/models/vertex-ai-search",
       "checked_at": "2026-09-17",
       "chapters": [
         "5",
         "B"
       ],
-      "note": "About Agent Search (formerly Vertex AI Search); data source access control is Preview (generative-ai-app-builder/docs/data-source-access-control, read 2026-09-17)"
+      "note": "About Agent search (formerly Vertex AI Search); data source access control is Preview (generative-ai-app-builder/docs/data-source-access-control, read 2026-09-17)"
     },
     {
       "id": "gcp-vector-search",
@@ -320,7 +320,7 @@
         "17",
         "B"
       ],
-      "note": "Vector Search on Agent Platform; Agent Retrieval (formerly Vector Search 2.0) at .../build/vector-search-2/overview"
+      "note": "Vector Search on Gemini platform; Agent retrieval (formerly Vector Search 2.0) at .../build/vector-search-2/overview"
     },
     {
       "id": "gcp-model-armor",

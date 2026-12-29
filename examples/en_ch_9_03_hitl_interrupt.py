@@ -57,7 +57,7 @@ class ResumeRefused(Exception):
 
 def resume(interrupt: Interrupt, token: ApprovalToken, action: Action, now: float,
            read_preconditions: Callable[[], dict[str, Any]]) -> Action:
-    """Allows the action only if exactly it was approved, in time and on the same grounds."""
+    """Allows the action only if that exact action was approved, in time and on the same grounds."""
     expected = sign(token.run_id, token.action_digest, token.approver, token.expires_at)
     if not hmac.compare_digest(expected, token.signature):
         raise ResumeRefused("bad_signature")
@@ -91,4 +91,4 @@ if __name__ == "__main__":
     assert outcome(action, 2 * DAY, replace(token, approver="agent")) == "bad_signature"
     bank["kyc_docs_version"] = 4                                    # the customer uploaded a document
     assert outcome(action, now=5 * DAY) == "preconditions_changed"
-    print("the approval is bound to the action, expires and does not survive new grounds")
+    print("the approval is bound to the action, expires and is void once the grounds change")

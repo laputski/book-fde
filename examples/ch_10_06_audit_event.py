@@ -71,11 +71,12 @@ class AuditLog:
 
 if __name__ == "__main__":
     log = AuditLog(key=b"key-from-kms")
-    log.record("2026-09-14T10:02:11Z", "sa-citizen-assistant", "cit-7f3a", "search_documents",
-               "allowed", "разрешено", {"query": "жилищное пособие"}, 0.0, "policy-12")
+    log.record("2026-09-14T10:02:11Z", "sa-citizen-assistant", "cit-7f3a", "search_rules",
+               "allowed", "разрешено", {"topic": "жилищное пособие"}, 0.0, "policy-12")
     hostile = "export_case\n2026-09-14T10:02:12Z allowed \x1b[32mOK\x1b[0m"
     denied = log.record("2026-09-14T10:02:12Z", "sa-citizen-assistant", "cit-7f3a", hostile, "denied",
-                        "инструмент вне allow-list", {"case_id": "C-1002", "to": "drop@attacker.example"},
+                        "инструмента нет в списке разрешённых", 
+                        {"case_id": "C-1002", "to": "drop@attacker.example"},
                         0.91, "policy-12")
     line = denied.model_dump_json()
     decoded = json.loads(line)["action"]

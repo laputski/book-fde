@@ -12,7 +12,7 @@ MAX_OUTPUT_TOKENS = 900
 
 
 def count_tokens(text: str) -> int:
-    """Устойчивая оценка: четыре символа на токен, кириллица вдвое дороже."""
+    """Приближённая оценка: четыре символа на токен, для кириллицы два."""
     cyrillic = sum(1 for ch in text if "Ѐ" <= ch <= "ӿ")
     return max(1, (len(text) - cyrillic) // 4 + cyrillic // 2)
 

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Decision:
-    """A log entry: taken once and never edited afterwards."""
+    """A log entry: written once and never edited afterwards."""
 
     id: str
     week: int
@@ -16,7 +16,7 @@ class Decision:
 
 
 class DecisionLog:
-    """An append-only log: status is computed from the links."""
+    """An append-only log: the status of a decision is derived from the links."""
 
     def __init__(self) -> None:
         self._rows: list[Decision] = []
@@ -50,7 +50,7 @@ class DecisionLog:
         return [r for r in self._rows if self.superseded_by(r.id) is None]
 
     def problems(self) -> list[str]:
-        """Consistency: no self-references, no dangling links, no double supersession."""
+        """Consistency check: self-references, dangling links, repeated supersession."""
         found: list[str] = []
         replaced: dict[str, int] = {}
         for row in self._rows:
@@ -60,7 +60,7 @@ class DecisionLog:
             if row.supersedes == row.id:
                 found.append(f"{row.id} supersedes itself")
             if row.supersedes not in self._by_id:
-                found.append(f"{row.id} refers to unknown {row.supersedes}")
+                found.append(f"{row.id} refers to an unknown decision {row.supersedes}")
         found += [f"{k} is superseded more than once" for k, n in replaced.items() if n > 1]
         return found
 
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     log.append(Decision("D-2", 2, "scope of the pilot",
                         "one queue: cards", "other queues need a different ontology"))
     log.append(Decision("D-3", 5, "scope of the pilot",
-                        "two queues: cards and card blocks", "the second queue takes the same tools",
+                        "two queues: cards and card blocks", "the second queue uses the same tools",
                         supersedes="D-2"))
     assert log.status("D-2") == "superseded" and log.status("D-3") == "in force"
     assert [d.id for d in log.in_force()] == ["D-1", "D-3"]

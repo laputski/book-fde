@@ -23,7 +23,7 @@ class Placement(IntEnum):
 
 class Keys(StrEnum):
     PROVIDER = "provider_managed"
-    CUSTOMER = "customer_managed"       # ключ в KMS заказчика: отзыв делает данные нечитаемыми
+    CUSTOMER = "customer_managed"       # ключом управляет заказчик: отзыв делает данные нечитаемыми
     EXTERNAL = "external_manager"       # ключ вне облака поставщика
 
 
@@ -31,11 +31,11 @@ class Endpoint(BaseModel):
     model_config = ConfigDict(frozen=True)
     region: str
     self_hosted: bool = False
-    retains_prompts: bool = False       # журналы или кэш запросов на стороне поставщика
+    retains_prompts: bool               # хранит ли поставщик запросы: журналы, кэш; умолчания нет
 
 
 def required_placement(data: DataClass, exclusive_control: bool, offline: bool) -> Placement:
-    """Дерево решений из диаграммы: класс данных, контроль, связь с поставщиком."""
+    """Дерево решений с диаграммы: класс данных, контроль, связь с поставщиком."""
     if data is DataClass.PUBLIC:
         return Placement.REGIONAL_ENDPOINT
     if not exclusive_control:
@@ -48,7 +48,7 @@ class Deployment(BaseModel):
     name: str
     data: DataClass
     jurisdiction: str
-    exclusive_control: bool             # ключи и эксплуатация только у заказчика
+    exclusive_control: bool             # ключи и эксплуатация вне власти поставщика облака
     offline: bool
     placement: Placement
     storage_region: str
@@ -61,7 +61,7 @@ class Deployment(BaseModel):
         need = required_placement(self.data, self.exclusive_control, self.offline)
         if self.placement < need:
             out.append(f"размещение {self.placement.name} слабее требуемого {need.name}")
-        for what, region in (("хранилище", self.storage_region), ("эндпоинт", self.endpoint.region)):
+        for what, region in (("хранилище", self.storage_region), ("конечная точка", self.endpoint.region)):
             if JURISDICTION.get(region) != self.jurisdiction:
                 out.append(f"{what} в регионе {region} вне юрисдикции {self.jurisdiction}")
         if self.data >= DataClass.PERSONAL:
@@ -70,11 +70,11 @@ class Deployment(BaseModel):
             if not self.perimeter:
                 out.append("персональные данные требуют сервисного периметра")
             if self.endpoint.retains_prompts:
-                out.append("эндпоинт хранит запросы: нужен режим без хранения")
+                out.append("конечная точка хранит запросы: нужен режим без хранения")
         if self.placement >= Placement.SOVEREIGN_CLOUD and self.keys is not Keys.EXTERNAL:
             out.append("суверенное размещение требует ключей вне облака поставщика")
         if self.placement is Placement.CUSTOMER_GPUS and not self.endpoint.self_hosted:
-            out.append("без связи с поставщиком модель исполняется на площадке")
+            out.append("без связи с поставщиком модель должна исполняться на площадке")
         return out
 
     @model_validator(mode="after")
@@ -93,21 +93,22 @@ if __name__ == "__main__":
     cases = Deployment(name="citizen-cases", data=DataClass.PERSONAL, jurisdiction="eu",
                        exclusive_control=False, offline=False, placement=Placement.PERIMETER,
                        storage_region="eu-north", keys=Keys.CUSTOMER, perimeter=True,
-                       endpoint=Endpoint(region="eu-west"))
+                       endpoint=Endpoint(region="eu-west", retains_prompts=False))
     rules = variant(cases, name="benefit-rules", data=DataClass.PUBLIC,
                     placement=Placement.REGIONAL_ENDPOINT, keys=Keys.PROVIDER, perimeter=False)
     assert cases.problems() == [] and rules.problems() == []
+    assert Endpoint.model_fields["retains_prompts"].is_required()    # умолчать о хранении нельзя
     try:
         variant(cases, keys=Keys.PROVIDER, endpoint=Endpoint(region="global", retains_prompts=True))
     except ValidationError as err:
         text = str(err)
         assert "global" in text and "ключей заказчика" in text and "без хранения" in text
     else:
-        raise AssertionError("глобальный эндпоинт для дел жителей обязан быть отвергнут")
+        raise AssertionError("глобальная конечная точка для дел жителей обязана быть отвергнута")
     try:
         variant(cases, data=DataClass.SPECIAL, exclusive_control=True)
     except ValidationError as err:
         assert "SOVEREIGN_CLOUD" in str(err) and "вне облака" not in str(err)
     else:
         raise AssertionError("особые категории под исключительным контролем требуют суверенного облака")
-    print("две конфигурации приняты, две отвергнуты с причинами")
+    print("две конфигурации приняты, две отвергнуты с указанием причин")

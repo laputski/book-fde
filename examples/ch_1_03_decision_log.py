@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Decision:
-    """Запись журнала: принимается один раз и больше не правится."""
+    """Запись журнала: вносится один раз и больше не правится."""
 
     id: str
     week: int
@@ -16,7 +16,7 @@ class Decision:
 
 
 class DecisionLog:
-    """Журнал только на добавление: статус вычисляется из ссылок."""
+    """Журнал только пополняется: статус решения вычисляется по ссылкам."""
 
     def __init__(self) -> None:
         self._rows: list[Decision] = []
@@ -50,7 +50,7 @@ class DecisionLog:
         return [r for r in self._rows if self.superseded_by(r.id) is None]
 
     def problems(self) -> list[str]:
-        """Согласованность: без самоссылок, висящих ссылок и двойных отмен."""
+        """Проверка согласованности: ссылки на себя, висячие ссылки, повторные отмены."""
         found: list[str] = []
         replaced: dict[str, int] = {}
         for row in self._rows:
@@ -61,7 +61,7 @@ class DecisionLog:
                 found.append(f"{row.id} отменяет само себя")
             if row.supersedes not in self._by_id:
                 found.append(f"{row.id} ссылается на неизвестное {row.supersedes}")
-        found += [f"{k} отменено дважды и более" for k, n in replaced.items() if n > 1]
+        found += [f"{k} отменено более одного раза" for k, n in replaced.items() if n > 1]
         return found
 
 
@@ -72,7 +72,7 @@ if __name__ == "__main__":
     log.append(Decision("D-2", 2, "объём пилота",
                         "одна очередь: карты", "прочие очереди требуют другой онтологии"))
     log.append(Decision("D-3", 5, "объём пилота",
-                        "две очереди: карты и блокировки", "вторая очередь берёт те же инструменты",
+                        "две очереди: карты и блокировки", "второй очереди нужны те же инструменты",
                         supersedes="D-2"))
     assert log.status("D-2") == "отменено" and log.status("D-3") == "в силе"
     assert [d.id for d in log.in_force()] == ["D-1", "D-3"]
@@ -80,7 +80,7 @@ if __name__ == "__main__":
     try:
         log.append(Decision("D-4", 4, "объём пилота", "вернуть одну очередь",
                             "так было в SOW", supersedes="D-1"))
-        raise AssertionError("запись задним числом обязана быть отвергнута")
+        raise AssertionError("запись задним числом должна быть отвергнута")
     except ValueError:
         pass
     print(len(log.in_force()), "решения в силе из", len(log), "записей журнала")

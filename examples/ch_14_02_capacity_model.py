@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Q:
-    """Число с размерностью: складываются только величины одной размерности."""
+    """Число с размерностью: складывать можно только величины одной размерности."""
     value: float
     dims: tuple[tuple[str, int], ...] = ()
 
@@ -35,7 +35,7 @@ def q(value: float, **dims: int) -> Q:
 
 
 DAY, MONTH = q(86_400, s=1), q(30 * 86_400, s=1)
-# Нагрузка по часам суток в десятых долях среднего: ночной провал и два пика смен.
+# Нагрузка по часам суток в десятых долях средней: ночной спад и пики двух смен.
 PROFILE = (3, 3, 3, 3, 3, 5, 15, 24, 22, 18, 15, 13, 10, 11, 19, 17, 14, 11, 8, 6, 5, 4, 5, 3)
 
 
@@ -48,10 +48,10 @@ class Workload:
 
 @dataclass(frozen=True)
 class Tariff:
-    """Условный прайс и пересчёт пропускной способности, не цены поставщика."""
+    """Условный прайс-лист и коэффициенты пересчёта, а не цены поставщика."""
     input_usd: Q               # usd/tok
     output_usd: Q              # usd/tok
-    output_weight: float       # во сколько входных токенов обходится один выходной
+    output_weight: float       # скольким входным токенам равен один выходной
     per_gsu: Q                 # tok/s на единицу выделенной мощности
     gsu_month_usd: Q           # usd за единицу в месяц
 
@@ -68,7 +68,7 @@ def units_for(rate: Q, t: Tariff) -> int:
 
 
 def monthly_cost(w: Workload, t: Tariff, units: int) -> Q:
-    """Подписка на units единиц плюс перелив сверх неё по цене за токены."""
+    """Подписка на units единиц и оплата по токенам за нагрузку сверх неё."""
     capacity = t.per_gsu * q(units, gsu=1)
     load = [average_rate(w, t).value * p / 10 for p in PROFILE]
     spill = sum(max(0.0, x - capacity.value) for x in load) / sum(load)
@@ -84,7 +84,7 @@ if __name__ == "__main__":
     avg = average_rate(online, tariff)
     peak, floor = avg * (max(PROFILE) / 10), avg * (min(PROFILE) / 10)
     assert avg.dims == (("s", -1), ("tok", 1)) and round(avg.value) == 2_444
-    assert round((peak * q(60, s=1)).value) == 352_000      # токенов в пиковую минуту
+    assert round((peak * q(60, s=1)).value) == 352_000      # токенов за минуту пикового часа
     try:
         mixed = online.docs_per_day + online.input_per_doc
         raise AssertionError(f"документы сложились с токенами: {mixed}")

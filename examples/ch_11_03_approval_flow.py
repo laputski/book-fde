@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
-SIGNING_KEY = b"demo-only"                      # в production ключ подписи хранится в KMS
+SIGNING_KEY = b"demo-only"                      # в production ключ хранится в службе управления ключами
 type Scope = Literal["action", "class", "plan"]
 
 
@@ -47,7 +47,7 @@ def sign(request_id: str, approver: str, digests: frozenset[str], expires_at: fl
 
 @dataclass(frozen=True)
 class Gate:
-    """Точка исполнения: действие проходит по классу из предавторизации или по токену."""
+    """Точка исполнения: действие проходит как предавторизованный класс или по токену."""
     preauthorized: frozenset[str] = frozenset()
 
     def requests(self, plan: list[ProposedAction], scope: Scope, now: float,
@@ -84,10 +84,12 @@ def approve(request: ApprovalRequest, approver: str, selected: set[str]) -> Gran
 
 if __name__ == "__main__":
     abx = ProposedAction("a1", "order.medication", "place_order",
-                         {"drug": "ceftriaxone", "dose": "2 g", "route": "iv"})
-    lactate = ProposedAction("a2", "order.lab", "place_order", {"test": "lactate"})
-    culture = ProposedAction("a3", "order.lab", "place_order", {"test": "blood_culture", "sets": "2"})
-    note = ProposedAction("a4", "note.draft", "draft_note", {"template": "sepsis_initial"})
+                         {"patient": "P-12", "drug": "ceftriaxone", "dose": "2 g", "route": "iv"})
+    lactate = ProposedAction("a2", "order.lab", "place_order", {"patient": "P-12", "test": "lactate"})
+    culture = ProposedAction("a3", "order.lab", "place_order",
+                             {"patient": "P-12", "test": "blood_culture", "sets": "2"})
+    note = ProposedAction("a4", "note.draft", "draft_note",
+                          {"patient": "P-12", "template": "sepsis_initial"})
     gate = Gate(preauthorized=frozenset({"note.draft"}))
     plan = [abx, lactate, culture, note]
 
@@ -97,13 +99,15 @@ if __name__ == "__main__":
     assert [a.action_id for a in labs.actions] == ["a2", "a3"]        # пакет из двух анализов
 
     meds_grant = approve(meds, "dr-ivanova", {"a1"})
-    labs_grant = approve(labs, "dr-ivanova", {"a2"})                   # посев врач снял
+    labs_grant = approve(labs, "dr-ivanova", {"a2"})                   # с посева отметка снята
     assert gate.check(abx, meds_grant, now=120.0) == "allowed:grant"
     assert gate.check(lactate, labs_grant, now=120.0) == "allowed:grant"
     assert gate.check(culture, labs_grant, now=120.0) == "denied:not_approved"
     assert gate.check(note, None, now=120.0) == "allowed:class"
     double = replace(abx, args={**abx.args, "dose": "4 g"})             # модель изменила дозу
     assert gate.check(double, meds_grant, now=120.0) == "denied:not_approved"
+    other = replace(abx, args={k: "P-13" if k == "patient" else v for k, v in abx.args.items()})
+    assert gate.check(other, meds_grant, now=120.0) == "denied:not_approved"   # другой пациент
     assert gate.check(abx, meds_grant, now=900.0) == "denied:expired"
     assert gate.check(abx, replace(meds_grant, approver="agent"), now=120.0) == "denied:bad_signature"
     print("одобрение привязано к аргументам, истекает и допускает пакеты и частичный выбор")

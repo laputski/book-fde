@@ -5,8 +5,8 @@ from dataclasses import dataclass
 from functools import partial
 
 
-class LegacyDown(Exception):
-    """Адаптер отказал сам, не дожидаясь системы."""
+class LegacyDown(TimeoutError):
+    """Адаптер отказал сам, не дожидаясь системы; MCP-сервер обрабатывает это как таймаут."""
 
 
 @dataclass
@@ -50,7 +50,7 @@ class CircuitBreaker:
 
 @dataclass
 class SoapAccounts:
-    """Заглушка SOAP-слоя: страницы по 50 записей, иногда молчит."""
+    """Заглушка SOAP-слоя: страницы по 50 записей, иногда не отвечает."""
     rows: list[dict[str, str]]
     fail_next: int = 0
     calls: int = 0
@@ -88,7 +88,7 @@ if __name__ == "__main__":
     soap = SoapAccounts(rows=[{"id": str(i)} for i in range(320)])
     adapter = TransactionsAdapter(soap, CircuitBreaker(clock))
     got = list(adapter.transactions(started_at=clock.now()))
-    assert len(got) == 200 and soap.calls == 4         # пагинация с потолком
+    assert len(got) == 200 and soap.calls == 4         # не больше четырёх страниц
 
     soap.fail_next = 3
     for _ in range(3):
@@ -100,11 +100,11 @@ if __name__ == "__main__":
     try:
         list(adapter.transactions(clock.now()))
         raise AssertionError("разомкнутая цепь обязана отказать сразу")
-    except LegacyDown:
-        pass
-    assert soap.calls == 7                              # система не тронута
+    except LegacyDown as err:
+        assert isinstance(err, TimeoutError)            # сервер вернёт upstream_timeout
+    assert soap.calls == 7                              # к системе не обращались
     clock.t += 31
     assert adapter.breaker.state == "half_open"
     assert len(list(adapter.transactions(clock.now()))) == 200
     assert adapter.breaker.state == "closed"
-    print("адаптер пагинирует, укладывается в бюджет и размыкает цепь")
+    print("адаптер читает постранично, ограничивает объём и размыкает цепь")
